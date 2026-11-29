@@ -30,12 +30,31 @@ checks that report references point to files and line ranges inside a project.
 `AnalysisOrchestrator` connects retrieval, candidate selection, description, and
 comparison into one callable workflow.
 
+`osinsight.analysis` performs the deterministic first pass over A7.1 data. It
+summarizes architecture, groups functions into modules, reports call-graph
+resolution and commit evolution, and compares two projects before an LLM is
+asked to write a narrative report.
+
 Run the offline tests from PowerShell:
 
 ```powershell
 $env:PYTHONPATH = "src"
 python -m unittest discover -s tests -v
 ```
+
+## A7.1 handoff integration
+
+After the A7.1 handoff is available on `main`, restore its verified dataset from
+the repository root:
+
+```powershell
+python .\handoff\a7.1\restore_dataset.py --output .\kernprism_a7_1_data
+```
+
+The adapter reads `handoff_catalog.jsonl`, project metadata, functions, call
+edges, structs, commits, and split JSONL files. Use
+`AnalysisOrchestrator.from_kernprism("kernprism_a7_1_data", llm)` to build the
+retrieval workflow from those records.
 
 ## A7.1 数据交付
 

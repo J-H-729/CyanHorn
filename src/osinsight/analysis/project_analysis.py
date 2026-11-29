@@ -1,0 +1,137 @@
+from __future__ import annotations
+
+from collections import Counter, defaultdict
+from typing import Any
+
+from ..data import ProjectBundle
+
+
+MODULE_RULES = (
+    ("architecture", ("arch", "riscv", "aarch", "x86", "platform")),
+    ("memory", ("memory", "mm", "vm", "page", "alloc")),
+    ("process", ("proc", "process", "sched", "task", "thread")),
+    ("filesystem", ("fs", "file", "inode", "vfs", "dir")),
+    ("drivers", ("driver", "device", "uart", "virtio", "plic")),
+    ("interrupts", ("trap", "interrupt", "irq", "syscall")),
+    ("network", ("net", "tcp", "udp", "socket")),
+    ("tests", ("test", "tests")),
+    ("user", ("user", "shell", "app")),
+)
+
+
+def module_name(path: str | None) -> str:
+    normalized = (path or ".").replace("\\", "/").strip("/").lower()
+    if normalized in {"", "."}:
+        return "root"
+    parts = normalized.split("/")
+    for category, keywords in MODULE_RULES:
+        if any(keyword == part or keyword in part for part in parts for keyword in keywords):
+            return category
+    return parts[0]
+
+
+def summarize_bundle(bundle: ProjectBundle) -> dict[str, Any]:
+    module_functions: Counter[str] = Counter()
+    module_files: dict[str, set[str]] = defaultdict(set)
+    for function in bundle.functions:
+        module = module_name(function.module_path or function.file_path)
+        module_functions[module] += 1
+        module_files[module].add(function.file_path)
+
+    resolution_counts = Counter(edge.resolution for edge in bundle.call_edges)
+    caller_counts = Counter(edge.caller_id for edge in bundle.call_edges)
+    callee_counts = Counter(edge.callee_id for edge in bundle.call_edges if edge.callee_id)
+    key_functions = [
+        {"function_id": function_id, "call_sites": count}
+        for function_id, count in (caller_counts + callee_counts).most_common(20)
+    ]
+    commit_dates = sorted(
+        str(commit.get("commit_date"))
+        for commit in bundle.commits
+        if commit.get("commit_date")
+    )
+    inserted = sum(commit.get("insertions") or 0 for commit in bundle.commits)
+    deleted = sum(commit.get("deletions") or 0 for commit in bundle.commits)
+    return {
+        "project": bundle.project.model_dump(),
+        "architecture": {
+            "base_kernel": bundle.project.base_kernel,
+            "target_architecture": bundle.project.architecture,
+            "languages": bundle.project.language,
+        },
+        "modules": [
+            {
+                "name": name,
+                "function_count": module_functions[name],
+                "file_count": len(module_files[name]),
+            }
+            for name in sorted(module_functions)
+        ],
+        "key_functions": key_functions,
+        "call_graph": {
+            "edge_count": len(bundle.call_edges),
+            "resolution_counts": dict(resolution_counts),
+        },
+        "technical_evolution": {
+            "commit_count": len(bundle.commits),
+            "first_commit_date": commit_dates[0] if commit_dates else None,
+            "last_commit_date": commit_dates[-1] if commit_dates else None,
+            "insertions": inserted,
+            "deletions": deleted,
+        },
+    }
+
+
+def compare_bundles(left: ProjectBundle, right: ProjectBundle) -> dict[str, Any]:
+    left_summary = summarize_bundle(left)
+    right_summary = summarize_bundle(right)
+    left_modules = {item["name"] for item in left_summary["modules"]}
+    right_modules = {item["name"] for item in right_summary["modules"]}
+    left_functions = {function.function_name for function in left.functions}
+    right_functions = {function.function_name for function in right.functions}
+    left_hashes = {function.code_hash for function in left.functions if function.code_hash}
+    right_hashes = {function.code_hash for function in right.functions if function.code_hash}
+    function_union = left_functions | right_functions
+    hash_union = left_hashes | right_hashes
+    module_rows = []
+    for module in sorted(left_modules | right_modules):
+        in_left = module in left_modules
+        in_right = module in right_modules
+        module_rows.append({
+            "module": module,
+            "left_present": in_left,
+            "right_present": in_right,
+            "status": "shared" if in_left and in_right else "left_only" if in_left else "right_only",
+        })
+    differences = [row for row in module_rows if row["status"] != "shared"]
+    return {
+        "left_project_id": left.project.project_id,
+        "right_project_id": right.project.project_id,
+        "architecture_comparison": {
+            "base_kernel": [left.project.base_kernel, right.project.base_kernel],
+            "architecture": [left.project.architecture, right.project.architecture],
+            "language": [left.project.language, right.project.language],
+        },
+        "module_comparison": module_rows,
+        "function_similarity": {
+            "shared_count": len(left_functions & right_functions),
+            "union_count": len(function_union),
+            "jaccard": len(left_functions & right_functions) / len(function_union) if function_union else 0.0,
+        },
+        "code_similarity": {
+            "shared_hash_count": len(left_hashes & right_hashes),
+            "union_hash_count": len(hash_union),
+            "jaccard": len(left_hashes & right_hashes) / len(hash_union) if hash_union else 0.0,
+        },
+        "history_comparison": {
+            "left": left_summary["technical_evolution"],
+            "right": right_summary["technical_evolution"],
+        },
+        "differences": differences,
+        "potential_novelty": [
+            {"module": row["module"], "status": "needs_review"}
+            for row in differences
+            if row["status"] == "right_only"
+        ],
+    }
+

@@ -8,5 +8,6 @@ __pycache__/
 data/raw/
 data/indexes/
 data/cache/
+kernprism_a7_1_data/
 !.env.example
 
