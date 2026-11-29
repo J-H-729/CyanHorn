@@ -30,6 +30,11 @@ checks that report references point to files and line ranges inside a project.
 `AnalysisOrchestrator` connects retrieval, candidate selection, description, and
 comparison into one callable workflow.
 
+`osinsight.analysis` performs the deterministic first pass over A7.1 data. It
+summarizes architecture, groups functions into modules, reports call-graph
+resolution and commit evolution, and compares two projects before an LLM is
+asked to write a narrative report.
+
 Run the offline tests from PowerShell:
 
 ```powershell
