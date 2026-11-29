@@ -37,3 +37,17 @@ $env:PYTHONPATH = "src"
 python -m unittest discover -s tests -v
 ```
 
+## A7.1 handoff integration
+
+After the A7.1 handoff is available on `main`, restore its verified dataset from
+the repository root:
+
+```powershell
+python .\handoff\a7.1\restore_dataset.py --output .\kernprism_a7_1_data
+```
+
+The adapter reads `handoff_catalog.jsonl`, project metadata, functions, call
+edges, structs, commits, and split JSONL files. Use
+`AnalysisOrchestrator.from_kernprism("kernprism_a7_1_data", llm)` to build the
+retrieval workflow from those records.
+

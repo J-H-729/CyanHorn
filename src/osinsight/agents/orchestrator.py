@@ -17,6 +17,13 @@ class AnalysisOrchestrator:
         self.description_agent = DescriptionAgent(llm)
         self.comparison_agent = ComparisonAgent(llm)
 
+    @classmethod
+    def from_kernprism(cls, data_root: str, llm: LLMClient) -> "AnalysisOrchestrator":
+        """Build an orchestrator from the A7.1 restored dataset directory."""
+        from ..data import KernPrismLoader
+
+        return cls(KernPrismLoader(data_root).project_documents(), llm)
+
     def search(self, query: str, *, limit: int = 5) -> list[SearchResult]:
         return self.index.search(query, limit=limit)
 
