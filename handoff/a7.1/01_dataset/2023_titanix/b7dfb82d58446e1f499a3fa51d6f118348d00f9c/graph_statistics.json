@@ -1,0 +1,33 @@
+{
+  "project_id": "2023_titanix",
+  "commit_sha": "b7dfb82d58446e1f499a3fa51d6f118348d00f9c",
+  "node_count": 2362,
+  "edge_count": 119,
+  "call_site_count": 11536,
+  "resolution_counts": {
+    "resolved": 135,
+    "resolved_external": 521,
+    "ambiguous": 1,
+    "unresolved": 10879
+  },
+  "resolution_rule": "C: unique direct name subject to file-scope restrictions. Rust: explicit external paths are audited separately. Bare internal names require a unique same-file definition.",
+  "isolated_nodes": 2227,
+  "weak_components": 2258,
+  "largest_weak_component": 20,
+  "strong_components": 2362,
+  "largest_strong_component": 1,
+  "example_chain": [
+    {
+      "caller_id": "2023_titanix::dependencies/virtio-drivers/examples/riscv/src/main.rs::main::18:1",
+      "callee_id": "2023_titanix::dependencies/virtio-drivers/examples/riscv/src/main.rs::init_dt::24:1",
+      "file": "dependencies/virtio-drivers/examples/riscv/src/main.rs",
+      "call_line": 20
+    },
+    {
+      "caller_id": "2023_titanix::dependencies/virtio-drivers/examples/riscv/src/main.rs::init_dt::24:1",
+      "callee_id": "2023_titanix::dependencies/virtio-drivers/examples/riscv/src/main.rs::walk_dt_node::41:1",
+      "file": "dependencies/virtio-drivers/examples/riscv/src/main.rs",
+      "call_line": 38
+    }
+  ]
+}

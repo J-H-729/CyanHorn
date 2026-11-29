@@ -1,0 +1,33 @@
+{
+  "project_id": "2024_pantheon",
+  "commit_sha": "40e403a9834b89f3d92cab0e89eaf28c6dddabeb",
+  "node_count": 52135,
+  "edge_count": 25943,
+  "call_site_count": 322865,
+  "resolution_counts": {
+    "resolved": 39293,
+    "resolved_external": 2606,
+    "ambiguous": 39837,
+    "unresolved": 241129
+  },
+  "resolution_rule": "C: unique direct name subject to file-scope restrictions. Rust: explicit external paths are audited separately. Bare internal names require a unique same-file definition.",
+  "isolated_nodes": 36246,
+  "weak_components": 37206,
+  "largest_weak_component": 11967,
+  "strong_components": 51950,
+  "largest_strong_component": 55,
+  "example_chain": [
+    {
+      "caller_id": "2024_pantheon::pantheon/kernel/src/devices/init.rs::init_device::28:1",
+      "callee_id": "2024_pantheon::pantheon/kernel/src/devices/init.rs::init_virtio_mmio::58:1",
+      "file": "pantheon/kernel/src/devices/init.rs",
+      "call_line": 38
+    },
+    {
+      "caller_id": "2024_pantheon::pantheon/kernel/src/devices/init.rs::init_virtio_mmio::58:1",
+      "callee_id": "2024_pantheon::pantheon/kernel/src/devices/init.rs::init_block_device::110:1",
+      "file": "pantheon/kernel/src/devices/init.rs",
+      "call_line": 95
+    }
+  ]
+}

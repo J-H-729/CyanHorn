@@ -1,0 +1,33 @@
+{
+  "project_id": "2025_nighthawkos",
+  "commit_sha": "db76d0767aaf6697364aab7508b4593bce2b345b",
+  "node_count": 850,
+  "edge_count": 88,
+  "call_site_count": 9365,
+  "resolution_counts": {
+    "resolved": 181,
+    "resolved_external": 322,
+    "ambiguous": 0,
+    "unresolved": 8862
+  },
+  "resolution_rule": "C: unique direct name subject to file-scope restrictions. Rust: explicit external paths are audited separately. Bare internal names require a unique same-file definition.",
+  "isolated_nodes": 739,
+  "weak_components": 771,
+  "largest_weak_component": 10,
+  "strong_components": 850,
+  "largest_strong_component": 1,
+  "example_chain": [
+    {
+      "caller_id": "2025_nighthawkos::kernel/src/osdriver/pci.rs::enumerate_pci::187:1",
+      "callee_id": "2025_nighthawkos::kernel/src/osdriver/pci.rs::virtio_device::231:1",
+      "file": "kernel/src/osdriver/pci.rs",
+      "call_line": 224
+    },
+    {
+      "caller_id": "2025_nighthawkos::kernel/src/osdriver/pci.rs::virtio_device::231:1",
+      "callee_id": "2025_nighthawkos::kernel/src/osdriver/pci.rs::virtio_blk::240:1",
+      "file": "kernel/src/osdriver/pci.rs",
+      "call_line": 233
+    }
+  ]
+}

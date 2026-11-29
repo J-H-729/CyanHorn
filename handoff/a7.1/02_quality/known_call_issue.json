@@ -1,0 +1,15 @@
+{
+  "project_id": "2024_pantheon",
+  "commit_sha": "40e403a9834b89f3d92cab0e89eaf28c6dddabeb",
+  "caller_id": "2024_pantheon::tests/24/ltp-full-20240524/testcases/open_posix_testsuite/stress/threads/pthread_mutex_lock/s-c2.c::main::223:1",
+  "file_path": "tests/24/ltp-full-20240524/testcases/open_posix_testsuite/stress/threads/pthread_mutex_lock/s-c2.c",
+  "start_line": 379,
+  "start_byte": 10519,
+  "end_byte": 10536,
+  "callee": "free",
+  "recorded_target": "2024_pantheon::tests/24/libc-test/src/regression/flockfile-list.c::free::68:1",
+  "resolution": "resolved",
+  "expected_resolution": "resolved_external",
+  "expected_target": "C 标准库 free",
+  "analysis_note": "A7.1 已确认内部误连。引用此调用时以固定源码和构建目标为证据。"
+}

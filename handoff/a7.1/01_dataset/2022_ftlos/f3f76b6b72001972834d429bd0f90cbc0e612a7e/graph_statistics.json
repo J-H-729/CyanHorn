@@ -1,0 +1,33 @@
+{
+  "project_id": "2022_ftlos",
+  "commit_sha": "f3f76b6b72001972834d429bd0f90cbc0e612a7e",
+  "node_count": 19970,
+  "edge_count": 2733,
+  "call_site_count": 97027,
+  "resolution_counts": {
+    "resolved": 3551,
+    "resolved_external": 3172,
+    "ambiguous": 3179,
+    "unresolved": 87125
+  },
+  "resolution_rule": "C: unique direct name subject to file-scope restrictions. Rust: explicit external paths are audited separately. Bare internal names require a unique same-file definition.",
+  "isolated_nodes": 17358,
+  "weak_components": 17804,
+  "largest_weak_component": 478,
+  "strong_components": 19968,
+  "largest_strong_component": 2,
+  "example_chain": [
+    {
+      "caller_id": "2022_ftlos::code/dependencies/async-task/examples/spawn-local.rs::main::51:1",
+      "callee_id": "2022_ftlos::code/dependencies/async-task/examples/spawn-local.rs::run::31:1",
+      "file": "code/dependencies/async-task/examples/spawn-local.rs",
+      "call_line": 55
+    },
+    {
+      "caller_id": "2022_ftlos::code/dependencies/async-task/examples/spawn-local.rs::run::31:1",
+      "callee_id": "2022_ftlos::code/dependencies/async-task/examples/spawn-local.rs::spawn::15:1",
+      "file": "code/dependencies/async-task/examples/spawn-local.rs",
+      "call_line": 38
+    }
+  ]
+}

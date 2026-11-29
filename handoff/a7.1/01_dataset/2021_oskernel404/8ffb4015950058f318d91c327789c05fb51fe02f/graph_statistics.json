@@ -1,0 +1,33 @@
+{
+  "project_id": "2021_oskernel404",
+  "commit_sha": "8ffb4015950058f318d91c327789c05fb51fe02f",
+  "node_count": 545,
+  "edge_count": 563,
+  "call_site_count": 2221,
+  "resolution_counts": {
+    "resolved": 851,
+    "resolved_external": 0,
+    "ambiguous": 273,
+    "unresolved": 1097
+  },
+  "resolution_rule": "C: unique direct name subject to file-scope restrictions. Rust: explicit external paths are audited separately. Bare internal names require a unique same-file definition.",
+  "isolated_nodes": 189,
+  "weak_components": 204,
+  "largest_weak_component": 283,
+  "strong_components": 545,
+  "largest_strong_component": 1,
+  "example_chain": [
+    {
+      "caller_id": "2021_oskernel404::arch/riscv/include/pgtable.h::PTE2kva::196:1",
+      "callee_id": "2021_oskernel404::arch/riscv/include/pgtable.h::PTE2pa::191:1",
+      "file": "arch/riscv/include/pgtable.h",
+      "call_line": 198
+    },
+    {
+      "caller_id": "2021_oskernel404::arch/riscv/include/pgtable.h::PTE2pa::191:1",
+      "callee_id": "2021_oskernel404::arch/riscv/include/pgtable.h::get_pfn::181:1",
+      "file": "arch/riscv/include/pgtable.h",
+      "call_line": 193
+    }
+  ]
+}

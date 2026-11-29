@@ -1,0 +1,40 @@
+{
+  "project_id": "2025_noaxiom",
+  "commit_sha": "33dbada25c7b98ff184a647dd7fecc76e18fcf03",
+  "schema_version": "1.0",
+  "project_name": "NoAxiom",
+  "year": 2025,
+  "university": "杭州电子科技大学",
+  "team": "NoAxiom",
+  "language": "Rust",
+  "base_kernel": "自主开发（团队 README）",
+  "architecture": "RISC-V64 / LoongArch64",
+  "license": "GPL-2.0 (version option unverified)",
+  "license_evidence": "LICENSE@33dbada25c7b98ff184a647dd7fecc76e18fcf03",
+  "readme_path": "README.md",
+  "repository_url": "https://gitlab.eduxiji.net/T202510336995214/noaxiom",
+  "official_listing_url": "https://github.com/oscomp/os-competition-info/blob/main/os-kernel-winners.md",
+  "source_ref": "main",
+  "record_counts": {
+    "files": 10561,
+    "functions": 51335,
+    "structs": 20580,
+    "call_edges": 245675,
+    "parse_errors": 521,
+    "commits": 1230
+  },
+  "history": {
+    "scope": "revision_ancestry",
+    "revision": "33dbada25c7b98ff184a647dd7fecc76e18fcf03",
+    "max_commits": null,
+    "available_commits": 1230,
+    "exported_commits": 1230,
+    "is_shallow_repository": false,
+    "reachable_shallow_boundaries": [],
+    "truncated_by_limit": false,
+    "history_complete_in_scope": true,
+    "diff_basis": "first parent; empty tree for roots; unknown at shallow boundaries",
+    "line_counts": "Git numstat text lines; binary files have null line counts",
+    "timeline_order": "ascending committer timestamp, then SHA"
+  }
+}

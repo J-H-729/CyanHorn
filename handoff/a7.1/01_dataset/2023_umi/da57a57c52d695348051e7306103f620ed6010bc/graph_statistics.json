@@ -1,0 +1,33 @@
+{
+  "project_id": "2023_umi",
+  "commit_sha": "da57a57c52d695348051e7306103f620ed6010bc",
+  "node_count": 1880,
+  "edge_count": 153,
+  "call_site_count": 10135,
+  "resolution_counts": {
+    "resolved": 243,
+    "resolved_external": 431,
+    "ambiguous": 0,
+    "unresolved": 9461
+  },
+  "resolution_rule": "C: unique direct name subject to file-scope restrictions. Rust: explicit external paths are audited separately. Bare internal names require a unique same-file definition.",
+  "isolated_nodes": 1701,
+  "weak_components": 1747,
+  "largest_weak_component": 14,
+  "strong_components": 1880,
+  "largest_strong_component": 1,
+  "example_chain": [
+    {
+      "caller_id": "2023_umi::mizu/dev/sdmmc/src/imp/mars.rs::setup_io::70:1",
+      "callee_id": "2023_umi::mizu/dev/sdmmc/src/imp/mars.rs::mmio_clear_set::53:1",
+      "file": "mizu/dev/sdmmc/src/imp/mars.rs",
+      "call_line": 75
+    },
+    {
+      "caller_id": "2023_umi::mizu/dev/sdmmc/src/imp/mars.rs::mmio_clear_set::53:1",
+      "callee_id": "2023_umi::mizu/dev/sdmmc/src/imp/mars.rs::mmio_write::45:1",
+      "file": "mizu/dev/sdmmc/src/imp/mars.rs",
+      "call_line": 54
+    }
+  ]
+}

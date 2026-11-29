@@ -37,3 +37,8 @@ $env:PYTHONPATH = "src"
 python -m unittest discover -s tests -v
 ```
 
+## A7.1 数据交付
+
+- [交付说明与 11 个固定项目索引](handoff/a7.1/README.md)
+- [复原数据与接口说明](handoff/a7.1/03_interface/handoff_specification.md)
+- [AI 辅助质量审计](handoff/a7.1/02_quality/ai_quality_report.md)

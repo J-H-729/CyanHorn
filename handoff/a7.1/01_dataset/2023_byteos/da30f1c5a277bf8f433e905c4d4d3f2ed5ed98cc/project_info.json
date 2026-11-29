@@ -1,0 +1,40 @@
+{
+  "project_id": "2023_byteos",
+  "commit_sha": "da30f1c5a277bf8f433e905c4d4d3f2ed5ed98cc",
+  "schema_version": "1.0",
+  "project_name": "ByteOS",
+  "year": 2023,
+  "university": "河南科技大学",
+  "team": "你说对不队",
+  "language": "Rust",
+  "base_kernel": "unknown",
+  "architecture": "unknown",
+  "license": "unknown",
+  "license_evidence": "unknown",
+  "readme_path": "README.md",
+  "repository_url": "https://gitlab.eduxiji.net/202310464101015/oskernel2023-byteos",
+  "official_listing_url": "https://github.com/oscomp/os-competition-info/blob/main/os-kernel-winners.md",
+  "source_ref": "on-site-qemu",
+  "record_counts": {
+    "files": 2530,
+    "functions": 21431,
+    "structs": 2236,
+    "call_edges": 100291,
+    "parse_errors": 253,
+    "commits": 143
+  },
+  "history": {
+    "scope": "revision_ancestry",
+    "revision": "da30f1c5a277bf8f433e905c4d4d3f2ed5ed98cc",
+    "max_commits": null,
+    "available_commits": 143,
+    "exported_commits": 143,
+    "is_shallow_repository": false,
+    "reachable_shallow_boundaries": [],
+    "truncated_by_limit": false,
+    "history_complete_in_scope": true,
+    "diff_basis": "first parent; empty tree for roots; unknown at shallow boundaries",
+    "line_counts": "Git numstat text lines; binary files have null line counts",
+    "timeline_order": "ascending committer timestamp, then SHA"
+  }
+}

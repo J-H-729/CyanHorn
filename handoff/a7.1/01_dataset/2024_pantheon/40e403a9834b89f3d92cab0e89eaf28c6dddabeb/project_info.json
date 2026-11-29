@@ -1,0 +1,40 @@
+{
+  "project_id": "2024_pantheon",
+  "commit_sha": "40e403a9834b89f3d92cab0e89eaf28c6dddabeb",
+  "schema_version": "1.0",
+  "project_name": "Pantheon",
+  "year": 2024,
+  "university": "杭州电子科技大学",
+  "team": "Pantheon",
+  "language": "unknown",
+  "base_kernel": "unknown",
+  "architecture": "unknown",
+  "license": "GPL-3.0 (version option unverified)",
+  "license_evidence": "LICENSE@40e403a9834b89f3d92cab0e89eaf28c6dddabeb",
+  "readme_path": "README.md",
+  "repository_url": "https://gitlab.eduxiji.net/T202410336992584/oskernel-2024-pantheon",
+  "official_listing_url": "https://github.com/oscomp/os-competition-info/blob/main/os-kernel-winners.md",
+  "source_ref": "final_submit",
+  "record_counts": {
+    "files": 17754,
+    "functions": 52135,
+    "structs": 6088,
+    "call_edges": 322865,
+    "parse_errors": 98128,
+    "commits": 35
+  },
+  "history": {
+    "scope": "revision_ancestry",
+    "revision": "40e403a9834b89f3d92cab0e89eaf28c6dddabeb",
+    "max_commits": null,
+    "available_commits": 35,
+    "exported_commits": 35,
+    "is_shallow_repository": false,
+    "reachable_shallow_boundaries": [],
+    "truncated_by_limit": false,
+    "history_complete_in_scope": true,
+    "diff_basis": "first parent; empty tree for roots; unknown at shallow boundaries",
+    "line_counts": "Git numstat text lines; binary files have null line counts",
+    "timeline_order": "ascending committer timestamp, then SHA"
+  }
+}

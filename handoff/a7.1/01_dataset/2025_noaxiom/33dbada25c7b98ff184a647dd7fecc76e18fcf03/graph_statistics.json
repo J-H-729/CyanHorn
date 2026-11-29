@@ -1,0 +1,33 @@
+{
+  "project_id": "2025_noaxiom",
+  "commit_sha": "33dbada25c7b98ff184a647dd7fecc76e18fcf03",
+  "node_count": 51335,
+  "edge_count": 3668,
+  "call_site_count": 245675,
+  "resolution_counts": {
+    "resolved": 5080,
+    "resolved_external": 5254,
+    "ambiguous": 1829,
+    "unresolved": 233512
+  },
+  "resolution_rule": "C: unique direct name subject to file-scope restrictions. Rust: explicit external paths are audited separately. Bare internal names require a unique same-file definition.",
+  "isolated_nodes": 47272,
+  "weak_components": 48179,
+  "largest_weak_component": 57,
+  "strong_components": 51333,
+  "largest_strong_component": 2,
+  "example_chain": [
+    {
+      "caller_id": "2025_noaxiom::NoAxiom/kernel/src/cpu/cpu.rs::current_task::61:1",
+      "callee_id": "2025_noaxiom::NoAxiom/kernel/src/cpu/cpu.rs::current_cpu::57:1",
+      "file": "NoAxiom/kernel/src/cpu/cpu.rs",
+      "call_line": 62
+    },
+    {
+      "caller_id": "2025_noaxiom::NoAxiom/kernel/src/cpu/cpu.rs::current_cpu::57:1",
+      "callee_id": "2025_noaxiom::NoAxiom/kernel/src/cpu/cpu.rs::get_hartid::9:1",
+      "file": "NoAxiom/kernel/src/cpu/cpu.rs",
+      "call_line": 58
+    }
+  ]
+}

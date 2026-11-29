@@ -1,0 +1,33 @@
+{
+  "project_id": "2023_byteos",
+  "commit_sha": "da30f1c5a277bf8f433e905c4d4d3f2ed5ed98cc",
+  "node_count": 21431,
+  "edge_count": 1416,
+  "call_site_count": 100291,
+  "resolution_counts": {
+    "resolved": 1886,
+    "resolved_external": 2305,
+    "ambiguous": 1146,
+    "unresolved": 94954
+  },
+  "resolution_rule": "C: unique direct name subject to file-scope restrictions. Rust: explicit external paths are audited separately. Bare internal names require a unique same-file definition.",
+  "isolated_nodes": 19942,
+  "weak_components": 20254,
+  "largest_weak_component": 71,
+  "strong_components": 21430,
+  "largest_strong_component": 2,
+  "example_chain": [
+    {
+      "caller_id": "2023_byteos::crates/cv1811-sd/src/lib.rs::init::501:1",
+      "callee_id": "2023_byteos::crates/cv1811-sd/src/lib.rs::reset_config::45:1",
+      "file": "crates/cv1811-sd/src/lib.rs",
+      "call_line": 505
+    },
+    {
+      "caller_id": "2023_byteos::crates/cv1811-sd/src/lib.rs::reset_config::45:1",
+      "callee_id": "2023_byteos::crates/cv1811-sd/src/lib.rs::power_config::378:1",
+      "file": "crates/cv1811-sd/src/lib.rs",
+      "call_line": 49
+    }
+  ]
+}
