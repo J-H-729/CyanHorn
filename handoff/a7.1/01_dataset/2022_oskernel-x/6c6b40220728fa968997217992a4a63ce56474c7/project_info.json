@@ -1,0 +1,40 @@
+{
+  "project_id": "2022_oskernel-x",
+  "commit_sha": "6c6b40220728fa968997217992a4a63ce56474c7",
+  "schema_version": "1.0",
+  "project_name": "OSKernel2022-X",
+  "year": 2022,
+  "university": "北京航空航天大学",
+  "team": "图漏图森破",
+  "language": "C",
+  "base_kernel": "uCore",
+  "architecture": "RISC-V",
+  "license": "GPL-3.0 (version option unverified)",
+  "license_evidence": "LICENSE@6c6b40220728fa968997217992a4a63ce56474c7",
+  "readme_path": "README.md",
+  "repository_url": "https://gitlab.eduxiji.net/19373469/oskernel2022-x",
+  "official_listing_url": "https://github.com/oscomp/os-competition-info/blob/main/os-kernel-winners.md",
+  "source_ref": "main",
+  "record_counts": {
+    "files": 2464,
+    "functions": 931,
+    "structs": 5309,
+    "call_edges": 2408,
+    "parse_errors": 1377,
+    "commits": 605
+  },
+  "history": {
+    "scope": "revision_ancestry",
+    "revision": "6c6b40220728fa968997217992a4a63ce56474c7",
+    "max_commits": null,
+    "available_commits": 605,
+    "exported_commits": 605,
+    "is_shallow_repository": false,
+    "reachable_shallow_boundaries": [],
+    "truncated_by_limit": false,
+    "history_complete_in_scope": true,
+    "diff_basis": "first parent; empty tree for roots; unknown at shallow boundaries",
+    "line_counts": "Git numstat text lines; binary files have null line counts",
+    "timeline_order": "ascending committer timestamp, then SHA"
+  }
+}

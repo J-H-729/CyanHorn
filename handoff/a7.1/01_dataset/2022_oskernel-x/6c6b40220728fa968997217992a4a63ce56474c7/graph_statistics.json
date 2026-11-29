@@ -1,0 +1,33 @@
+{
+  "project_id": "2022_oskernel-x",
+  "commit_sha": "6c6b40220728fa968997217992a4a63ce56474c7",
+  "node_count": 931,
+  "edge_count": 990,
+  "call_site_count": 2408,
+  "resolution_counts": {
+    "resolved": 1396,
+    "resolved_external": 0,
+    "ambiguous": 459,
+    "unresolved": 553
+  },
+  "resolution_rule": "C: unique direct name subject to file-scope restrictions. Rust: explicit external paths are audited separately. Bare internal names require a unique same-file definition.",
+  "isolated_nodes": 484,
+  "weak_components": 510,
+  "largest_weak_component": 360,
+  "strong_components": 914,
+  "largest_strong_component": 9,
+  "example_chain": [
+    {
+      "caller_id": "2022_oskernel-x::include/Page.h::page2pte::77:1",
+      "callee_id": "2022_oskernel-x::include/Page.h::page2pa::44:1",
+      "file": "include/Page.h",
+      "call_line": 78
+    },
+    {
+      "caller_id": "2022_oskernel-x::include/Page.h::page2pa::44:1",
+      "callee_id": "2022_oskernel-x::include/Page.h::page2PPN::33:1",
+      "file": "include/Page.h",
+      "call_line": 45
+    }
+  ]
+}

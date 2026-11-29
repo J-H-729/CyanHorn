@@ -1,0 +1,33 @@
+{
+  "project_id": "2022_npucore",
+  "commit_sha": "fd7310cecc9d472870e06e5874b7e2b4c9a344f5",
+  "node_count": 20873,
+  "edge_count": 4637,
+  "call_site_count": 68090,
+  "resolution_counts": {
+    "resolved": 6658,
+    "resolved_external": 846,
+    "ambiguous": 3083,
+    "unresolved": 57503
+  },
+  "resolution_rule": "C: unique direct name subject to file-scope restrictions. Rust: explicit external paths are audited separately. Bare internal names require a unique same-file definition.",
+  "isolated_nodes": 17939,
+  "weak_components": 18181,
+  "largest_weak_component": 1951,
+  "strong_components": 20843,
+  "largest_strong_component": 12,
+  "example_chain": [
+    {
+      "caller_id": "2022_npucore::bash-5.1.16/alias.c::remove_alias::179:1",
+      "callee_id": "2022_npucore::bash-5.1.16/alias.c::free_alias_data::160:1",
+      "file": "bash-5.1.16/alias.c",
+      "call_line": 191
+    },
+    {
+      "caller_id": "2022_npucore::bash-5.1.16/alias.c::free_alias_data::160:1",
+      "callee_id": "2022_npucore::bash-5.1.16/y.tab.c::clear_string_list_expander::4293:1",
+      "file": "bash-5.1.16/alias.c",
+      "call_line": 169
+    }
+  ]
+}

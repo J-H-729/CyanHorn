@@ -1,0 +1,33 @@
+{
+  "project_id": "2024_chcore",
+  "commit_sha": "ff0d5de7c5b01fe46340bf12f1592965f754a812",
+  "node_count": 17093,
+  "edge_count": 28957,
+  "call_site_count": 116264,
+  "resolution_counts": {
+    "resolved": 47983,
+    "resolved_external": 0,
+    "ambiguous": 23627,
+    "unresolved": 44654
+  },
+  "resolution_rule": "C: unique direct name subject to file-scope restrictions. Rust: explicit external paths are audited separately. Bare internal names require a unique same-file definition.",
+  "isolated_nodes": 4161,
+  "weak_components": 4413,
+  "largest_weak_component": 12021,
+  "strong_components": 17008,
+  "largest_strong_component": 33,
+  "example_chain": [
+    {
+      "caller_id": "2024_chcore::chcore-busybox/applets/applet_tables.c::main::66:1",
+      "callee_id": "2024_chcore::chcore-busybox/applets/applet_tables.c::str_isalnum_::56:1",
+      "file": "chcore-busybox/applets/applet_tables.c",
+      "call_line": 148
+    },
+    {
+      "caller_id": "2024_chcore::chcore-busybox/applets/applet_tables.c::str_isalnum_::56:1",
+      "callee_id": "2024_chcore::user/system-services/chcore-libc/musl-libc/src/ctype/isalnum.c::isalnum::3:1",
+      "file": "chcore-busybox/applets/applet_tables.c",
+      "call_line": 59
+    }
+  ]
+}

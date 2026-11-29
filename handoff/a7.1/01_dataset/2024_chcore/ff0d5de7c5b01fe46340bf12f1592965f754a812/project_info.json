@@ -1,0 +1,40 @@
+{
+  "project_id": "2024_chcore",
+  "commit_sha": "ff0d5de7c5b01fe46340bf12f1592965f754a812",
+  "schema_version": "1.0",
+  "project_name": "ChCore",
+  "year": 2024,
+  "university": "上海交通大学",
+  "team": "ChCore",
+  "language": "unknown",
+  "base_kernel": "unknown",
+  "architecture": "unknown",
+  "license": "MulanPSL-2.0",
+  "license_evidence": "LICENSE@ff0d5de7c5b01fe46340bf12f1592965f754a812",
+  "readme_path": "README.md",
+  "repository_url": "https://gitlab.eduxiji.net/T202410248992613/oskernel2024-chcore",
+  "official_listing_url": "https://github.com/oscomp/os-competition-info/blob/main/os-kernel-winners.md",
+  "source_ref": "submission",
+  "record_counts": {
+    "files": 7744,
+    "functions": 17093,
+    "structs": 2755,
+    "call_edges": 116264,
+    "parse_errors": 98416,
+    "commits": 358
+  },
+  "history": {
+    "scope": "revision_ancestry",
+    "revision": "ff0d5de7c5b01fe46340bf12f1592965f754a812",
+    "max_commits": null,
+    "available_commits": 358,
+    "exported_commits": 358,
+    "is_shallow_repository": false,
+    "reachable_shallow_boundaries": [],
+    "truncated_by_limit": false,
+    "history_complete_in_scope": true,
+    "diff_basis": "first parent; empty tree for roots; unknown at shallow boundaries",
+    "line_counts": "Git numstat text lines; binary files have null line counts",
+    "timeline_order": "ascending committer timestamp, then SHA"
+  }
+}

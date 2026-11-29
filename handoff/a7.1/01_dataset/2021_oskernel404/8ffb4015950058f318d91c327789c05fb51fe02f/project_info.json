@@ -1,0 +1,40 @@
+{
+  "project_id": "2021_oskernel404",
+  "commit_sha": "8ffb4015950058f318d91c327789c05fb51fe02f",
+  "schema_version": "1.0",
+  "project_name": "OSKernel2021-404",
+  "year": 2021,
+  "university": "中国科学院大学",
+  "team": "404小队",
+  "language": "unknown",
+  "base_kernel": "unknown",
+  "architecture": "unknown",
+  "license": "unknown",
+  "license_evidence": "unknown",
+  "readme_path": "README.txt",
+  "repository_url": "https://gitlab.eduxiji.net/HappyEric/oskernel2021-404",
+  "official_listing_url": "https://github.com/oscomp/os-competition-info/blob/main/os-kernel-winners.md",
+  "source_ref": "master",
+  "record_counts": {
+    "files": 190,
+    "functions": 545,
+    "structs": 88,
+    "call_edges": 2221,
+    "parse_errors": 513,
+    "commits": 244
+  },
+  "history": {
+    "scope": "revision_ancestry",
+    "revision": "8ffb4015950058f318d91c327789c05fb51fe02f",
+    "max_commits": null,
+    "available_commits": 244,
+    "exported_commits": 244,
+    "is_shallow_repository": false,
+    "reachable_shallow_boundaries": [],
+    "truncated_by_limit": false,
+    "history_complete_in_scope": true,
+    "diff_basis": "first parent; empty tree for roots; unknown at shallow boundaries",
+    "line_counts": "Git numstat text lines; binary files have null line counts",
+    "timeline_order": "ascending committer timestamp, then SHA"
+  }
+}

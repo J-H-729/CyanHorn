@@ -1,0 +1,40 @@
+{
+  "project_id": "2025_nighthawkos",
+  "commit_sha": "db76d0767aaf6697364aab7508b4593bce2b345b",
+  "schema_version": "1.0",
+  "project_name": "NighthawkOS",
+  "year": 2025,
+  "university": "哈尔滨工业大学（深圳）",
+  "team": "rustflyer",
+  "language": "Rust",
+  "base_kernel": "unknown",
+  "architecture": "RISC-V / LoongArch",
+  "license": "unknown",
+  "license_evidence": "unknown",
+  "readme_path": "README.md",
+  "repository_url": "https://gitlab.eduxiji.net/T202518123995755/oskernel2025-nighthawkos",
+  "official_listing_url": "https://github.com/oscomp/os-competition-info/blob/main/os-kernel-winners.md",
+  "source_ref": "main",
+  "record_counts": {
+    "files": 141,
+    "functions": 850,
+    "structs": 89,
+    "call_edges": 9365,
+    "parse_errors": 0,
+    "commits": 1
+  },
+  "history": {
+    "scope": "revision_ancestry",
+    "revision": "db76d0767aaf6697364aab7508b4593bce2b345b",
+    "max_commits": null,
+    "available_commits": 1,
+    "exported_commits": 1,
+    "is_shallow_repository": false,
+    "reachable_shallow_boundaries": [],
+    "truncated_by_limit": false,
+    "history_complete_in_scope": true,
+    "diff_basis": "first parent; empty tree for roots; unknown at shallow boundaries",
+    "line_counts": "Git numstat text lines; binary files have null line counts",
+    "timeline_order": "ascending committer timestamp, then SHA"
+  }
+}
