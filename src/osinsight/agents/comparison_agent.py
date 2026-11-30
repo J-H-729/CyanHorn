@@ -21,7 +21,7 @@ class ComparisonAgent:
         evidence: list[dict[str, Any]],
     ) -> ComparisonReport:
         prompt = (
-            "Create a JSON-only comparison of two operating-system projects. "
+            "/no_think\nCreate a JSON-only comparison of two operating-system projects. "
             "Compare architecture, modules, functions, code similarity, and history. "
             "Do not claim originality or copying. Put uncertain findings in "
             "potential_novelty with a needs_review status and cite evidence.\n\n"
@@ -32,6 +32,10 @@ class ComparisonAgent:
             "module_comparison, function_comparison, code_similarity, history_comparison, "
             "differences, potential_novelty, evidence."
         )
-        response = self.llm.ask(prompt, system="You are a conservative code comparison analyst.")
+        response = self.llm.ask(
+            prompt,
+            system="You are a conservative code comparison analyst.",
+            json_mode=True,
+        )
         return ComparisonReport.model_validate(_json_payload(response))
 

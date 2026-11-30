@@ -42,6 +42,21 @@ $env:PYTHONPATH = "src"
 python -m unittest discover -s tests -v
 ```
 
+Generate the first local report after Ollama is running:
+
+```powershell
+$env:PYTHONPATH = "src"
+$env:NO_PROXY = "localhost,127.0.0.1"
+$env:no_proxy = "localhost,127.0.0.1"
+python .\scripts\generate_first_report.py
+```
+
+For a quick local smoke test, reduce the evidence and response size:
+
+```powershell
+python .\scripts\generate_first_report.py --evidence-limit 3 --max-tokens 1024
+```
+
 ## A7.1 handoff integration
 
 After the A7.1 handoff is available on `main`, restore its verified dataset from

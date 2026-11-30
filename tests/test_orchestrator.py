@@ -5,7 +5,7 @@ from osinsight.agents import AnalysisOrchestrator
 
 
 class FakeLLM:
-    def ask(self, prompt, *, system=None, temperature=0.0):
+    def ask(self, prompt, *, system=None, temperature=0.0, json_mode=False):
         if "comparison" in prompt.lower():
             return json.dumps({
                 "new_project_id": "new",

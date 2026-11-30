@@ -19,6 +19,7 @@ class LLMConfig:
     base_url: str | None = None
     timeout: float = 60.0
     max_retries: int = 2
+    max_tokens: int = 4096
 
     @classmethod
     def from_env(cls) -> "LLMConfig":
@@ -35,6 +36,7 @@ class LLMConfig:
             base_url=os.getenv("LLM_BASE_URL") or None,
             timeout=float(os.getenv("LLM_TIMEOUT", "60")),
             max_retries=int(os.getenv("LLM_MAX_RETRIES", "2")),
+            max_tokens=int(os.getenv("LLM_MAX_TOKENS", "4096")),
         )
 
 
@@ -54,7 +56,14 @@ class LLMClient:
         self._client = OpenAI(**client_args)
         self.config = config
 
-    def ask(self, prompt: str, *, system: str | None = None, temperature: float = 0.0) -> str:
+    def ask(
+        self,
+        prompt: str,
+        *,
+        system: str | None = None,
+        temperature: float = 0.0,
+        json_mode: bool = False,
+    ) -> str:
         messages = []
         if system:
             messages.append({"role": "system", "content": system})
@@ -62,10 +71,16 @@ class LLMClient:
         last_error: Exception | None = None
         for attempt in range(self.config.max_retries + 1):
             try:
+                request = {
+                    "model": self.config.model,
+                    "messages": messages,
+                    "temperature": temperature,
+                    "max_tokens": self.config.max_tokens,
+                }
+                if json_mode:
+                    request["response_format"] = {"type": "json_object"}
                 response = self._client.chat.completions.create(
-                    model=self.config.model,
-                    messages=messages,
-                    temperature=temperature,
+                    **request,
                 )
                 content = response.choices[0].message.content
                 if not content:

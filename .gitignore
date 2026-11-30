@@ -1,6 +1,7 @@
 .venv/
 __pycache__/
 *.py[cod]
+*.egg-info/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
@@ -8,6 +9,7 @@ __pycache__/
 data/raw/
 data/indexes/
 data/cache/
+data/reports/
 kernprism_a7_1_data/
 !.env.example
 
