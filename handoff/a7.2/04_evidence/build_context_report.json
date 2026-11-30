@@ -1,0 +1,188 @@
+{
+  "projects_with_evidence": 3,
+  "projects_without_verified_evidence": 8,
+  "context_call_records": 84,
+  "distinct_source_calls": 42,
+  "project_coverage": [
+    {
+      "project_id": "2021_oskernel404",
+      "commit_sha": "8ffb4015950058f318d91c327789c05fb51fe02f",
+      "coverage": "2021_oskernel404/8ffb4015950058f318d91c327789c05fb51fe02f/build_context/coverage.json",
+      "status": "no_verified_evidence",
+      "context_calls": 0,
+      "distinct_call_sites": 0
+    },
+    {
+      "project_id": "2022_ftlos",
+      "commit_sha": "f3f76b6b72001972834d429bd0f90cbc0e612a7e",
+      "coverage": "2022_ftlos/f3f76b6b72001972834d429bd0f90cbc0e612a7e/build_context/coverage.json",
+      "status": "exported",
+      "context_calls": 8,
+      "distinct_call_sites": 2
+    },
+    {
+      "project_id": "2022_npucore",
+      "commit_sha": "fd7310cecc9d472870e06e5874b7e2b4c9a344f5",
+      "coverage": "2022_npucore/fd7310cecc9d472870e06e5874b7e2b4c9a344f5/build_context/coverage.json",
+      "status": "exported",
+      "context_calls": 74,
+      "distinct_call_sites": 38
+    },
+    {
+      "project_id": "2022_oskernel-x",
+      "commit_sha": "6c6b40220728fa968997217992a4a63ce56474c7",
+      "coverage": "2022_oskernel-x/6c6b40220728fa968997217992a4a63ce56474c7/build_context/coverage.json",
+      "status": "no_verified_evidence",
+      "context_calls": 0,
+      "distinct_call_sites": 0
+    },
+    {
+      "project_id": "2023_byteos",
+      "commit_sha": "da30f1c5a277bf8f433e905c4d4d3f2ed5ed98cc",
+      "coverage": "2023_byteos/da30f1c5a277bf8f433e905c4d4d3f2ed5ed98cc/build_context/coverage.json",
+      "status": "no_verified_evidence",
+      "context_calls": 0,
+      "distinct_call_sites": 0
+    },
+    {
+      "project_id": "2023_titanix",
+      "commit_sha": "b7dfb82d58446e1f499a3fa51d6f118348d00f9c",
+      "coverage": "2023_titanix/b7dfb82d58446e1f499a3fa51d6f118348d00f9c/build_context/coverage.json",
+      "status": "no_verified_evidence",
+      "context_calls": 0,
+      "distinct_call_sites": 0
+    },
+    {
+      "project_id": "2023_umi",
+      "commit_sha": "da57a57c52d695348051e7306103f620ed6010bc",
+      "coverage": "2023_umi/da57a57c52d695348051e7306103f620ed6010bc/build_context/coverage.json",
+      "status": "no_verified_evidence",
+      "context_calls": 0,
+      "distinct_call_sites": 0
+    },
+    {
+      "project_id": "2024_chcore",
+      "commit_sha": "ff0d5de7c5b01fe46340bf12f1592965f754a812",
+      "coverage": "2024_chcore/ff0d5de7c5b01fe46340bf12f1592965f754a812/build_context/coverage.json",
+      "status": "no_verified_evidence",
+      "context_calls": 0,
+      "distinct_call_sites": 0
+    },
+    {
+      "project_id": "2024_pantheon",
+      "commit_sha": "40e403a9834b89f3d92cab0e89eaf28c6dddabeb",
+      "coverage": "2024_pantheon/40e403a9834b89f3d92cab0e89eaf28c6dddabeb/build_context/coverage.json",
+      "status": "exported",
+      "context_calls": 2,
+      "distinct_call_sites": 2
+    },
+    {
+      "project_id": "2025_nighthawkos",
+      "commit_sha": "db76d0767aaf6697364aab7508b4593bce2b345b",
+      "coverage": "2025_nighthawkos/db76d0767aaf6697364aab7508b4593bce2b345b/build_context/coverage.json",
+      "status": "no_verified_evidence",
+      "context_calls": 0,
+      "distinct_call_sites": 0
+    },
+    {
+      "project_id": "2025_noaxiom",
+      "commit_sha": "33dbada25c7b98ff184a647dd7fecc76e18fcf03",
+      "coverage": "2025_noaxiom/33dbada25c7b98ff184a647dd7fecc76e18fcf03/build_context/coverage.json",
+      "status": "no_verified_evidence",
+      "context_calls": 0,
+      "distinct_call_sites": 0
+    }
+  ],
+  "configuration_counts": [
+    {
+      "project_id": "2022_ftlos",
+      "context_id": "shipped-dynamic",
+      "activation": "active",
+      "resolution": "resolved_external",
+      "records": 2
+    },
+    {
+      "project_id": "2022_ftlos",
+      "context_id": "shipped-static",
+      "activation": "active",
+      "resolution": "resolved_external",
+      "records": 2
+    },
+    {
+      "project_id": "2022_ftlos",
+      "context_id": "source-dynamic",
+      "activation": "unknown",
+      "resolution": "unresolved",
+      "records": 2
+    },
+    {
+      "project_id": "2022_ftlos",
+      "context_id": "source-static",
+      "activation": "unknown",
+      "resolution": "unresolved",
+      "records": 2
+    },
+    {
+      "project_id": "2022_npucore",
+      "context_id": "shipped-bash",
+      "activation": "inactive",
+      "resolution": "not_applicable",
+      "records": 38
+    },
+    {
+      "project_id": "2022_npucore",
+      "context_id": "source-bash-included-libintl-with-bash-malloc",
+      "activation": "inactive",
+      "resolution": "not_applicable",
+      "records": 10
+    },
+    {
+      "project_id": "2022_npucore",
+      "context_id": "source-bash-included-libintl-with-bash-malloc",
+      "activation": "unknown",
+      "resolution": "unresolved",
+      "records": 8
+    },
+    {
+      "project_id": "2022_npucore",
+      "context_id": "source-bash-included-libintl-without-bash-malloc",
+      "activation": "inactive",
+      "resolution": "not_applicable",
+      "records": 10
+    },
+    {
+      "project_id": "2022_npucore",
+      "context_id": "source-bash-included-libintl-without-bash-malloc",
+      "activation": "unknown",
+      "resolution": "unresolved",
+      "records": 8
+    },
+    {
+      "project_id": "2024_pantheon",
+      "context_id": "pantheon-ltp-s-c2-documented-linux-compile",
+      "activation": "active",
+      "resolution": "unresolved",
+      "records": 2
+    }
+  ],
+  "pending_evidence": {
+    "2022_ftlos": {
+      "scope": "fixed-source static and dynamic relink",
+      "unverified_records": 4,
+      "activation": "unknown",
+      "resolution": "unresolved"
+    },
+    "2022_npucore": {
+      "scope": "two included-libintl source configurations",
+      "unverified_per_configuration": 8,
+      "activation": "unknown",
+      "resolution": "unresolved"
+    },
+    "2024_pantheon": {
+      "scope": "final binary linkage of the documented single-source build",
+      "unverified_records": 2,
+      "activation": "active",
+      "resolution": "unresolved"
+    }
+  }
+}

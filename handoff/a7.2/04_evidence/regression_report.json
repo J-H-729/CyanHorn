@@ -1,0 +1,28 @@
+{
+  "checkpoint": "bc93fd3fb69d036691997beb5901841b502523cd",
+  "a7_1_wrong_call_edges": {
+    "passed": 15,
+    "total": 15
+  },
+  "pantheon_free_calls": {
+    "passed": 2,
+    "total": 2,
+    "false_internal_edges": 0
+  },
+  "pytest": {
+    "passed": 54,
+    "total": 54,
+    "log": "../02_quality/pytest.txt",
+    "scope": "Round 2 execution"
+  },
+  "byteos_cargo_check": {
+    "file_path": "vendor/rustversion-1.0.12/build/build.rs",
+    "sha256": "a5ac3f88a152167bdf624d18346b6db6459828bdbd1162a275fcde9c36e3ade6",
+    "functions": 1,
+    "function_line": 15,
+    "cargo_declaration_confirmed": true
+  },
+  "rust_call_sites_unchanged": 640896,
+  "rust_call_site_changes": 0,
+  "case_details": "regression_calls.jsonl"
+}
