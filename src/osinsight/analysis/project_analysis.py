@@ -52,6 +52,12 @@ def summarize_bundle(bundle: ProjectBundle) -> dict[str, Any]:
     )
     inserted = sum(commit.get("insertions") or 0 for commit in bundle.commits)
     deleted = sum(commit.get("deletions") or 0 for commit in bundle.commits)
+    context_resolution = Counter(
+        record.get("resolution") or "unknown" for record in bundle.context_calls
+    )
+    context_activation = Counter(
+        record.get("activation") or "unknown" for record in bundle.context_calls
+    )
     return {
         "project": bundle.project.model_dump(),
         "architecture": {
@@ -79,14 +85,26 @@ def summarize_bundle(bundle: ProjectBundle) -> dict[str, Any]:
             "insertions": inserted,
             "deletions": deleted,
         },
+        "source_inventory": {
+            "file_count": len(bundle.files),
+            "struct_count": len(bundle.structs),
+            "function_count": len(bundle.functions),
+        },
+        "build_context": {
+            "status": (bundle.build_coverage or {}).get("status"),
+            "evidence_rows": len(bundle.build_evidence),
+            "context_call_records": len(bundle.context_calls),
+            "resolution_counts": dict(context_resolution),
+            "activation_counts": dict(context_activation),
+        },
     }
 
 
 def compare_bundles(left: ProjectBundle, right: ProjectBundle) -> dict[str, Any]:
     left_summary = summarize_bundle(left)
     right_summary = summarize_bundle(right)
-    left_modules = {item["name"] for item in left_summary["modules"]}
-    right_modules = {item["name"] for item in right_summary["modules"]}
+    left_modules = {item["name"]: item for item in left_summary["modules"]}
+    right_modules = {item["name"]: item for item in right_summary["modules"]}
     left_functions = {function.function_name for function in left.functions}
     right_functions = {function.function_name for function in right.functions}
     left_hashes = {function.code_hash for function in left.functions if function.code_hash}
@@ -94,13 +112,15 @@ def compare_bundles(left: ProjectBundle, right: ProjectBundle) -> dict[str, Any]
     function_union = left_functions | right_functions
     hash_union = left_hashes | right_hashes
     module_rows = []
-    for module in sorted(left_modules | right_modules):
+    for module in sorted(left_modules.keys() | right_modules.keys()):
         in_left = module in left_modules
         in_right = module in right_modules
         module_rows.append({
             "module": module,
             "left_present": in_left,
             "right_present": in_right,
+            "left_counts": left_modules.get(module),
+            "right_counts": right_modules.get(module),
             "status": "shared" if in_left and in_right else "left_only" if in_left else "right_only",
         })
     differences = [row for row in module_rows if row["status"] != "shared"]

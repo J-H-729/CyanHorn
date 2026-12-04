@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import os
 import time
 from dataclasses import dataclass
@@ -10,6 +11,9 @@ try:
     from openai import OpenAI
 except ImportError:  # Optional until an online LLM call is requested.
     OpenAI = None  # type: ignore[assignment,misc]
+
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -63,6 +67,7 @@ class LLMClient:
         system: str | None = None,
         temperature: float = 0.0,
         json_mode: bool = False,
+        max_tokens: int | None = None,
     ) -> str:
         messages = []
         if system:
@@ -70,12 +75,13 @@ class LLMClient:
         messages.append({"role": "user", "content": prompt})
         last_error: Exception | None = None
         for attempt in range(self.config.max_retries + 1):
+            started = time.monotonic()
             try:
                 request = {
                     "model": self.config.model,
                     "messages": messages,
                     "temperature": temperature,
-                    "max_tokens": self.config.max_tokens,
+                    "max_tokens": max_tokens or self.config.max_tokens,
                 }
                 if json_mode:
                     request["response_format"] = {"type": "json_object"}
@@ -85,9 +91,12 @@ class LLMClient:
                 content = response.choices[0].message.content
                 if not content:
                     raise RuntimeError("LLM returned an empty response")
+                logger.info("LLM model=%s duration=%.2fs attempt=%d", self.config.model, time.monotonic() - started, attempt + 1)
                 return content
             except Exception as error:
                 last_error = error
+                logger.debug("LLM model=%s duration=%.2fs attempt=%d error=%s",
+                             self.config.model, time.monotonic() - started, attempt + 1, type(error).__name__)
                 if attempt < self.config.max_retries:
                     time.sleep(2**attempt)
         raise RuntimeError("LLM request failed after retries") from last_error

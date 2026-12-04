@@ -1,0 +1,97 @@
+from __future__ import annotations
+
+from dataclasses import asdict
+from pathlib import Path
+from typing import Any
+
+from .agents import ComparisonAgent, LLMClient, LLMConfig
+from .analysis import build_comparison_report, summarize_bundle
+from .data import KernPrismLoader, ProjectBundle
+from .retrieval import BM25Index
+from .verification import ReportEvidenceValidator, verify_comparison
+
+
+def _comparison_query(bundle: ProjectBundle) -> str:
+    summary = summarize_bundle(bundle)
+    metadata = [bundle.project.base_kernel, bundle.project.architecture, *bundle.project.language]
+    modules = sorted(summary["modules"], key=lambda row: -row["function_count"])
+    return " ".join(
+        [value for value in metadata if value and value.strip().casefold() != "unknown"]
+        + [row["name"] for row in modules[:6]]
+    )
+
+
+def compare_projects(
+    history: KernPrismLoader,
+    incoming: KernPrismLoader,
+    project_id: str,
+    *,
+    commit_sha: str | None = None,
+    query: str | None = None,
+    historical_project_id: str | None = None,
+    historical_commit_sha: str | None = None,
+    candidate_limit: int = 5,
+    pair_limit: int = 8,
+    new_source_repo: Path | None = None,
+    historical_source_repo: Path | None = None,
+    with_llm: bool = False,
+) -> dict[str, Any]:
+    if candidate_limit < 1:
+        raise ValueError("candidate_limit must be positive")
+    entries = [
+        entry for entry in incoming.catalog()
+        if entry["project_id"] == project_id and (not commit_sha or entry["commit_sha"] == commit_sha)
+    ]
+    if len(entries) != 1:
+        raise ValueError("select exactly one input snapshot using --project-id and, if needed, --commit-sha")
+    new = incoming.load_bundle(project_id, entries[0]["commit_sha"])
+    query = query if query is not None else _comparison_query(new)
+    documents = history.project_documents(exclude_project_id=new.project.project_id)
+    ranked = BM25Index(documents).search(query, limit=len(documents))
+    best_per_project = {}
+    for result in ranked:
+        best_per_project.setdefault(result.document_id, result)
+    candidates = list(best_per_project.values())[:candidate_limit]
+    if historical_project_id:
+        matches = [document for document in documents if document["project_id"] == historical_project_id
+                   and (not historical_commit_sha or document["commit_sha"] == historical_commit_sha)]
+        if len(matches) != 1:
+            raise ValueError("choose a distinct historical project and its exact snapshot")
+        selected = matches[0]
+    elif candidates:
+        selected = candidates[0].document
+    else:
+        raise ValueError("no historical candidate matched; provide technical search terms with --query")
+
+    old = history.load_bundle(selected["project_id"], selected["commit_sha"])
+    comparison = build_comparison_report(new, old, pair_limit=pair_limit)
+    comparison, checks = verify_comparison(
+        comparison,
+        ReportEvidenceValidator(new, new_source_repo),
+        ReportEvidenceValidator(old, historical_source_repo),
+    )
+    output = {
+        "new_project": new.project.model_dump(),
+        "historical_project": old.project.model_dump(),
+        "query": query,
+        "candidates": [
+            {"project_id": result.document_id, "commit_sha": result.document["commit_sha"], "score": result.score}
+            for result in candidates
+        ],
+        "comparison": comparison.model_dump(),
+        "evidence_checks": [asdict(check) for check in checks],
+        "evidence_notes": [
+            "Each pair contains zero-based evidence indices in new-project, historical-project order. "
+            "Use the project's repository URL and fixed commit with the indexed file and line range.",
+            "The evidence_checks array follows evidence order and gives separate index, source and claim results.",
+            "Module labels are inferred from paths and cover parsed functions. "
+            "Shared hashes record identical indexed function hashes, including any bundled dependencies. "
+            "Same-name and module pairs require source review before drawing functional conclusions.",
+        ],
+    }
+    if with_llm:
+        config = LLMConfig.from_env()
+        summary = ComparisonAgent(LLMClient(config)).summarize_comparison(comparison)
+        output["llm_summary"] = {"model": config.model, "status": "needs_review", "text": summary}
+
+    return output

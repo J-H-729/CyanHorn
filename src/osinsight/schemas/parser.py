@@ -13,6 +13,8 @@ class FunctionInfo(BaseModel):
     commit_sha: str
     start_line: int = Field(ge=1)
     end_line: int = Field(ge=1)
+    start_byte: int | None = Field(default=None, ge=0)
+    end_byte: int | None = Field(default=None, ge=0)
     code_hash: str | None = None
     parse_status: str | None = None
     module_path: str | None = None

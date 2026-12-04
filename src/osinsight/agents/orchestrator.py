@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 from ..retrieval import BM25Index, SearchResult
@@ -18,8 +19,8 @@ class AnalysisOrchestrator:
         self.comparison_agent = ComparisonAgent(llm)
 
     @classmethod
-    def from_kernprism(cls, data_root: str, llm: LLMClient) -> "AnalysisOrchestrator":
-        """Build an orchestrator from the A7.1 restored dataset directory."""
+    def from_kernprism(cls, data_root: str | Path, llm: LLMClient) -> "AnalysisOrchestrator":
+        """Build an orchestrator from a restored A7.1 or A7.2 dataset."""
         from ..data import KernPrismLoader
 
         return cls(KernPrismLoader(data_root).project_documents(), llm)
