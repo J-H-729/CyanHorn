@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CyanHorn · 内核作品分析</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script defer src="{{ url_for('static', filename='downloads.js') }}"></script>
+</head>
+<body>
+<header><div class="shell"><a class="brand" href="{{ url_for('main_page') }}">CyanHorn</a><span>内核作品分析</span></div></header>
+<div class="shell workspace">
+<nav aria-label="功能">
+  {% for section, name in [('library','历史作品库'), ('description','作品描述'), ('comparison','深度比对')] %}
+    <a href="{{ url_for('main_page', view=section) }}" {% if mode == section %}aria-current="page"{% endif %}>{{ name }}</a>
+  {% endfor %}
+</nav>
+<main>
+  {% if error %}<p role="alert" class="error">生成失败。请检查项目选择、检索关键词或本地模型配置。</p>{% endif %}
+  {% if mode == 'library' %}
+  <h1>历史作品库</h1>
+  <div class="library">
+    {% for item in history %}
+      <a href="{{ url_for('main_page', view='library', project=item.project_id, commit=item.commit_sha) }}">
+        <strong>{{ item.project_name or item.project_id }}</strong><code>{{ item.commit_sha[:12] }}</code>
+      </a>
+    {% endfor %}
+  </div>
+  {% if details %}
+  <section>
+    <h2>{{ details.project.project_name }}</h2>
+    <dl class="facts"><div><dt>架构</dt><dd>{{ details.architecture.target_architecture or '未知' }}</dd></div>
+      <div><dt>文件</dt><dd>{{ details.source_inventory.file_count }}</dd></div>
+      <div><dt>函数</dt><dd>{{ details.source_inventory.function_count }}</dd></div>
+      <div><dt>调用记录</dt><dd>{{ details.call_graph.edge_count }}</dd></div></dl>
+    <p>模块类别：{{ details.modules | map(attribute='name') | join('、') }}</p>
+  </section>
+  {% endif %}
+  {% else %}
+  <h1>{{ '作品描述' if mode == 'description' else '深度比对' }}</h1>
+  <form method="post" action="{{ url_for('main_page', view=mode) }}">
+    <label>待分析作品
+      <select name="project" required>
+      {% for item in (history if mode == 'description' else incoming) %}
+        {% set key = item.project_id ~ ':' ~ item.commit_sha %}
+        <option value="{{ key }}" {% if request.form.project == key %}selected{% endif %}>{{ item.project_name or item.project_id }} · {{ item.commit_sha[:8] }}</option>
+      {% endfor %}
+      </select>
+    </label>
+    {% if mode == 'comparison' %}
+    <label>历史作品
+      <select name="historical"><option value="">自动检索并选择得分最高的候选</option>
+      {% for item in history %}
+        {% set key = item.project_id ~ ':' ~ item.commit_sha %}
+        <option value="{{ key }}" {% if request.form.historical == key %}selected{% endif %}>{{ item.project_name or item.project_id }}</option>
+      {% endfor %}
+      </select>
+    </label>
+    <label>检索关键词（选填）<input name="query" maxlength="300" value="{{ request.form.query or '' }}" placeholder="例如 RISC-V 内存 allocator"></label>
+    {% endif %}
+    <button type="submit">{{ '生成描述' if mode == 'description' else '生成比对' }}</button>
+  </form>
+  {% if description %}
+    <section><h2>{{ project.project_name }}</h2><p>{{ description.overview }}</p><p>{{ description.architecture }}</p>
+    {% for title, items in [('模块', description.modules), ('关键函数', description.key_functions), ('开发历史', description.development_history)] %}
+      {% if items %}<details><summary>{{ title }}（{{ items|length }}）</summary><ul>
+      {% for item in items %}<li>{% for key, value in item.items() %}{{ key }} · {{ value }}{% if not loop.last %}，{% endif %}{% endfor %}</li>{% endfor %}
+      </ul></details>{% endif %}
+    {% endfor %}
+    {% if description.technical_features %}<details><summary>关键技术</summary><ul>
+    {% for item in description.technical_features %}<li>{{ item }}</li>{% endfor %}
+    </ul></details>{% endif %}
+    {% if description.evidence %}<h3>源码引用</h3><ul>{% for ref in description.evidence %}
+      <li><code>{{ ref.file_path }}:{{ ref.start_line }}–{{ ref.end_line }}</code> {{ ref.claim }} <small>{{ ref.evidence_status }}</small></li>
+    {% endfor %}</ul>{% else %}<p>模型未返回源码位置引用。</p>{% endif %}</section>
+  {% endif %}
+  {% if report %}
+    <div class="downloads" aria-label="报告下载">
+      <button type="button" data-export="md">下载 Markdown</button>
+      <button type="button" data-export="html">下载 HTML</button>
+    </div>
+    {% include 'comparison_body.html' %}
+    <script type="application/json" id="report-exports">{{ exports | tojson }}</script>
+  {% endif %}
+  {% endif %}
+</main>
+</div>
+</body>
+</html>

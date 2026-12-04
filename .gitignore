@@ -11,5 +11,8 @@ data/indexes/
 data/cache/
 data/reports/
 kernprism_a7_1_data/
+kernprism_a7_2_data/
+KernPrism_A7_2_public_analysis.zip
+KernPrism_A7_2_public_analysis.zip.sha256
 !.env.example
 

@@ -1,10 +1,13 @@
+from hashlib import sha256
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
+from osinsight.data import ProjectBundle
 from osinsight.retrieval import BM25Index
-from osinsight.schemas import EvidenceRef
-from osinsight.verification import EvidenceValidator
+from osinsight.schemas import EvidenceRef, FunctionInfo, ProjectInfo
+from osinsight.verification import EvidenceValidator, ReportEvidenceValidator
 
 
 class MemberBFoundationTests(unittest.TestCase):
@@ -24,6 +27,37 @@ class MemberBFoundationTests(unittest.TestCase):
             )
             result = EvidenceValidator(root).validate(evidence)
             self.assertTrue(result.valid)
+
+    def test_report_evidence_distinguishes_source_from_claim(self):
+        source = b"// demo\nint main() { return 0; }\n"
+        commit = "1" * 40
+        path = "kernel.c"
+        bundle = ProjectBundle(
+            project=ProjectInfo(project_id="demo", project_name="Demo", commit_sha=commit),
+            functions=[FunctionInfo(
+                project_id="demo", commit_sha=commit, function_id="f", function_name="main", file_path=path,
+                start_line=2, end_line=2, start_byte=8, end_byte=len(source) - 1,
+                code_hash=sha256(source[8:-1]).hexdigest(), parse_status="ok",
+            )],
+            call_edges=[], structs=[], commits=[],
+        )
+        ref = EvidenceRef(project_id="demo", file_path=path, start_line=2, end_line=2, symbol="main",
+                          claim="The source index records main at this location.")
+        self.assertEqual(ReportEvidenceValidator(bundle).check(ref).source_status, "unavailable")
+        validator = ReportEvidenceValidator(bundle, Path.cwd())
+        with patch("osinsight.verification.report_evidence.subprocess.run") as git:
+            git.return_value.returncode = 0
+            git.return_value.stdout = source
+            self.assertEqual(validator.check(ref).claim_status, "verified")
+            self.assertEqual(git.call_args.args[0][-1], f"{commit}:{path}")
+            arbitrary = ref.model_copy(update={"claim": "The kernel uses a memory allocator."})
+            check = validator.check(arbitrary)
+            self.assertEqual((check.source_status, check.claim_status), ("verified", "needs_review"))
+            self.assertEqual(validator.check(ref.model_copy(update={"file_path": "../kernel.c"})).claim_status,
+                             "unsupported")
+            git.return_value.stdout = source.replace(b"0", b"1")
+            altered = ReportEvidenceValidator(bundle, Path.cwd()).check(ref)
+            self.assertEqual((altered.source_status, altered.claim_status), ("mismatch", "unsupported"))
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
 from .project_analysis import compare_bundles, summarize_bundle
+from .project_comparison import build_comparison_report
 
-__all__ = ["compare_bundles", "summarize_bundle"]
-
+__all__ = ["build_comparison_report", "compare_bundles", "summarize_bundle"]

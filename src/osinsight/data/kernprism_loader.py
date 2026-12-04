@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
-from pathlib import Path
+from dataclasses import dataclass, field
+from pathlib import Path, PurePosixPath
 from typing import Any, Iterator
 
 from ..schemas import CallEdge, FunctionInfo, ProjectInfo
@@ -15,25 +15,67 @@ class ProjectBundle:
     call_edges: list[CallEdge]
     structs: list[dict[str, Any]]
     commits: list[dict[str, Any]]
+    build_coverage: dict[str, Any] | None = None
+    build_evidence: list[dict[str, Any]] = field(default_factory=list)
+    context_calls: list[dict[str, Any]] = field(default_factory=list)
+    files: list[dict[str, Any]] = field(default_factory=list)
 
 
 class KernPrismLoader:
-    """Reads the verified A7.1 handoff without requiring third-party libraries."""
+    """Reads the verified A7.1 or A7.2 handoff without third-party libraries."""
 
     def __init__(self, data_root: str | Path):
         root = Path(data_root).resolve()
-        if (root / "handoff_catalog.jsonl").is_file():
+        self.manifest: dict[str, Any] | None = None
+        self._project_directories: dict[tuple[str, str], Path] = {}
+        if (root / "version_manifest.json").is_file():
             self.data_root = root
+            self.format_version = "a7.2"
+            manifest = json.loads((root / "version_manifest.json").read_text(encoding="utf-8"))
+            if not isinstance(manifest, dict):
+                raise ValueError("version_manifest.json must contain an object")
+            self.manifest = manifest
+            projects = manifest.get("frozen_projects", [])
+            if not isinstance(projects, list):
+                raise ValueError("version_manifest.json frozen_projects must be a list")
+            for project in projects:
+                if not isinstance(project, dict):
+                    raise ValueError("version_manifest.json frozen_projects entries must be objects")
+                directory = project.get("directory")
+                if not isinstance(directory, str) or not directory:
+                    continue
+                relative = PurePosixPath(directory)
+                if relative.is_absolute() or ".." in relative.parts:
+                    raise ValueError(f"Unsafe project directory in version_manifest.json: {directory}")
+                project_id = project.get("project_id")
+                commit_sha = project.get("commit_sha")
+                if isinstance(project_id, str) and isinstance(commit_sha, str):
+                    self._project_directories[(project_id, commit_sha)] = Path(*relative.parts)
+            self.catalog_path = root / "version_manifest.json"
+        elif (root / "handoff_catalog.jsonl").is_file():
+            self.data_root = root
+            self.format_version = "a7.1"
+            self.catalog_path = self.data_root / "handoff_catalog.jsonl"
         elif (root / "01_dataset" / "handoff_catalog.jsonl").is_file():
             self.data_root = root / "01_dataset"
+            self.format_version = "a7.1"
+            self.catalog_path = self.data_root / "handoff_catalog.jsonl"
         else:
-            raise FileNotFoundError("handoff_catalog.jsonl was not found")
-        self.catalog_path = self.data_root / "handoff_catalog.jsonl"
+            raise FileNotFoundError("version_manifest.json or handoff_catalog.jsonl was not found")
 
     def catalog(self) -> list[dict[str, Any]]:
+        if self.format_version == "a7.2":
+            assert self.manifest is not None
+            projects = self.manifest.get("frozen_projects", [])
+            if not isinstance(projects, list):
+                raise ValueError("version_manifest.json frozen_projects must be a list")
+            return list(projects)
         return list(self._read_jsonl(self.catalog_path))
 
     def _version_dir(self, project_id: str, commit_sha: str) -> Path:
+        relative = self._project_directories.get((project_id, commit_sha))
+        if relative is not None:
+            return self.data_root / relative
         return self.data_root / project_id / commit_sha
 
     @staticmethod
@@ -68,36 +110,85 @@ class KernPrismLoader:
         if not project_path.is_file():
             raise FileNotFoundError(project_path)
         project = self._project_info(json.loads(project_path.read_text(encoding="utf-8")))
-        functions = [FunctionInfo.model_validate(row) for row in self._records(version_dir, "functions.jsonl")]
-        call_edges = [CallEdge.model_validate(row) for row in self._records(version_dir, "call_edges.jsonl")]
+        if self.format_version == "a7.2":
+            files = self._records(version_dir / "a2", "files.jsonl")
+            functions_rows = self._records(version_dir / "a3", "functions.jsonl")
+            call_rows = self._records(version_dir / "a4", "call_resolution.jsonl")
+            if not call_rows:
+                call_rows = self._records(version_dir / "a3", "call_edges.jsonl")
+            structs = self._records(version_dir / "a3", "structs.jsonl")
+            commits = self._records(version_dir / "a5", "commits.jsonl")
+            build_coverage = self._read_json(version_dir / "build_context" / "coverage.json")
+            build_evidence = self._records(version_dir / "build_context", "evidence.jsonl")
+            context_calls = self._records(version_dir / "build_context", "context_calls.jsonl")
+        else:
+            files = self._records(version_dir, "files.jsonl")
+            functions_rows = self._records(version_dir, "functions.jsonl")
+            call_rows = self._records(version_dir, "call_edges.jsonl")
+            structs = self._records(version_dir, "structs.jsonl")
+            commits = self._records(version_dir, "commits.jsonl")
+            build_coverage = None
+            build_evidence = []
+            context_calls = []
+        functions = [FunctionInfo.model_validate(row) for row in functions_rows]
+        call_edges = [CallEdge.model_validate(row) for row in call_rows]
         return ProjectBundle(
             project=project,
             functions=functions,
             call_edges=call_edges,
-            structs=self._records(version_dir, "structs.jsonl"),
-            commits=self._records(version_dir, "commits.jsonl"),
+            structs=structs,
+            commits=commits,
+            build_coverage=build_coverage,
+            build_evidence=build_evidence,
+            context_calls=context_calls,
+            files=files,
         )
+
+    @staticmethod
+    def _read_json(path: Path) -> dict[str, Any] | None:
+        if not path.is_file():
+            return None
+        value = json.loads(path.read_text(encoding="utf-8"))
+        return value if isinstance(value, dict) else None
 
     def load_all_bundles(self) -> list[ProjectBundle]:
         return [self.load_bundle(row["project_id"], row["commit_sha"]) for row in self.catalog()]
 
-    def project_documents(self) -> list[dict[str, Any]]:
+    def project_documents(self, *, exclude_project_id: str | None = None) -> list[dict[str, Any]]:
         documents = []
-        for bundle in self.load_all_bundles():
+        for entry in self.catalog():
+            if entry["project_id"] == exclude_project_id:
+                continue
+            bundle = self.load_bundle(entry["project_id"], entry["commit_sha"])
             project = bundle.project.model_dump()
             project["function_names"] = [function.function_name for function in bundle.functions]
             project["module_paths"] = sorted({function.module_path for function in bundle.functions if function.module_path})
-            project["record_counts"] = {
+            record_counts = {
                 "functions": len(bundle.functions),
                 "structs": len(bundle.structs),
                 "call_edges": len(bundle.call_edges),
                 "commits": len(bundle.commits),
             }
+            if self.format_version == "a7.2":
+                record_counts.update({
+                    "files": len(bundle.files),
+                    "build_evidence": len(bundle.build_evidence),
+                    "context_calls": len(bundle.context_calls),
+                })
+                project["build_context"] = {
+                    "status": (bundle.build_coverage or {}).get("status"),
+                    "evidence_rows": len(bundle.build_evidence),
+                    "context_calls": len(bundle.context_calls),
+                }
+            project["record_counts"] = record_counts
             documents.append(project)
         return documents
 
     def evidence_for(self, project_id: str, commit_sha: str) -> list[dict[str, Any]]:
-        bundle = self.load_bundle(project_id, commit_sha)
+        return self.bundle_evidence(self.load_bundle(project_id, commit_sha))
+
+    @staticmethod
+    def bundle_evidence(bundle: ProjectBundle) -> list[dict[str, Any]]:
         return [
             {
                 "project_id": function.project_id,

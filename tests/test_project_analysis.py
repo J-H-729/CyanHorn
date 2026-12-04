@@ -1,6 +1,6 @@
 import unittest
 
-from osinsight.analysis import compare_bundles, summarize_bundle
+from osinsight.analysis import build_comparison_report, compare_bundles, summarize_bundle
 from osinsight.data import ProjectBundle
 from osinsight.schemas import CallEdge, FunctionInfo, ProjectInfo
 
@@ -33,6 +33,62 @@ class ProjectAnalysisTests(unittest.TestCase):
         right = bundle("new", [FunctionInfo(project_id="new", commit_sha="sha", function_id="b", function_name="scheduler", file_path="proc.c", module_path="proc", start_line=1, end_line=2, code_hash="y")])
         result = compare_bundles(left, right)
         self.assertEqual(result["potential_novelty"][0]["status"], "needs_review")
+
+    def test_deep_comparison_distinguishes_hash_matches_from_review_candidates(self):
+        def project(project_id, allocator_hash, architecture):
+            functions = [
+                FunctionInfo(
+                    project_id=project_id, commit_sha="sha", function_id=symbol,
+                    function_name=symbol, file_path="kernel/mm.c", start_line=line,
+                    end_line=line + 3, code_hash=code_hash, parse_status=status,
+                )
+                for symbol, line, code_hash, status in (
+                    ("clear_page", 4, "clear-hash", "ok"),
+                    ("alloc_page", 10, allocator_hash, "ok"),
+                    ("partial_function", 20, "ignored-hash", "partial"),
+                )
+            ]
+            return ProjectBundle(
+                project=ProjectInfo(
+                    project_id=project_id, project_name=project_id, commit_sha="sha", architecture=architecture,
+                ),
+                functions=functions,
+                call_edges=[CallEdge(project_id=project_id, commit_sha="sha", caller_id="alloc_page",
+                                     callee_id="clear_page", resolution="resolved")],
+                structs=[],
+                commits=[],
+            )
+
+        new = project("new", "new-hash", "RISC-V / LoongArch")
+        old = project("old", "old-hash", "RISC-V64 / LoongArch64")
+        report = build_comparison_report(new, old)
+        self.assertEqual(report.architecture_comparison["base_kernel"]["status"], "insufficient_evidence")
+        self.assertEqual(report.architecture_comparison["architecture"]["status"], "same_families_width_unspecified")
+        self.assertEqual(report.module_comparison[0]["status"], "shared")
+        self.assertEqual(report.code_similarity["shared_function_hash_count"], 1)
+        exact, candidate = report.function_comparison
+        self.assertEqual(exact["match"], "same_code_hash")
+        self.assertEqual(candidate["status"], "needs_review")
+        self.assertEqual(candidate["shared_resolved_callee_names"], ["clear_page"])
+        references = [report.evidence[index] for index in candidate["evidence_indices"]]
+        self.assertEqual([(ref.project_id, ref.file_path, ref.start_line) for ref in references],
+                         [("new", "kernel/mm.c", 10), ("old", "kernel/mm.c", 10)])
+
+    def test_summary_includes_build_context(self):
+        item = bundle("build", [])
+        item = ProjectBundle(
+            project=item.project,
+            functions=item.functions,
+            call_edges=item.call_edges,
+            structs=item.structs,
+            commits=item.commits,
+            build_coverage={"status": "exported"},
+            build_evidence=[{"context_id": "source-static"}],
+            context_calls=[{"resolution": "resolved_external", "activation": "active"}],
+        )
+        result = summarize_bundle(item)
+        self.assertEqual(result["build_context"]["status"], "exported")
+        self.assertEqual(result["build_context"]["resolution_counts"], {"resolved_external": 1})
 
 
 if __name__ == "__main__":
