@@ -99,6 +99,30 @@ python .\scripts\run_app.py --data-root .\kernprism_a7_2_data
 
 浏览器打开 `http://127.0.0.1:8000`。可浏览历史作品、调用本地模型生成描述、自动检索或手动选择历史作品进行比对，并下载 Markdown 或 HTML 报告。启动时传入 `--new-data-root` 可在比对页面选择单独准备的作品数据；传入 `--new-source-repo` 和 `--historical-source-repo` 可校验相应固定版本源码。
 
+在「深度比对」页可直接上传包含 `.c` 文件的 ZIP。安装 `.[ui,c-index]`，选择小于 16 MiB 的压缩包并生成比对。页面用上传的 C 源码创建本地固定快照并核验引用。ZIP 上传保留 C 文件路径和内容，原仓库历史可通过固定 Git 提交导入。
+
+### 复跑系统验收
+
+在仓库根目录运行以下命令。先按 [A7.2 数据交付](#a72-数据交付)恢复历史数据，并准备两个包含指定提交的本地 Git 仓库。
+
+| 作品 | 上游仓库 | 固定提交 |
+| --- | --- | --- |
+| MIT xv6 RISC-V | [mit-pdos/xv6-riscv](https://github.com/mit-pdos/xv6-riscv) | `fa2ddcb7ca87a77af579380a6eafd5aff163b44f` |
+| OSKernel2021-404 | [HappyEric/oskernel2021-404](https://gitlab.eduxiji.net/HappyEric/oskernel2021-404.git) | `8ffb4015950058f318d91c327789c05fb51fe02f` |
+
+启动 Ollama，在 `.env` 中将 `LLM_BASE_URL` 指向 `http://127.0.0.1:11434/v1`，将 `LLM_MODEL` 设为本机已安装的模型名，并设置 `LLM_API_KEY=ollama`。本次验收使用 `modelscope.cn/Qwen/Qwen3-4B-GGUF:latest`。
+
+```powershell
+python -m pip install -e '.[ui,c-index]'
+$env:NO_PROXY = 'localhost,127.0.0.1'
+python .\scripts\run_system_acceptance.py --data-root .\kernprism_a7_2_data `
+  --xv6-repo .\xv6-riscv --oskernel-repo .\oskernel2021-404
+```
+
+脚本导入 xv6，在 A7.2 中检索历史候选并对排名第一的 OSKernel2021-404 生成描述和比对报告。通过后，`data/reports/system-acceptance` 会保存 `acceptance.json`、`description.json` 和三种格式的比对报告（JSON、HTML、Markdown）。重复运行时用 `--output` 指定新的目录。
+
+固定用例导入 23 个 C 文件、199 个函数和 1,062 条调用记录，从 11 个历史快照中返回 5 个候选。描述报告核验了 8 处源码引用，比对报告核验了 16 处。验收还将同一份 C 源码 ZIP 上传两次并核对两份结果、16 处源码引用与两个导出格式。固定样本中的 8 组同名函数均已完成静态语义复核。
+
 ### 简化人工核验
 
 报告生成后，只需要输入项目编号。检查脚本会自动读取对应报告、固定提交和项目元数据，打印判断结果与源码链接：

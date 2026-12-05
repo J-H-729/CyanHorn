@@ -27,6 +27,16 @@ class DescriptionPayloadTests(unittest.TestCase):
         self.assertEqual(report.project_id, "demo")
         self.assertEqual(llm.calls, [None, 4096])
 
+    def test_indexed_overview_uses_plain_text_without_reasoning(self):
+        class PlainTextLLM:
+            def ask(self, prompt, *, system=None, json_mode=False, max_tokens=None):
+                if json_mode:
+                    return '{"Overview of demo": "-1"}'
+                return "<think>\nReasoning\n</think>\nThe demo project has 2 files."
+
+        overview = DescriptionAgent(PlainTextLLM()).summarize_project({"source_inventory": {"file_count": 2}})
+        self.assertEqual(overview, "The demo project has 2 files.")
+
     def test_parses_common_model_json_variants(self):
         self.assertEqual(
             _json_payload("```json\n{'project_id': 'demo', 'modules': [],}\n```")['project_id'],

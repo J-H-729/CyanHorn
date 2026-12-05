@@ -75,7 +75,12 @@ def compare_projects(
         "historical_project": old.project.model_dump(),
         "query": query,
         "candidates": [
-            {"project_id": result.document_id, "commit_sha": result.document["commit_sha"], "score": result.score}
+            {
+                "project_id": result.document_id,
+                "project_name": result.document["project_name"],
+                "commit_sha": result.document["commit_sha"],
+                "score": result.score,
+            }
             for result in candidates
         ],
         "comparison": comparison.model_dump(),

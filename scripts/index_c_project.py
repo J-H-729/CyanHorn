@@ -84,6 +84,35 @@ def index_project(args, commit: str) -> tuple[list[dict], list[dict], list[dict]
     return files, functions, candidates
 
 
+def prepare_index(args, *, include_history: bool = True) -> tuple[str, int, int, int]:
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", args.project_id):
+        raise ValueError("project ID must contain only letters, digits, underscores or hyphens")
+    if args.output.exists():
+        raise ValueError("select a new output directory")
+    commit = git_read(args.repo, "rev-parse", "--verify", "--end-of-options", f"{args.commit}^{{commit}}").decode().strip()
+    files, functions, calls = index_project(args, commit)
+    if not functions:
+        raise ValueError("no C functions found in the selected source path")
+    content = {
+        "project_id": args.project_id, "project_name": args.project_name, "commit_sha": commit,
+        "architecture": args.architecture, "repository_url": args.repository_url, "language": ["C"],
+    }
+    commits = []
+    if include_history:
+        snapshot_date = git_read(args.repo, "show", "-s", "--format=%cI", commit).decode().strip()
+        commits.append({"commit_sha": commit, "commit_date": snapshot_date})
+
+    version = args.output / args.project_id / commit
+    version.mkdir(parents=True, exist_ok=False)
+    (version / "project_info.json").write_text(json.dumps(content, ensure_ascii=False), encoding="utf-8")
+    write_jsonl(version / "files.jsonl", files)
+    write_jsonl(version / "functions.jsonl", functions)
+    write_jsonl(version / "call_edges.jsonl", calls)
+    write_jsonl(version / "commits.jsonl", commits)
+    write_jsonl(args.output / "handoff_catalog.jsonl", [content])
+    return commit, len(files), len(functions), len(calls)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Prepare a fixed C project snapshot for CyanHorn comparison.")
     parser.add_argument("--repo", type=Path, required=True)
@@ -95,29 +124,11 @@ def main() -> None:
     parser.add_argument("--source-prefix", default=".", help="Git path limiting the input C files.")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", args.project_id):
-        parser.error("project ID must contain only letters, digits, underscores or hyphens")
-    if args.output.exists():
-        parser.error("select a new output directory")
-    commit = git_read(args.repo, "rev-parse", "--verify", "--end-of-options", f"{args.commit}^{{commit}}").decode().strip()
-    files, functions, calls = index_project(args, commit)
-    if not functions:
-        parser.error("no C functions found in the selected source path")
-    content = {
-        "project_id": args.project_id, "project_name": args.project_name, "commit_sha": commit,
-        "architecture": args.architecture, "repository_url": args.repository_url, "language": ["C"],
-    }
-    snapshot_date = git_read(args.repo, "show", "-s", "--format=%cI", commit).decode().strip()
-
-    version = args.output / args.project_id / commit
-    version.mkdir(parents=True, exist_ok=False)
-    (version / "project_info.json").write_text(json.dumps(content, ensure_ascii=False), encoding="utf-8")
-    write_jsonl(version / "files.jsonl", files)
-    write_jsonl(version / "functions.jsonl", functions)
-    write_jsonl(version / "call_edges.jsonl", calls)
-    write_jsonl(version / "commits.jsonl", [{"commit_sha": commit, "commit_date": snapshot_date}])
-    write_jsonl(args.output / "handoff_catalog.jsonl", [content])
-    print(f"snapshot={args.project_id}/{commit}; files={len(files)}; functions={len(functions)}; calls={len(calls)}")
+    try:
+        commit, files, functions, calls = prepare_index(args)
+    except ValueError as error:
+        parser.error(str(error))
+    print(f"snapshot={args.project_id}/{commit}; files={files}; functions={functions}; calls={calls}")
 
 
 if __name__ == "__main__":
