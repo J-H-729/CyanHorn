@@ -1,10 +1,13 @@
 from __future__ import annotations
 
 import logging
+import json
 import os
 import time
 from dataclasses import dataclass
 from typing import Any
+from urllib.parse import urlparse
+from urllib.request import Request, urlopen
 
 from dotenv import load_dotenv
 try:
@@ -60,6 +63,48 @@ class LLMClient:
         self._client = OpenAI(**client_args)
         self.config = config
 
+    def _ollama_endpoint(self) -> str | None:
+        if not self.config.base_url:
+            return None
+        parsed = urlparse(self.config.base_url)
+        if parsed.hostname not in {"localhost", "127.0.0.1", "::1"} or parsed.port != 11434:
+            return None
+        return f"{parsed.scheme}://{parsed.netloc}/api/chat"
+
+    def _ask_ollama(
+        self,
+        endpoint: str,
+        messages: list[dict[str, str]],
+        *,
+        temperature: float,
+        json_mode: bool,
+        max_tokens: int | None,
+    ) -> str:
+        payload: dict[str, Any] = {
+            "model": self.config.model,
+            "messages": messages,
+            "stream": False,
+            "think": False,
+            "options": {
+                "temperature": temperature,
+                "num_predict": max_tokens or self.config.max_tokens,
+            },
+        }
+        if json_mode:
+            payload["format"] = "json"
+        request = Request(
+            endpoint,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urlopen(request, timeout=self.config.timeout) as response:
+            body = json.load(response)
+        content = body.get("message", {}).get("content") if isinstance(body, dict) else None
+        if not isinstance(content, str) or not content.strip():
+            raise RuntimeError("Ollama returned an empty response")
+        return content
+
     def ask(
         self,
         prompt: str,
@@ -77,6 +122,14 @@ class LLMClient:
         for attempt in range(self.config.max_retries + 1):
             started = time.monotonic()
             try:
+                ollama_endpoint = self._ollama_endpoint()
+                if ollama_endpoint:
+                    content = self._ask_ollama(
+                        ollama_endpoint, messages, temperature=temperature,
+                        json_mode=json_mode, max_tokens=max_tokens,
+                    )
+                    logger.info("LLM model=%s duration=%.2fs attempt=%d", self.config.model, time.monotonic() - started, attempt + 1)
+                    return content
                 request = {
                     "model": self.config.model,
                     "messages": messages,

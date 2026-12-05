@@ -112,6 +112,8 @@ python .\scripts\run_app.py --data-root .\kernprism_a7_2_data
 
 启动 Ollama，在 `.env` 中将 `LLM_BASE_URL` 指向 `http://127.0.0.1:11434/v1`，将 `LLM_MODEL` 设为本机已安装的模型名，并设置 `LLM_API_KEY=ollama`。本次验收使用 `modelscope.cn/Qwen/Qwen3-4B-GGUF:latest`。
 
+连接本机 Ollama 时，客户端会自动使用原生接口并关闭 Qwen3 思考输出，避免思考内容占满 JSON 报告的输出长度。
+
 ```powershell
 python -m pip install -e '.[ui,c-index]'
 $env:NO_PROXY = 'localhost,127.0.0.1'
