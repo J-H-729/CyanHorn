@@ -1,12 +1,10 @@
 # CyanHorn
 
-Evidence-grounded analysis and comparison for small operating systems.
+Evidence-grounded description and comparison for education-oriented operating-system kernel projects.
 
-## Member B development branch
-
-This branch contains the agent and report foundation. It defines the data contracts
-used by the parser module and provides one OpenAI-compatible client for future
-description and comparison workflows.
+The system combines deterministic source analysis, historical-project retrieval, an LLM agent, and
+fixed-source evidence verification. It produces human-readable project descriptions and comparison
+reports for historical competition submissions and newly uploaded C projects.
 
 ## Local setup
 
@@ -19,8 +17,6 @@ Copy-Item .env.example .env
 
 Fill in `LLM_API_KEY`, `LLM_BASE_URL`, and `LLM_MODEL` in `.env`. Never commit
 `.env` or raw source datasets.
-
-## Member B foundation
 
 `osinsight.retrieval.BM25Index` ranks parser-produced project records without a
 vector database. `DescriptionAgent` and `ComparisonAgent` use the shared LLM
