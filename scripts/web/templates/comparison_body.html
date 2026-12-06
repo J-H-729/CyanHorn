@@ -1,39 +1,91 @@
+{% import 'comparison_labels.jinja' as labels %}
 {% set result = report.comparison %}
-{% set labels = {'same':'一致', 'different':'存在差异', 'same_families_width_unspecified':'架构家族一致，位宽信息待确认', 'insufficient_evidence':'证据不足', 'verified':'已核验', 'needs_review':'待复核', 'unsupported':'引用不受支持'} %}
+{% set source_verified = report.evidence_checks | selectattr('source_status', 'equalto', 'verified') | list | length %}
+{% set needs_review = result.function_comparison | selectattr('verification_status', 'equalto', 'needs_review') | list | length %}
 <article>
   <h2>{{ report.new_project.project_name }} 与 {{ report.historical_project.project_name }}</h2>
+  <dl class="result-metrics">
+    <div><dt>历史候选</dt><dd><a href="#comparison-candidates">{{ report.candidates|length }}</a></dd></div>
+    <div><dt>函数配对</dt><dd><a href="#comparison-evidence">{{ result.function_comparison|length }}</a></dd>
+      {% if needs_review %}<small>{{ needs_review }} 组待人工复核</small>{% endif %}
+    </div>
+    <div><dt>源码引用已核验</dt><dd><a href="#comparison-evidence">{{ source_verified }} / {{ result.evidence|length }}</a></dd></div>
+  </dl>
+  {% if exports is defined %}
+  <div class="report-actions">
+    {% if from_upload %}<p>待比作品使用本次上传的 C 源码快照。</p>{% endif %}
+    <div class="downloads" aria-label="报告下载">
+      <button type="button" data-export="html">下载 HTML</button>
+      <button type="button" data-export="md">下载 Markdown</button>
+    </div>
+  </div>
+  {% endif %}
   <dl class="facts">
     {% for item in [report.new_project, report.historical_project] %}
       <div><dt>{{ item.project_name }} 固定提交</dt><dd><code>{{ item.commit_sha }}</code></dd></div>
     {% endfor %}
   </dl>
+  <h3 id="comparison-candidates">历史候选排名</h3>
+  {% if report.candidates %}
+  <p class="report-note">检索词 <strong>{{ report.query }}</strong>。BM25 得分越高，作品与本次检索词越相关。</p>
+  {% set top_score = report.candidates[0].score %}
+  {% set selection = namespace(in_rank=false) %}
+  <table class="candidate-ranking" aria-labelledby="comparison-candidates">
+    <thead><tr><th scope="col">排名</th><th scope="col">历史作品</th><th scope="col">BM25 得分</th></tr></thead>
+    <tbody>
+    {% for candidate in report.candidates %}
+      {% set selected = candidate.project_id == report.historical_project.project_id and candidate.commit_sha == report.historical_project.commit_sha %}
+      {% if selected %}{% set selection.in_rank = true %}{% endif %}
+      <tr{% if selected %} class="selected-candidate"{% endif %}>
+        <td>{{ loop.index }}</td>
+        <th scope="row">{{ candidate.project_name or candidate.project_id }}
+          {% if selected %}<span class="status" data-state="verified">本次对照</span>{% endif %}
+          <small class="candidate-commit"><code>{{ candidate.commit_sha[:12] }}</code></small>
+        </th>
+        <td><div class="candidate-score"><meter min="0" max="{{ top_score }}" value="{{ candidate.score }}" aria-hidden="true"></meter><span>{{ '%.2f'|format(candidate.score) }}</span></div></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if not selection.in_rank %}<p class="report-note">本次对照的 {{ report.historical_project.project_name }} 使用手动选择的快照。</p>{% endif %}
+  {% else %}<p class="report-note">检索词未匹配到候选，本次使用手动选择的历史快照。</p>{% endif %}
+  <h3 id="comparison-evidence">函数与源码证据</h3>
+  {% if result.function_comparison %}<p class="report-note">源码核验检查固定提交中的文件、函数、行号和内容哈希。同模块同名的函数还需人工判断行为是否相同。</p>{% endif %}
+  <p class="report-note">两个索引共有 {{ result.code_similarity.shared_function_hash_count }} 个不同的函数哈希值。模块按路径归类。</p>
+  {% for item in result.function_comparison %}
+    <div class="evidence">
+      <div class="evidence-heading">
+        <strong><code>{{ item.new_symbol }}{% if item.historical_symbol != item.new_symbol %} / {{ item.historical_symbol }}{% endif %}</code></strong>
+        <span>{{ labels.match_labels[item.match] }}</span>
+        <span class="status" data-state="{{ item.verification_status }}">{{ labels.pair_labels[item.verification_status] }}</span>
+      </div>
+      <ul class="evidence-references">
+      {% for index in item.evidence_indices %}
+        {% set ref = result.evidence[index] %}
+        {% set state = report.evidence_checks[index].source_status %}
+        <li><small>{{ '待比作品' if loop.first else '历史作品' }}</small>
+          <code>{{ ref.project_id }} · {{ ref.file_path }}:{{ ref.start_line }}–{{ ref.end_line }}</code>
+          <span class="status" data-state="{{ state }}">{{ labels.source_labels[state] }}</span>
+        </li>
+      {% endfor %}
+      </ul>
+    </div>
+  {% else %}<p>当前数据中未找到可列出的函数配对。</p>{% endfor %}
   <h3>架构</h3>
   <table><thead><tr><th>维度</th><th>待比作品</th><th>历史作品</th><th>结果</th></tr></thead><tbody>
     {% for name, label in [('architecture','目标架构'), ('base_kernel','基础内核'), ('language','语言')] %}
       {% set item = result.architecture_comparison[name] %}
-      <tr><th>{{ label }}</th><td>{{ item.new|join('、')|default('未知', true) if name == 'language' else item.new if item.new and item.new != 'unknown' else '未知' }}</td><td>{{ item.historical|join('、')|default('未知', true) if name == 'language' else item.historical if item.historical and item.historical != 'unknown' else '未知' }}</td><td>{{ labels.get(item.status, item.status) }}</td></tr>
+      <tr><th>{{ label }}</th><td>{{ item.new|join('、')|default('未知', true) if name == 'language' else item.new if item.new and item.new != 'unknown' else '未知' }}</td><td>{{ item.historical|join('、')|default('未知', true) if name == 'language' else item.historical if item.historical and item.historical != 'unknown' else '未知' }}</td><td>{{ labels.architecture_labels[item.status] }}</td></tr>
     {% endfor %}
   </tbody></table>
   <h3>模块</h3>
   <table><thead><tr><th>类别</th><th>待比作品函数</th><th>历史作品函数</th></tr></thead><tbody>
     {% for item in result.module_comparison %}<tr><th>{{ item.module }}</th><td>{{ item.new.function_count if item.new else '—' }}</td><td>{{ item.historical.function_count if item.historical else '—' }}</td></tr>{% endfor %}
   </tbody></table>
-  <h3>函数与源码证据</h3>
-  <p>两个索引共有 {{ result.code_similarity.shared_function_hash_count }} 个不同的函数哈希值。模块按路径归类。</p>
-  {% for item in result.function_comparison %}
-    <div class="evidence"><strong>{{ item.new_symbol }} / {{ item.historical_symbol }}</strong>
-      <span>{{ '哈希相同' if item.match == 'same_code_hash' else '同模块同名' }} · {{ labels.get(item.verification_status, item.verification_status) }}</span>
-      <ul>{% for index in item.evidence_indices %}{% set ref = result.evidence[index] %}
-        <li><code>{{ ref.project_id }} · {{ ref.file_path }}:{{ ref.start_line }}–{{ ref.end_line }}</code></li>
-      {% endfor %}</ul>
-    </div>
-  {% else %}<p>当前数据中未找到可列出的函数配对。</p>{% endfor %}
   <h3>开发历史</h3>
   <table><thead><tr><th>统计</th><th>待比作品</th><th>历史作品</th></tr></thead><tbody>
     {% for name, label in [('commit_count','提交记录'), ('first_commit_date','最早日期'), ('last_commit_date','最近日期'), ('insertions','记录中的增加行数'), ('deletions','记录中的删除行数')] %}
       <tr><th>{{ label }}</th><td>{{ result.history_comparison.new[name] if result.history_comparison.new[name] is not none else '—' }}</td><td>{{ result.history_comparison.historical[name] if result.history_comparison.historical[name] is not none else '—' }}</td></tr>
     {% endfor %}
   </tbody></table>
-  <h3>历史候选</h3>
-  <ol>{% for candidate in report.candidates %}<li>{{ candidate.project_id }} · {{ '%.2f'|format(candidate.score) }}</li>{% endfor %}</ol>
 </article>

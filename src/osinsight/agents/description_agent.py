@@ -9,8 +9,11 @@ from .llm_client import LLMClient
 from ..schemas import DescriptionReport
 
 
+_THINK_BLOCK = re.compile(r"<think>.*?</think>", flags=re.DOTALL)
+
+
 def _json_payload(text: str) -> dict[str, Any]:
-    cleaned = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL).strip()
+    cleaned = _THINK_BLOCK.sub("", text).strip()
     fenced = re.search(r"```(?:json)?\s*(.*?)```", cleaned, flags=re.IGNORECASE | re.DOTALL)
     if fenced:
         cleaned = fenced.group(1).strip()
@@ -117,16 +120,15 @@ class DescriptionAgent:
         response = self.llm.ask(
             "/no_think\nWrite a factual Chinese overview in at most two short sentences. "
             "Use only the supplied project metadata and indexed counts. Leave unknown fields unresolved. "
-            "Return a JSON object with one string field named overview.\n\n"
-            + json.dumps(project, ensure_ascii=False),
+            "Return only the overview in plain text.\n\n"
+            f"Project metadata:\n{json.dumps(project, ensure_ascii=False)}",
             system="You summarize indexed operating-system project facts.",
             max_tokens=384,
-            json_mode=True,
         )
-        overview = _json_payload(response).get("overview")
-        if not isinstance(overview, str) or not overview.strip():
-            raise ValueError("The description model did not return an overview string")
-        return overview.strip()
+        overview = _THINK_BLOCK.sub("", response).strip()
+        if not overview:
+            raise ValueError("The description model did not return an overview")
+        return overview
 
     def run(self, project: dict[str, Any], evidence: list[dict[str, Any]]) -> DescriptionReport:
         prompt = (
