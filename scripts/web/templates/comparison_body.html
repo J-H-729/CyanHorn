@@ -64,7 +64,7 @@
         {% set ref = result.evidence[index] %}
         {% set state = report.evidence_checks[index].source_status %}
         <li><small>{{ '待比作品' if loop.first else '历史作品' }}</small>
-          <code>{{ ref.file_path }}:{{ ref.start_line }}–{{ ref.end_line }}</code>
+          <code>{{ ref.project_id }} · {{ ref.file_path }}:{{ ref.start_line }}–{{ ref.end_line }}</code>
           <span class="status" data-state="{{ state }}">{{ labels.source_labels[state] }}</span>
         </li>
       {% endfor %}

@@ -42,7 +42,7 @@
 {% for index in pair.evidence_indices -%}
 {% set ref = result.evidence[index] -%}
 {% set state = report.evidence_checks[index].source_status -%}
-{{ '  ' }}- {{ '待比作品' if loop.first else '历史作品' }} · {{ md(ref.file_path) }}:{{ ref.start_line }}–{{ ref.end_line }} · {{ labels.source_labels[state] }}
+{{ '  ' }}- {{ '待比作品' if loop.first else '历史作品' }} · {{ md(ref.project_id) }} · {{ md(ref.file_path) }}:{{ ref.start_line }}–{{ ref.end_line }} · {{ labels.source_labels[state] }}
 {% endfor -%}
 {% else -%}
 当前数据中未找到可列出的函数配对。
