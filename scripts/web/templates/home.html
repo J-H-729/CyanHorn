@@ -40,7 +40,8 @@
     <dl class="facts"><div><dt>架构</dt><dd>{{ details.architecture.target_architecture or '未知' }}</dd></div>
       <div><dt>文件</dt><dd>{{ details.source_inventory.file_count }}</dd></div>
       <div><dt>函数</dt><dd>{{ details.source_inventory.function_count }}</dd></div>
-      <div><dt>调用记录</dt><dd>{{ details.call_graph.edge_count }}</dd></div></dl>
+      <div><dt>调用点</dt><dd>{{ "{:,}".format(details.call_graph.call_site_count) }}</dd></div>
+      <div><dt>内部调用图边</dt><dd>{{ "{:,}".format(details.call_graph.internal_edge_count) }}</dd></div></dl>
     <p>模块类别：{{ details.modules | map(attribute='name') | join('、') }}</p>
   </section>
   {% endif %}

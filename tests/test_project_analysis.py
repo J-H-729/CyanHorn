@@ -1,3 +1,4 @@
+from dataclasses import replace
 import unittest
 
 from osinsight.analysis import build_comparison_report, compare_bundles, summarize_bundle
@@ -27,6 +28,27 @@ class ProjectAnalysisTests(unittest.TestCase):
         ))
         self.assertEqual({row["name"] for row in result["modules"]}, {"memory", "process"})
         self.assertEqual(result["technical_evolution"]["insertions"], 3)
+
+    def test_summary_counts_each_site_and_deduplicates_resolved_internal_edges(self):
+        calls = [
+            CallEdge(project_id="demo", commit_sha="sha", caller_id=caller, callee_id=callee,
+                     resolution=resolution, start_line=line)
+            for line, (caller, callee, resolution) in enumerate((
+                ("a", "b", "resolved"),
+                ("a", "b", "resolved"),
+                ("b", "a", "resolved"),
+                ("a", None, "resolved_external"),
+                ("a", None, "ambiguous"),
+                ("a", None, "unresolved"),
+            ), start=1)
+        ]
+        item = replace(bundle("demo", []), call_edges=calls)
+        call_graph = summarize_bundle(item)["call_graph"]
+        self.assertEqual(call_graph["call_site_count"], 6)
+        self.assertEqual(call_graph["internal_edge_count"], 2)
+        self.assertEqual(call_graph["resolution_counts"], {
+            "resolved": 3, "resolved_external": 1, "ambiguous": 1, "unresolved": 1,
+        })
 
     def test_comparison_marks_project_specific_module_for_review(self):
         left = bundle("old", [FunctionInfo(project_id="old", commit_sha="sha", function_id="a", function_name="kalloc", file_path="mm.c", module_path="mm", start_line=1, end_line=2, code_hash="x")])

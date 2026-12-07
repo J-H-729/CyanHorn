@@ -19,6 +19,7 @@ class ProjectBundle:
     build_evidence: list[dict[str, Any]] = field(default_factory=list)
     context_calls: list[dict[str, Any]] = field(default_factory=list)
     files: list[dict[str, Any]] = field(default_factory=list)
+    graph_statistics: dict[str, Any] | None = None
 
 
 class KernPrismLoader:
@@ -116,6 +117,7 @@ class KernPrismLoader:
             call_rows = self._records(version_dir / "a4", "call_resolution.jsonl")
             if not call_rows:
                 call_rows = self._records(version_dir / "a3", "call_edges.jsonl")
+            graph_statistics = self._read_json(version_dir / "a4" / "graph_statistics.json")
             structs = self._records(version_dir / "a3", "structs.jsonl")
             commits = self._records(version_dir / "a5", "commits.jsonl")
             build_coverage = self._read_json(version_dir / "build_context" / "coverage.json")
@@ -125,6 +127,7 @@ class KernPrismLoader:
             files = self._records(version_dir, "files.jsonl")
             functions_rows = self._records(version_dir, "functions.jsonl")
             call_rows = self._records(version_dir, "call_edges.jsonl")
+            graph_statistics = None
             structs = self._records(version_dir, "structs.jsonl")
             commits = self._records(version_dir, "commits.jsonl")
             build_coverage = None
@@ -142,6 +145,7 @@ class KernPrismLoader:
             build_evidence=build_evidence,
             context_calls=context_calls,
             files=files,
+            graph_statistics=graph_statistics,
         )
 
     @staticmethod

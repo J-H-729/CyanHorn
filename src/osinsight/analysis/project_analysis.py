@@ -38,6 +38,18 @@ def summarize_bundle(bundle: ProjectBundle) -> dict[str, Any]:
         module_functions[module] += 1
         module_files[module].add(function.file_path)
 
+    statistics = bundle.graph_statistics or {}
+    call_site_count = statistics.get("call_site_count")
+    if call_site_count is None:
+        call_site_count = len(bundle.call_edges)
+    internal_edge_count = statistics.get("edge_count")
+    if internal_edge_count is None:
+        internal_edge_count = len({
+            (edge.caller_id, edge.callee_id)
+            for edge in bundle.call_edges
+            if edge.resolution == "resolved" and edge.callee_id
+        })
+
     resolution_counts = Counter(edge.resolution for edge in bundle.call_edges)
     caller_counts = Counter(edge.caller_id for edge in bundle.call_edges)
     callee_counts = Counter(edge.callee_id for edge in bundle.call_edges if edge.callee_id)
@@ -75,7 +87,8 @@ def summarize_bundle(bundle: ProjectBundle) -> dict[str, Any]:
         ],
         "key_functions": key_functions,
         "call_graph": {
-            "edge_count": len(bundle.call_edges),
+            "call_site_count": call_site_count,
+            "internal_edge_count": internal_edge_count,
             "resolution_counts": dict(resolution_counts),
         },
         "technical_evolution": {

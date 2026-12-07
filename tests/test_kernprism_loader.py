@@ -3,6 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from osinsight.analysis import summarize_bundle
 from osinsight.data import KernPrismLoader
 
 
@@ -63,6 +64,9 @@ class KernPrismLoaderTests(unittest.TestCase):
                 json.dumps({"project_id": "demo", "commit_sha": "abc", "caller_id": "f1", "callee_id": None, "resolution": "unresolved"}) + "\n",
                 encoding="utf-8",
             )
+            (version / "a4" / "graph_statistics.json").write_text(
+                json.dumps({"call_site_count": 7, "edge_count": 2}), encoding="utf-8"
+            )
             (version / "a5" / "commits.jsonl").write_text(
                 json.dumps({"project_id": "demo", "commit_sha": "abc", "commit_date": "2024-01-01"}) + "\n",
                 encoding="utf-8",
@@ -76,6 +80,9 @@ class KernPrismLoaderTests(unittest.TestCase):
             self.assertEqual(len(bundle.functions), 1)
             self.assertEqual(len(bundle.call_edges), 1)
             self.assertEqual(bundle.build_coverage["status"], "exported")
+            call_graph = summarize_bundle(bundle)["call_graph"]
+            self.assertEqual(call_graph["call_site_count"], 7)
+            self.assertEqual(call_graph["internal_edge_count"], 2)
             documents = KernPrismLoader(root).project_documents()
             self.assertEqual(documents[0]["build_context"]["context_calls"], 0)
             self.assertEqual(KernPrismLoader(root).project_documents(exclude_project_id="demo"), [])
