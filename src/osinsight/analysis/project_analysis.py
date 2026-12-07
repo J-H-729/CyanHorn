@@ -113,6 +113,36 @@ def summarize_bundle(bundle: ProjectBundle) -> dict[str, Any]:
     }
 
 
+def group_build_contexts(bundle: ProjectBundle) -> list[dict[str, Any]]:
+    """Group call-site evidence within each frozen build configuration."""
+    calls_by_context: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for record in bundle.context_calls:
+        evidence = record.get("evidence") or {}
+        context_id = evidence.get("context_id")
+        if context_id:
+            calls_by_context[context_id].append(record)
+
+    contexts = []
+    for context_id, calls in sorted(calls_by_context.items()):
+        evidence = calls[0]["evidence"]
+        contexts.append({
+            "id": context_id,
+            "target": evidence.get("target"),
+            "configuration": evidence.get("configuration"),
+            "artifact_kind": evidence.get("artifact_kind"),
+            "artifact_sha256": evidence.get("artifact_sha256"),
+            "activation_counts": Counter(call.get("activation") or "unknown" for call in calls),
+            "verified_bindings": sum(
+                call.get("activation") == "active"
+                and call.get("resolution") in {"resolved", "resolved_external"}
+                and bool((call["evidence"].get("binding") or {}).get("target"))
+                for call in calls
+            ),
+            "calls": calls,
+        })
+    return contexts
+
+
 def compare_bundles(left: ProjectBundle, right: ProjectBundle) -> dict[str, Any]:
     left_summary = summarize_bundle(left)
     right_summary = summarize_bundle(right)

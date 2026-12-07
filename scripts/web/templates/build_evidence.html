@@ -1,0 +1,71 @@
+<div id="build-evidence" class="build-evidence" aria-labelledby="build-evidence-title">
+  <h3 id="build-evidence-title">构建证据</h3>
+  {% if selected_context %}
+  {% set origin = {'shipped_elf': '随附 ELF', 'source_build': '固定源码构建'} %}
+  {% set activation = {'active': '已激活', 'inactive': '未激活', 'unknown': '激活待确认'} %}
+  {% set resolution = {'resolved': '已绑定内部符号', 'resolved_external': '已绑定外部符号', 'not_applicable': '不适用', 'unresolved': '最终绑定待验证'} %}
+  {% set inclusion = {true: '已纳入构建目标', false: '未纳入构建目标'} %}
+  {% set condition = {true: '已满足', false: '未满足'} %}
+  {% set context = selected_context %}
+  {% set counts = context.activation_counts %}
+  <nav class="build-configs" aria-label="构建配置">
+    {% for option in build_contexts %}
+    <a href="{{ url_for('main_page', view='library', project=details.project.project_id, commit=details.project.commit_sha, context=option.id) }}#build-evidence"
+       {% if option.id == context.id %}aria-current="true"{% endif %}>
+      <strong>{{ origin.get(option.artifact_kind, '构建记录') }} · {{ option.target or '目标待确认' }}</strong>
+      {% if option.configuration %}<small>{{ option.configuration }}</small>{% endif %}
+    </a>
+    {% endfor %}
+  </nav>
+  <dl class="facts build-counts">
+    <div><dt>有构建记录的调用点</dt><dd>{{ context.calls | length }}</dd></div>
+    <div><dt>已激活</dt><dd>{{ counts.get('active', 0) }}</dd></div>
+    <div><dt>未激活</dt><dd>{{ counts.get('inactive', 0) }}</dd></div>
+    <div><dt>激活待确认</dt><dd>{{ counts.get('unknown', 0) }}</dd></div>
+  </dl>
+  {% if context.verified_bindings %}
+  <p class="report-note">{{ origin.get(context.artifact_kind, '当前构建') }} 已核实 {{ context.verified_bindings }} 处符号绑定。</p>
+  {% elif context.artifact_kind == 'source_build' and counts.get('unknown') %}
+  <p class="report-note">固定源码重链待验证。</p>
+  {% elif context.artifact_kind == 'source_build' and counts.get('active') %}
+  <p class="report-note">已确认调用激活，最终绑定待验证。</p>
+  {% endif %}
+  <details class="build-origin">
+    <summary>构建证据来源</summary>
+    <dl class="facts">
+      <div><dt>固定提交</dt><dd><code>{{ details.project.commit_sha }}</code></dd></div>
+      {% if context.artifact_sha256 %}
+      <div><dt>产物 SHA-256</dt><dd><code>{{ context.artifact_sha256 }}</code></dd></div>
+      {% endif %}
+      <div><dt>构建上下文</dt><dd><code>{{ context.id }}</code></dd></div>
+    </dl>
+    <p class="report-note">A7.2 <code>build_context/context_calls.jsonl</code> 与 <code>evidence.jsonl</code></p>
+  </details>
+  <div class="build-calls" role="region" aria-label="源码调用证据" tabindex="0">
+    {% for call in context.calls %}
+    {% set source = call.get('source_call') or {} %}
+    {% set evidence = call.evidence %}
+    {% set path = source.get('file_path') or evidence.get('file_path') %}
+    {% set line = source.get('start_line') %}
+    {% set end_line = source.get('end_line') or line %}
+    {% set state = call.activation or 'unknown' %}
+    {% set binding = evidence.get('binding') or {} %}
+    <details class="build-call">
+      <summary>
+        <span class="build-call-label"><code>{{ source.get('caller') or '调用者未知' }} → {{ source.get('callee') or '目标未知' }}</code>
+        {% if path %}<small>{{ path.rsplit('/', 1)[-1] }}{% if line %}:{{ line }}{% endif %}</small>{% endif %}</span>
+        <span class="status" data-state="{{ {'active': 'verified', 'inactive': 'inactive'}.get(state, 'needs_review') }}">{{ activation.get(state, '激活待确认') }}</span>
+      </summary>
+      <dl class="build-call-detail">
+        {% if path %}<dt>源码位置</dt><dd><code>{{ path }}{% if line %}:{{ line }}{% if end_line != line %}–{{ end_line }}{% endif %}{% endif %}</code></dd>{% endif %}
+        <dt>编译单元</dt><dd>{{ inclusion.get(evidence.get('target_includes_unit'), '是否纳入待确认') }}</dd>
+        <dt>编译条件</dt><dd>{{ condition.get(evidence.get('condition_satisfied'), '待确认') }}</dd>
+        <dt>符号绑定</dt><dd>{{ resolution.get(call.resolution, '最终绑定待验证') }}{% if binding.get('target') %} · <code>{{ binding.target }}</code>{% endif %}</dd>
+      </dl>
+    </details>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="report-note">暂无已核实构建证据。</p>
+  {% endif %}
+</div>

@@ -43,6 +43,7 @@
       <div><dt>调用点</dt><dd>{{ "{:,}".format(details.call_graph.call_site_count) }}</dd></div>
       <div><dt>内部调用图边</dt><dd>{{ "{:,}".format(details.call_graph.internal_edge_count) }}</dd></div></dl>
     <p>模块类别：{{ details.modules | map(attribute='name') | join('、') }}</p>
+    {% include 'build_evidence.html' %}
   </section>
   {% endif %}
   {% else %}

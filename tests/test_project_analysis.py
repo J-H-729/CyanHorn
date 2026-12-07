@@ -1,7 +1,7 @@
 from dataclasses import replace
 import unittest
 
-from osinsight.analysis import build_comparison_report, compare_bundles, summarize_bundle
+from osinsight.analysis import build_comparison_report, compare_bundles, group_build_contexts, summarize_bundle
 from osinsight.data import ProjectBundle
 from osinsight.schemas import CallEdge, FunctionInfo, ProjectInfo
 
@@ -111,6 +111,33 @@ class ProjectAnalysisTests(unittest.TestCase):
         result = summarize_bundle(item)
         self.assertEqual(result["build_context"]["status"], "exported")
         self.assertEqual(result["build_context"]["resolution_counts"], {"resolved_external": 1})
+
+    def test_build_contexts_group_the_same_call_separately_by_configuration(self):
+        source_call = {"file_path": "memstream.c", "start_line": 39, "callee": "free"}
+        shipped = {
+            "activation": "active", "resolution": "resolved_external", "source_call": source_call,
+            "evidence": {
+                "context_id": "shipped-static", "target": "entry-static.exe", "artifact_kind": "shipped_elf",
+                "binding": {"scope": "external", "target": "musl::free"},
+            },
+        }
+        rebuild = {
+            "activation": "unknown", "resolution": "unresolved", "source_call": source_call,
+            "evidence": {"context_id": "source-static", "target": "entry-static.exe", "artifact_kind": "source_build"},
+        }
+        item = replace(bundle("build", []), context_calls=[rebuild, shipped])
+
+        shipped_context, rebuild_context = group_build_contexts(item)
+
+        self.assertEqual(shipped_context["id"], "shipped-static")
+        self.assertEqual(shipped_context["activation_counts"], {"active": 1})
+        self.assertEqual(shipped_context["verified_bindings"], 1)
+        self.assertEqual(shipped_context["calls"], [shipped])
+        self.assertEqual(rebuild_context["id"], "source-static")
+        self.assertEqual(rebuild_context["activation_counts"], {"unknown": 1})
+        self.assertEqual(rebuild_context["verified_bindings"], 0)
+        self.assertEqual(rebuild_context["calls"], [rebuild])
+        self.assertEqual(group_build_contexts(bundle("no-evidence", [])), [])
 
 
 if __name__ == "__main__":

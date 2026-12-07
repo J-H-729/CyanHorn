@@ -11,7 +11,7 @@ from flask import Flask, Request, abort, render_template, request
 from werkzeug.exceptions import RequestEntityTooLarge
 
 from osinsight.agents import LLMClient, LLMConfig
-from osinsight.analysis import summarize_bundle
+from osinsight.analysis import group_build_contexts, summarize_bundle
 from osinsight.comparison_workflow import compare_projects
 from osinsight.data import KernPrismLoader
 from osinsight.description_workflow import describe_project
@@ -83,7 +83,15 @@ def create_app(
             if mode == "library" and project_id:
                 if (project_id, commit) not in historical_catalog:
                     abort(404)
-                values["details"] = summarize_bundle(history.load_bundle(project_id, commit))
+                bundle = history.load_bundle(project_id, commit)
+                contexts = group_build_contexts(bundle)
+                requested = request.args.get("context")
+                values["details"] = summarize_bundle(bundle)
+                values["build_contexts"] = contexts
+                values["selected_context"] = next(
+                    (context for context in contexts if context["id"] == requested),
+                    contexts[0] if contexts else None,
+                )
             return render_template("home.html", **values)
         try:
             values["form"] = request.form

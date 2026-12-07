@@ -98,6 +98,25 @@ button:hover, .button:hover { background: #104b3a; }
 .report-actions p { margin: 0; color: var(--muted); }
 .report-actions .downloads { margin-left: auto; }
 .facts { display: flex; flex-wrap: wrap; gap: 1rem 2rem; }
+.build-evidence { margin-top: 1.5rem; border-top: 1px solid var(--border); }
+.build-evidence h3 { margin-top: 1.25rem; }
+.build-configs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .55rem; }
+.build-configs a {
+  display: grid; align-content: start; gap: .2rem; padding: .65rem .8rem;
+  border: 1px solid var(--border); border-radius: .55rem; color: var(--ink);
+  text-decoration: none; overflow-wrap: anywhere;
+}
+.build-configs a:hover, .build-configs a[aria-current] { border-color: #76aa92; background: var(--soft); }
+.build-counts { gap: .6rem 1.6rem; padding: .65rem .85rem; background: #f0f6f2; border-radius: .55rem; }
+.build-counts dd { font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+.build-origin { margin-block: .75rem; }
+.build-origin summary { color: var(--accent); cursor: pointer; width: fit-content; }
+.build-calls { max-height: 20rem; overflow: auto; border: 1px solid var(--border); border-radius: .55rem; }
+.build-call + .build-call { border-top: 1px solid var(--border); }
+.build-call summary { padding: .55rem .75rem; cursor: pointer; }
+.build-call summary:hover, .build-call[open] summary { background: #f0f6f2; }
+.build-call-label { display: inline-flex; column-gap: .65rem; flex-wrap: wrap; max-width: 100%; margin-right: .4rem; }
+.build-call-detail { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .25rem .75rem; margin: 0; padding: .6rem .75rem; }
 dt, small, .evidence-heading > span:not(.status) { color: var(--muted); font-size: .89rem; }
 dd { margin: 0; font-weight: 640; overflow-wrap: anywhere; }
 table { width: 100%; border-collapse: collapse; }
@@ -125,6 +144,7 @@ code { overflow-wrap: anywhere; }
 }
 .status { display: inline-block; padding: .12rem .45rem; border-radius: .28rem; font-size: .8rem; font-weight: 620; }
 .status[data-state=verified] { color: #154f3c; background: #dcefe3; }
+.status[data-state=inactive] { color: #3d5149; background: #e5ece8; }
 .status[data-state=needs_review], .status[data-state=unavailable], .status[data-state=unchecked] { color: #6c4d21; background: #f8efd9; }
 .status[data-state=mismatch], .status[data-state=unsupported] { color: #87372e; background: #fcebea; }
 .downloads { display: flex; gap: .5rem; flex-wrap: wrap; }
