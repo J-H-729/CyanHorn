@@ -22,3 +22,16 @@ python .\handoff\a7.2\restore_dataset.py --archive $archive.FullName --sha256 $s
 5. 使用 `a5/commits.jsonl` 和 `a5/timeline.jsonl` 分析版本历史。
 
 恢复目录及仓库中的[数据字典](data_dictionary.md)均描述 A7.2 公开分析字段。
+
+## 固定源码核验
+
+取得成员 A 的源码快照包后，解压得到 `repos/` 和 `source_manifest.json`。其中 `repos/<project_id>.git` 是可直接读取的 Git 裸仓库，按 A7.2 的固定提交提供源码。Windows 上可以在仓库目录运行下列命令。
+
+```powershell
+$sourceRoot = '.\KernPrism_A7_2_Source_Snapshots\repos'
+python .\scripts\run_app.py --data-root .\kernprism_a7_2_data --historical-source-root $sourceRoot
+```
+
+界面按本次选中的历史作品自动定位仓库和固定提交。命令行比对也接受 `--historical-source-root`。只准备了一份历史仓库时，可改用 `--historical-source-repo`。报告中的源码核验确认文件内容、字节范围及行号，函数行为仍由人工复核。
+
+源码包保留固定提交的父仓库源码和可取得的固定子模块。构建证据的覆盖范围和待核验项目请查阅[覆盖报告](../04_evidence/build_context_report.json)。

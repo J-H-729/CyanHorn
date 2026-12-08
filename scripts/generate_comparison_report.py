@@ -27,7 +27,11 @@ def main() -> None:
     parser.add_argument("--pair-limit", type=_positive_int, default=8, help="Maximum number of pairs with cited locations.")
     parser.add_argument("--output", type=Path, default=Path("data/reports/comparison.json"))
     parser.add_argument("--new-source-repo", type=Path, help="Local Git repository with the input project's fixed commit.")
-    parser.add_argument("--historical-source-repo", type=Path, help="Local Git repository with the selected project's fixed commit.")
+    historical_source = parser.add_mutually_exclusive_group()
+    historical_source.add_argument("--historical-source-repo", type=Path,
+                                   help="Local Git repository with the selected project's fixed commit.")
+    historical_source.add_argument("--historical-source-root", type=Path,
+                                   help="Directory containing <project_id>.git source snapshots.")
     parser.add_argument("--with-llm", action="store_true", help="Add a model-written summary for review.")
     args = parser.parse_args()
 
@@ -38,6 +42,7 @@ def main() -> None:
             history, incoming, args.project_id, commit_sha=args.commit_sha, query=args.query,
             candidate_limit=args.candidate_limit, pair_limit=args.pair_limit,
             new_source_repo=args.new_source_repo, historical_source_repo=args.historical_source_repo,
+            historical_source_root=args.historical_source_root,
             with_llm=args.with_llm,
         )
     except (OSError, ValueError) as error:

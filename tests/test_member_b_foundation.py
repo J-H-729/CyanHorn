@@ -44,11 +44,21 @@ class MemberBFoundationTests(unittest.TestCase):
         ref = EvidenceRef(project_id="demo", file_path=path, start_line=2, end_line=2, symbol="main",
                           claim="The source index records main at this location.")
         self.assertEqual(ReportEvidenceValidator(bundle).check(ref).source_status, "unavailable")
-        validator = ReportEvidenceValidator(bundle, Path.cwd())
-        with patch("osinsight.verification.report_evidence.subprocess.run") as git:
+        with tempfile.TemporaryDirectory() as directory, patch("osinsight.verification.report_evidence.subprocess.run") as git:
+            root = Path(directory)
+            other_repo = root / "other.git"
+            (other_repo / "objects").mkdir(parents=True)
+            (other_repo / "HEAD").touch()
+            self.assertEqual(ReportEvidenceValidator(bundle, source_root=root).check(ref).source_status, "unavailable")
+            git.assert_not_called()
+            repo = root / "demo.git"
+            (repo / "objects").mkdir(parents=True)
+            (repo / "HEAD").touch()
+            validator = ReportEvidenceValidator(bundle, source_root=root)
             git.return_value.returncode = 0
             git.return_value.stdout = source
             self.assertEqual(validator.check(ref).claim_status, "verified")
+            self.assertEqual(git.call_args.args[0][2], str(repo.resolve()))
             self.assertEqual(git.call_args.args[0][-1], f"{commit}:{path}")
             arbitrary = ref.model_copy(update={"claim": "The kernel uses a memory allocator."})
             check = validator.check(arbitrary)

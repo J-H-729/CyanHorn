@@ -34,6 +34,7 @@ def compare_projects(
     pair_limit: int = 8,
     new_source_repo: Path | None = None,
     historical_source_repo: Path | None = None,
+    historical_source_root: Path | None = None,
     with_llm: bool = False,
 ) -> dict[str, Any]:
     if candidate_limit < 1:
@@ -68,7 +69,7 @@ def compare_projects(
     comparison, checks = verify_comparison(
         comparison,
         ReportEvidenceValidator(new, new_source_repo),
-        ReportEvidenceValidator(old, historical_source_repo),
+        ReportEvidenceValidator(old, historical_source_repo, source_root=historical_source_root),
     )
     output = {
         "new_project": new.project.model_dump(),

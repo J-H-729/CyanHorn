@@ -41,6 +41,7 @@ def render_comparison_exports(report: dict) -> dict[str, str]:
 def create_app(
     history: KernPrismLoader, incoming: KernPrismLoader,
     new_source_repo: Path | None = None, historical_source_repo: Path | None = None,
+    *, historical_source_root: Path | None = None,
 ) -> Flask:
     app = Flask(__name__, template_folder="web/templates", static_folder="web/static")
     app.request_class = AppRequest
@@ -62,6 +63,7 @@ def create_app(
             history, loader, project_id, commit_sha=commit, query=request.form.get("query", "").strip() or None,
             historical_project_id=old_id, historical_commit_sha=old_commit,
             new_source_repo=source_repo, historical_source_repo=historical_source_repo,
+            historical_source_root=historical_source_root,
         )
 
     @app.errorhandler(RequestEntityTooLarge)
@@ -101,6 +103,7 @@ def create_app(
                 report = describe_project(
                     bundle, LLMClient(LLMConfig.from_env()), evidence_limit=8,
                     source_repo=historical_source_repo, indexed_details=True,
+                    source_root=historical_source_root,
                 )
                 values.update(description=report.model_dump(), project=bundle.project.model_dump())
             elif mode == "comparison":
@@ -140,12 +143,16 @@ def main() -> None:
     parser.add_argument("--data-root", type=Path, default=Path("kernprism_a7_2_data"))
     parser.add_argument("--new-data-root", type=Path)
     parser.add_argument("--new-source-repo", type=Path)
-    parser.add_argument("--historical-source-repo", type=Path)
+    historical_source = parser.add_mutually_exclusive_group()
+    historical_source.add_argument("--historical-source-repo", type=Path)
+    historical_source.add_argument("--historical-source-root", type=Path,
+                                   help="Directory containing <project_id>.git source snapshots.")
     parser.add_argument("--port", type=int, default=8000)
     args = parser.parse_args()
     history = KernPrismLoader(args.data_root)
     incoming = KernPrismLoader(args.new_data_root) if args.new_data_root else history
-    app = create_app(history, incoming, args.new_source_repo, args.historical_source_repo)
+    app = create_app(history, incoming, args.new_source_repo, args.historical_source_repo,
+                     historical_source_root=args.historical_source_root)
     app.run(host="127.0.0.1", port=args.port, debug=False)
 
 

@@ -24,9 +24,17 @@ class EvidenceCheck:
 class ReportEvidenceValidator:
     """Verify report coordinates against the index and optional fixed Git objects."""
 
-    def __init__(self, bundle: ProjectBundle, source_repo: Path | None = None):
+    def __init__(
+        self, bundle: ProjectBundle, source_repo: Path | None = None, *, source_root: Path | None = None,
+    ):
         self.project = bundle.project
         self.source_repo = source_repo
+        if source_repo is None and source_root is not None:
+            project_id = self.project.project_id
+            if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", project_id):
+                candidate = source_root / f"{project_id}.git"
+                if (candidate / "HEAD").is_file() and (candidate / "objects").is_dir():
+                    self.source_repo = candidate
         self.functions: dict[tuple[str, str], list[FunctionInfo]] = defaultdict(list)
         for function in bundle.functions:
             if (function.project_id, function.commit_sha) == (self.project.project_id, self.project.commit_sha):

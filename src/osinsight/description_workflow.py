@@ -9,7 +9,7 @@ from .verification import ReportEvidenceValidator
 
 def describe_project(
     bundle: ProjectBundle, llm: LLMClient, evidence_limit: int = 20, source_repo: Path | None = None,
-    *, indexed_details: bool = False,
+    *, indexed_details: bool = False, source_root: Path | None = None,
 ) -> DescriptionReport:
     summary = summarize_bundle(bundle)
     evidence = KernPrismLoader.bundle_evidence(bundle)[:evidence_limit]
@@ -39,7 +39,7 @@ def describe_project(
         project_info = summary.pop("project")
         project_info.update(summary)
         report = agent.run(project_info, evidence)
-    validator = ReportEvidenceValidator(bundle, source_repo)
+    validator = ReportEvidenceValidator(bundle, source_repo, source_root=source_root)
     return report.model_copy(update={"evidence": [
         ref.model_copy(update={"evidence_status": validator.check(ref).claim_status}) for ref in report.evidence
     ]})

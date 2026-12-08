@@ -74,6 +74,8 @@ if ($LASTEXITCODE -ne 0) { throw '历史源码仓库缺少固定提交，请检�
 
 只有 A7.2 数据时，运行 `& $python .\scripts\run_app.py --data-root .\kernprism_a7_2_data` 即可浏览和比对。报告会标明缺少固定源码的历史引用。
 
+取得成员 A 的源码快照包后，用 `--historical-source-root` 指定解压后的 `repos/`，即可按选中的历史作品自动定位源码。[多项目源码核验说明](handoff/a7.2/03_interface/handoff_specification.md#固定源码核验)
+
 1. 打开 `http://127.0.0.1:8000`，在「历史作品库」点击 NPUcore，展开「构建证据」中的一条调用。
 2. 切换到「深度比对」，上传 `data/cache/xv6-kernel-fa2ddcb.zip`，填写检索词 `C RISC-V memory kalloc scheduler filesystem`，历史作品保持自动检索。两次复跑分别约 30 秒和 107 秒，请等待页面返回结果。
 3. 确认 5 个历史候选中 OSKernel2021-404 排名第一，报告显示 8 组函数配对。提供历史固定源码时，示例中的 16 处引用均可核验。点击「下载 HTML」和「下载 Markdown」保存报告。
