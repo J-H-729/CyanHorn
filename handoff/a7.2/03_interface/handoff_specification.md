@@ -34,4 +34,4 @@ python .\scripts\run_app.py --data-root .\kernprism_a7_2_data --historical-sourc
 
 界面按本次选中的历史作品自动定位仓库和固定提交。命令行比对也接受 `--historical-source-root`。只准备了一份历史仓库时，可改用 `--historical-source-repo`。报告中的源码核验确认文件内容、字节范围及行号，函数行为仍由人工复核。
 
-源码包保留固定提交的父仓库源码和可取得的固定子模块。构建证据的覆盖范围和待核验项目请查阅[覆盖报告](../04_evidence/build_context_report.json)。
+源码包保留 11 个固定提交的父仓库源码和 Titanix 的固定子模块。请按[源码索引](../04_evidence/source_snapshot_index.json)核对版本和样本。各项目的构建状态、NightHawkOS 依赖缺口和元数据补录见[核验补充](../04_evidence/source_and_build_verification.md)。

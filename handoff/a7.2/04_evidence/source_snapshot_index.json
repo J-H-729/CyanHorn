@@ -1,0 +1,448 @@
+{
+  "dataset_tag": "kernprism-a7.2",
+  "dataset_freeze_date": "2026-11-30",
+  "format": "bare Git repositories at the exact A7.2 commits",
+  "projects": [
+    {
+      "commit_sha": "8ffb4015950058f318d91c327789c05fb51fe02f",
+      "tree_sha": "66582b4f29a187b2237fdfc6cdfefd44ffb4ca9c",
+      "repo_relative_path": "repos/2021_oskernel404.git",
+      "tracked_files": 190,
+      "gitlinks": [],
+      "pack_bytes": 10117355,
+      "git_integrity": "verified",
+      "project_id": "2021_oskernel404",
+      "repository_url": "https://gitlab.eduxiji.net/HappyEric/oskernel2021-404",
+      "source_check_samples": [
+        {
+          "path": "arch/riscv/include/atomic.h",
+          "start_line": 6,
+          "end_line": 15,
+          "source_status": "verified",
+          "source_hash": "cb0c1a8d7ec5842140bd5d8066a5cbca1f28e41a11c6da41f18c2d1bece69641",
+          "reason": "The fixed source matches the indexed function."
+        },
+        {
+          "path": "arch/riscv/include/pgtable.h",
+          "start_line": 64,
+          "end_line": 67,
+          "source_status": "verified",
+          "source_hash": "815aa3877dba97439921d47bf5998fa824ea0e79a3bb48ee69561ba1ed7a2844",
+          "reason": "The fixed source matches the indexed function."
+        },
+        {
+          "path": "arch/riscv/include/sbi.h",
+          "start_line": 29,
+          "end_line": 35,
+          "source_status": "verified",
+          "source_hash": "042494aad152803b8ef0a9eb341ba3f808a0e98e0d67fd2576af1fc2874711fb",
+          "reason": "The fixed source matches the indexed function."
+        }
+      ]
+    },
+    {
+      "commit_sha": "f3f76b6b72001972834d429bd0f90cbc0e612a7e",
+      "tree_sha": "2e9a58a4882bee6b1fc9965ab1431b40bf9d39a4",
+      "repo_relative_path": "repos/2022_ftlos.git",
+      "tracked_files": 6880,
+      "gitlinks": [],
+      "pack_bytes": 41655525,
+      "git_integrity": "verified",
+      "project_id": "2022_ftlos",
+      "repository_url": "https://gitlab.eduxiji.net/DarkAngelEX/oskernel2022-ftlos",
+      "source_check_samples": [
+        {
+          "path": "code/dependencies/async-task/benches/spawn.rs",
+          "start_line": 9,
+          "end_line": 13,
+          "source_status": "verified",
+          "source_hash": "230d9fc66d6e84eb9135aa6496fd3e34744ee7f15b4dbe1775c47103d5d03a45",
+          "reason": "The fixed source matches the indexed function."
+        },
+        {
+          "path": "code/dependencies/async-task/examples/spawn-local.rs",
+          "start_line": 15,
+          "end_line": 28,
+          "source_status": "verified",
+          "source_hash": "c35d7f883ddddee2555f0f8f84f81f73e8aa87be4ca5f8e6c18d5069f1ba01c0",
+          "reason": "The fixed source matches the indexed function."
+        },
+        {
+          "path": "code/dependencies/async-task/examples/spawn-on-thread.rs",
+          "start_line": 13,
+          "end_line": 46,
+          "source_status": "verified",
+          "source_hash": "50ee06fe8a1d1b3210318477527424a2735116902810c2c1fd9a851f9a8140b0",
+          "reason": "The fixed source matches the indexed function."
+        }
+      ]
+    },
+    {
+      "commit_sha": "fd7310cecc9d472870e06e5874b7e2b4c9a344f5",
+      "tree_sha": "172d00b3fcd0129975c6962818600c919123b6e6",
+      "repo_relative_path": "repos/2022_npucore.git",
+      "tracked_files": 6038,
+      "gitlinks": [],
+      "pack_bytes": 69530475,
+      "git_integrity": "verified",
+      "project_id": "2022_npucore",
+      "repository_url": "https://gitlab.eduxiji.net/2019301887/oskernel2022-npucore",
+      "source_check_samples": [
+        {
+          "path": "bash-5.1.16/CWRU/misc/errlist.c",
+          "start_line": 30,
+          "end_line": 47,
+          "source_status": "verified",
+          "source_hash": "a72540f471a3e7ff11fda5f832ad15f08a76ea57d0b2a37e7ff5a4a0a9200c79",
+          "reason": "The fixed source matches the indexed function."
+        },
+        {
+          "path": "bash-5.1.16/CWRU/misc/sigstat.c",
+          "start_line": 59,
+          "end_line": 84,
+          "source_status": "verified",
+          "source_hash": "d62f79f9a30bff1e47b25bdd5991b2193af597bf5da327cd3cdf861493cb3153",
+          "reason": "The fixed source matches the indexed function."
+        },
+        {
+          "path": "bash-5.1.16/alias.c",
+          "start_line": 71,
+          "end_line": 76,
+          "source_status": "verified",
+          "source_hash": "00ee2394cf1f99429bbfac0297343d8088d02da763206a2f85b21d44753c6457",
+          "reason": "The fixed source matches the indexed function."
+        }
+      ]
+    },
+    {
+      "commit_sha": "6c6b40220728fa968997217992a4a63ce56474c7",
+      "tree_sha": "852ebb1ba96be1652c5b0d17f025055252e3c8e4",
+      "repo_relative_path": "repos/2022_oskernel-x.git",
+      "tracked_files": 2464,
+      "gitlinks": [],
+      "pack_bytes": 68330853,
+      "git_integrity": "verified",
+      "project_id": "2022_oskernel-x",
+      "repository_url": "https://gitlab.eduxiji.net/19373469/oskernel2022-x",
+      "source_check_samples": [
+        {
+          "path": "include/Debug.h",
+          "start_line": 9,
+          "end_line": 9,
+          "source_status": "verified",
+          "source_hash": "e347c1fde76e17cbb56b8c5c0ea4f086c0437075e790eaf582289a4b4e9b6846",
+          "reason": "The fixed source matches the indexed function."
+        },
+        {
+          "path": "include/Driver.h",
+          "start_line": 79,
+          "end_line": 81,
+          "source_status": "verified",
+          "source_hash": "89f4da9b1374bbcc97714791e4643966bf6bfa915c3961c2d346ee3774ed627a",
+          "reason": "The fixed source matches the indexed function."
+        },
+        {
+          "path": "include/Elf.h",
+          "start_line": 84,
+          "end_line": 92,
+          "source_status": "verified",
+          "source_hash": "2cfe7b5bd8ab0098eb6245c5ba064f73f9e31b2b0f72da331a3dd115fb936cfe",
+          "reason": "The fixed source matches the indexed function."
+        }
+      ]
+    },
+    {
+      "commit_sha": "da30f1c5a277bf8f433e905c4d4d3f2ed5ed98cc",
+      "tree_sha": "b0472d0012136ac7e3daac7d8a3b5bb7d71f14c5",
+      "repo_relative_path": "repos/2023_byteos.git",
+      "tracked_files": 2531,
+      "gitlinks": [],
+      "pack_bytes": 50424150,
+      "git_integrity": "verified",
+      "project_id": "2023_byteos",
+      "repository_url": "https://gitlab.eduxiji.net/202310464101015/oskernel2023-byteos",
+      "source_check_samples": [
+        {
+          "path": "arch/src/riscv64/addr.rs",
+          "start_line": 12,
+          "end_line": 14,
+          "source_status": "verified",
+          "source_hash": "ce718d126ecc1aa63ad7002a3314ac2e533008cc61f5f1156aa5f1e437b30ee8",
+          "reason": "The fixed source matches the indexed function."
+        },
+        {
+          "path": "arch/src/riscv64/boards/cv1811h.rs",
+          "start_line": 7,
+          "end_line": 15,
+          "source_status": "verified",
+          "source_hash": "fe333420c17cdc180635202cc0c3cdd56b3fffeec1f026ae56025ec34c5dc3ae",
+          "reason": "The fixed source matches the indexed function."
+        },
+        {
+          "path": "arch/src/riscv64/boards/k210.rs",
+          "start_line": 3,
+          "end_line": 5,
+          "source_status": "verified",
+          "source_hash": "28e25b87e02b63f6f74366a85f536e56bb391e5b056fc67958572a95b6668078",
+          "reason": "The fixed source matches the indexed function."
+        }
+      ]
+    },
+    {
+      "commit_sha": "b7dfb82d58446e1f499a3fa51d6f118348d00f9c",
+      "tree_sha": "e8cce654eac1ac5c9708b5924d0b5aa8d3aa4d75",
+      "repo_relative_path": "repos/2023_titanix.git",
+      "tracked_files": 583,
+      "gitlinks": [
+        {
+          "path": "Titanix-rootfs",
+          "commit_sha": "a079840f8e0347f48e5e4b09a58bc821281aefa7",
+          "status": "fixed_snapshot_included",
+          "repository_url": "https://github.com/greenhandzpx/Titanix-rootfs.git",
+          "tree_sha": "f9a2b705b1f12e3a03efb67f9e4b2b722b488832",
+          "repo_relative_path": "submodules/2023_titanix/Titanix-rootfs.git",
+          "tracked_files": 2374,
+          "gitlinks": [],
+          "pack_bytes": 116287628,
+          "git_integrity": "verified"
+        }
+      ],
+      "pack_bytes": 46745399,
+      "git_integrity": "verified",
+      "project_id": "2023_titanix",
+      "repository_url": "https://gitlab.eduxiji.net/202318123101314/oskernel2023-Titanix",
+      "source_check_samples": [
+        {
+          "path": "dependencies/riscv/build.rs",
+          "start_line": 7,
+          "end_line": 35,
+          "source_status": "verified",
+          "source_hash": "0f5cc0fa3174cbf6c2b1748c5201a2df1aea73995db0913d069ed45471c681a5",
+          "reason": "The fixed source matches the indexed function."
+        },
+        {
+          "path": "dependencies/riscv/descriptor/generator.rs",
+          "start_line": 61,
+          "end_line": 75,
+          "source_status": "verified",
+          "source_hash": "3b320f592e9691baa3212edc2c5070db09a80331fcc89c89e99af7cb6d337652",
+          "reason": "The fixed source matches the indexed function."
+        },
+        {
+          "path": "dependencies/riscv/src/addr/gpax4.rs",
+          "start_line": 9,
+          "end_line": 11,
+          "source_status": "verified",
+          "source_hash": "2880e1902243e51e7d6024de81e0e7eb95a0cc821efa5c30c27867a7e7c5a30b",
+          "reason": "The fixed source matches the indexed function."
+        }
+      ]
+    },
+    {
+      "commit_sha": "da57a57c52d695348051e7306103f620ed6010bc",
+      "tree_sha": "249a5acb95912c78cae9ef08668a1293349d3464",
+      "repo_relative_path": "repos/2023_umi.git",
+      "tracked_files": 194,
+      "gitlinks": [],
+      "pack_bytes": 1982160,
+      "git_integrity": "verified",
+      "project_id": "2023_umi",
+      "repository_url": "https://gitlab.eduxiji.net/PLNTRY/OSKernel2023-umi",
+      "source_check_samples": [
+        {
+          "path": "mizu/dev/plic/src/dev.rs",
+          "start_line": 76,
+          "end_line": 78,
+          "source_status": "verified",
+          "source_hash": "ea77a3bb2dea40508584787ad5ce04535626e56fc344a8a6cab89beeee8b951a",
+          "reason": "The fixed source matches the indexed function."
+        },
+        {
+          "path": "mizu/dev/plic/src/intr.rs",
+          "start_line": 17,
+          "end_line": 24,
+          "source_status": "verified",
+          "source_hash": "472637075515207bc372743aa7f0eba3c54b38f52076928c305623d9cc951686",
+          "reason": "The fixed source matches the indexed function."
+        },
+        {
+          "path": "mizu/dev/sdmmc/src/adma.rs",
+          "start_line": 45,
+          "end_line": 50,
+          "source_status": "verified",
+          "source_hash": "08584690a5b678fe03250aa44837882d3eebf69db6cbd5b2816d3bf084ae2d97",
+          "reason": "The fixed source matches the indexed function."
+        }
+      ]
+    },
+    {
+      "commit_sha": "ff0d5de7c5b01fe46340bf12f1592965f754a812",
+      "tree_sha": "ae05ad94aff63876690cd22e2869697e5fc1acd0",
+      "repo_relative_path": "repos/2024_chcore.git",
+      "tracked_files": 9012,
+      "gitlinks": [],
+      "pack_bytes": 33949489,
+      "git_integrity": "verified",
+      "project_id": "2024_chcore",
+      "repository_url": "https://gitlab.eduxiji.net/T202410248992613/oskernel2024-chcore",
+      "source_check_samples": [
+        {
+          "path": "chcore-busybox/applets/applet_tables.c",
+          "start_line": 49,
+          "end_line": 54,
+          "source_status": "verified",
+          "source_hash": "f8ca2779229f19f7fced796065d66bec65a7f140f4f3aaf97c3973b6b9b46576",
+          "reason": "The fixed source matches the indexed function."
+        },
+        {
+          "path": "chcore-busybox/applets/individual.c",
+          "start_line": 14,
+          "end_line": 18,
+          "source_status": "verified",
+          "source_hash": "a8a468148efdfdc1b8084f8e0a749d9c828f86936451202efcf71c00130bb2a7",
+          "reason": "The fixed source matches the indexed function."
+        },
+        {
+          "path": "chcore-busybox/applets/usage.c",
+          "start_line": 33,
+          "end_line": 38,
+          "source_status": "verified",
+          "source_hash": "47ea8e8e6478621fd0a5a8f56324660083958ec6ed43da09935f51001c52d8f0",
+          "reason": "The fixed source matches the indexed function."
+        }
+      ]
+    },
+    {
+      "commit_sha": "40e403a9834b89f3d92cab0e89eaf28c6dddabeb",
+      "tree_sha": "58d6d7ad50c553d66d7efb57d455b896ea550f5a",
+      "repo_relative_path": "repos/2024_pantheon.git",
+      "tracked_files": 17756,
+      "gitlinks": [],
+      "pack_bytes": 45161302,
+      "git_integrity": "verified",
+      "project_id": "2024_pantheon",
+      "repository_url": "https://gitlab.eduxiji.net/T202410336992584/oskernel-2024-pantheon",
+      "source_check_samples": [
+        {
+          "path": "pantheon/kernel/build.rs",
+          "start_line": 6,
+          "end_line": 11,
+          "source_status": "verified",
+          "source_hash": "0d2a8ff57a09c00cdf0ae836628894983b5cac7ca024f561bb8b622665caea66",
+          "reason": "The fixed source matches the indexed function."
+        },
+        {
+          "path": "pantheon/kernel/src/devices/Block/mod.rs",
+          "start_line": 12,
+          "end_line": 14,
+          "source_status": "verified",
+          "source_hash": "b6cfb6f0d56de72d56bef40ed04900bd63fbac8b319568d4ed715819c718b193",
+          "reason": "The fixed source matches the indexed function."
+        },
+        {
+          "path": "pantheon/kernel/src/devices/Block/virtio.rs",
+          "start_line": 20,
+          "end_line": 28,
+          "source_status": "verified",
+          "source_hash": "6a16b53219642cdf2c57caef21d41f6d0cb6e36a95d623ec3c1a1629b7a03690",
+          "reason": "The fixed source matches the indexed function."
+        }
+      ]
+    },
+    {
+      "commit_sha": "db76d0767aaf6697364aab7508b4593bce2b345b",
+      "tree_sha": "a8285bb1394bad3a01a41117a05db5210ee4c8f9",
+      "repo_relative_path": "repos/2025_nighthawkos.git",
+      "tracked_files": 141,
+      "gitlinks": [],
+      "pack_bytes": 15278901,
+      "git_integrity": "verified",
+      "project_id": "2025_nighthawkos",
+      "repository_url": "https://gitlab.eduxiji.net/T202518123995755/oskernel2025-nighthawkos",
+      "source_check_samples": [
+        {
+          "path": "kernel/build.rs",
+          "start_line": 5,
+          "end_line": 49,
+          "source_status": "verified",
+          "source_hash": "d9acf61ecd4dfa6e61b5a370048396f350f2374cae407e9e8bf1a973106222a6",
+          "reason": "The fixed source matches the indexed function."
+        },
+        {
+          "path": "kernel/src/boot.rs",
+          "start_line": 11,
+          "end_line": 18,
+          "source_status": "verified",
+          "source_hash": "a57129503b5d2b85ac0ece98d658ceeec8824700e7c470d2b3ea30314f2aa010",
+          "reason": "The fixed source matches the indexed function."
+        },
+        {
+          "path": "kernel/src/entry/loongarch64.rs",
+          "start_line": 10,
+          "end_line": 50,
+          "source_status": "verified",
+          "source_hash": "d17d29474a1c1cce3e91b628341494af17237b427cec7c37e66b6ea653d982eb",
+          "reason": "The fixed source matches the indexed function."
+        }
+      ]
+    },
+    {
+      "commit_sha": "33dbada25c7b98ff184a647dd7fecc76e18fcf03",
+      "tree_sha": "d3c3a6b2ea0aa0b153878fd9ce1fecd199833827",
+      "repo_relative_path": "repos/2025_noaxiom.git",
+      "tracked_files": 10565,
+      "gitlinks": [],
+      "pack_bytes": 37336412,
+      "git_integrity": "verified",
+      "project_id": "2025_noaxiom",
+      "repository_url": "https://gitlab.eduxiji.net/T202510336995214/noaxiom",
+      "source_check_samples": [
+        {
+          "path": "NoAxiom/kernel/build.rs",
+          "start_line": 6,
+          "end_line": 10,
+          "source_status": "verified",
+          "source_hash": "d30c44fe80957a9955054897d960c1338815497e96f8890ecd4f6d0914c7417f",
+          "reason": "The fixed source matches the indexed function."
+        },
+        {
+          "path": "NoAxiom/kernel/src/constant/net.rs",
+          "start_line": 8,
+          "end_line": 14,
+          "source_status": "verified",
+          "source_hash": "952fb76f4177b6e13de8a1020d372a22dedb50c6357576c1d9a9cf2080fede36",
+          "reason": "The fixed source matches the indexed function."
+        },
+        {
+          "path": "NoAxiom/kernel/src/cpu/cpu.rs",
+          "start_line": 9,
+          "end_line": 11,
+          "source_status": "verified",
+          "source_hash": "52a19778fa5eefcb6378d5621fba15e3735342ce8ce1997c26217229bd851663",
+          "reason": "The fixed source matches the indexed function."
+        }
+      ]
+    }
+  ],
+  "unavailable_dependencies": [
+    {
+      "project_id": "2025_nighthawkos",
+      "path": "lib/osfs",
+      "package_version": "0.1.0",
+      "reason": "Path dependency is absent from the fixed Git tree and Cargo.lock has no upstream commit for it."
+    }
+  ],
+  "sample_verification": {
+    "verified": 33
+  },
+  "metadata_missing_at_freeze": {
+    "language": 3,
+    "base_kernel": 8,
+    "architecture": 5,
+    "license": 4
+  },
+  "source_snapshot_archive": {
+    "filename": "KernPrism_A7_2_Source_Snapshots.zip",
+    "sha256": "4d9e221877b016412b4e4f7546c2dc32b067622e02152448e038579cb6006fe6"
+  }
+}

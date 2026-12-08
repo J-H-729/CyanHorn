@@ -20,3 +20,6 @@ c-index = ["tree-sitter>=0.25,<0.28", "tree-sitter-c>=0.24,<0.25"]
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+"osinsight.data" = ["historical_metadata.json"]
+

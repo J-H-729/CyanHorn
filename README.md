@@ -11,7 +11,9 @@ reports for historical competition submissions and newly uploaded C projects.
 历史作品浏览、ZIP 上传比对和报告导出可以离线执行。下载依赖、历史数据和演示源码时需要联网。已复跑的组合是代码 [`a3c8c40`](https://github.com/J-H-729/CyanHorn/tree/a3c8c40ad9c788c6b23fdf784046a1d4bda20daa) 与 [KernPrism A7.2 数据](https://github.com/J-H-729/CyanHorn/releases/tag/kernprism-a7.2)。
 
 - [xv6 与 OSKernel2021-404 比对报告](docs/demo/xv6-vs-oskernel2021-404.md)。8 组候选函数配对提供 16 处固定源码引用，函数行为仍由人工复核。
+- [8 组函数的固定源码复核](docs/demo/xv6-vs-oskernel2021-404-source-review.md)。逐组记录共同职责、实现差异和运行验证范围。
 - [NPUcore 构建证据截图](docs/demo/npucore-build-evidence.png)。随附 Bash 的构建证据显示，覆盖范围内的 38 处源码调用均未激活。
+- [固定源码、元数据与构建核验](handoff/a7.2/04_evidence/source_and_build_verification.md)。包含 11 个项目的源码索引和 ChCore 随附 ELF 的调用绑定核验。
 
 ### 安装 Windows 演示环境
 

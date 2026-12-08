@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass, field
+from importlib.resources import files
 from pathlib import Path, PurePosixPath
 from typing import Any, Iterator
 
@@ -29,9 +30,13 @@ class KernPrismLoader:
         root = Path(data_root).resolve()
         self.manifest: dict[str, Any] | None = None
         self._project_directories: dict[tuple[str, str], Path] = {}
+        self._metadata_evidence: dict[str, Any] = {}
         if (root / "version_manifest.json").is_file():
             self.data_root = root
             self.format_version = "a7.2"
+            self._metadata_evidence = json.loads(
+                files(__package__).joinpath("historical_metadata.json").read_text(encoding="utf-8")
+            )
             manifest = json.loads((root / "version_manifest.json").read_text(encoding="utf-8"))
             if not isinstance(manifest, dict):
                 raise ValueError("version_manifest.json must contain an object")
@@ -110,7 +115,14 @@ class KernPrismLoader:
         project_path = version_dir / "project_info.json"
         if not project_path.is_file():
             raise FileNotFoundError(project_path)
-        project = self._project_info(json.loads(project_path.read_text(encoding="utf-8")))
+        raw_project = json.loads(project_path.read_text(encoding="utf-8"))
+        evidence = self._metadata_evidence.get(project_id, {})
+        if (raw_project.get("project_id") == project_id
+                and raw_project.get("commit_sha") == commit_sha == evidence.get("commit_sha")):
+            for name, field_evidence in evidence["fields"].items():
+                if not raw_project.get(name) or raw_project[name] == "unknown":
+                    raw_project[name] = field_evidence["value"]
+        project = self._project_info(raw_project)
         if self.format_version == "a7.2":
             files = self._records(version_dir / "a2", "files.jsonl")
             functions_rows = self._records(version_dir / "a3", "functions.jsonl")
