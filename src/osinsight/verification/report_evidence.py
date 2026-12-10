@@ -10,6 +10,7 @@ from typing import Literal
 
 from ..data import ProjectBundle
 from ..schemas import ComparisonReport, EvidenceRef, FunctionInfo
+from .source_comparison import describe_implementation
 
 
 @dataclass(frozen=True)
@@ -24,27 +25,41 @@ class EvidenceCheck:
 class ReportEvidenceValidator:
     """Verify report coordinates against the index and optional fixed Git objects."""
 
-    def __init__(self, bundle: ProjectBundle, source_repo: Path | None = None):
+    def __init__(
+        self, bundle: ProjectBundle, source_repo: Path | None = None, *, source_root: Path | None = None,
+    ):
         self.project = bundle.project
-        self.source_repo = source_repo
+        self.source_repos = [source_repo] if source_repo is not None else []
+        if source_root is not None:
+            project_id = self.project.project_id
+            if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", project_id):
+                candidate = source_root / f"{project_id}.git"
+                if (candidate / "HEAD").is_file() and (candidate / "objects").is_dir() and candidate != source_repo:
+                    self.source_repos.append(candidate)
         self.functions: dict[tuple[str, str], list[FunctionInfo]] = defaultdict(list)
         for function in bundle.functions:
             if (function.project_id, function.commit_sha) == (self.project.project_id, self.project.commit_sha):
                 self.functions[(function.file_path, function.function_name)].append(function)
         self._blobs: dict[str, bytes | None] = {}
+        self._call_edges = bundle.call_edges
+        self._verified_definitions: dict[tuple, tuple[FunctionInfo, bytes]] = {}
 
     def _blob(self, path: str) -> bytes | None:
         if path not in self._blobs:
-            if self.source_repo is None or not re.fullmatch(r"[a-fA-F0-9]{40}|[a-fA-F0-9]{64}", self.project.commit_sha):
+            if not re.fullmatch(r"[a-fA-F0-9]{40}|[a-fA-F0-9]{64}", self.project.commit_sha):
                 return None
-            try:
-                result = subprocess.run(
-                    ["git", "-C", str(self.source_repo.resolve()), "cat-file", "blob", f"{self.project.commit_sha}:{path}"],
-                    capture_output=True, check=False, timeout=15,
-                )
-                self._blobs[path] = result.stdout if result.returncode == 0 else None
-            except (OSError, subprocess.TimeoutExpired):
-                self._blobs[path] = None
+            self._blobs[path] = None
+            for repo in self.source_repos:
+                try:
+                    result = subprocess.run(
+                        ["git", "-C", str(repo.resolve()), "cat-file", "blob", f"{self.project.commit_sha}:{path}"],
+                        capture_output=True, check=False, timeout=15,
+                    )
+                except (OSError, subprocess.TimeoutExpired):
+                    continue
+                if result.returncode == 0:
+                    self._blobs[path] = result.stdout
+                    break
         return self._blobs[path]
 
     def check(self, ref: EvidenceRef) -> EvidenceCheck:
@@ -92,7 +107,26 @@ class ReportEvidenceValidator:
         }
         if not exact or ref.claim not in supported_claims:
             return EvidenceCheck("matched", "verified", "needs_review", "Source bytes match. The written claim requires review.", digest)
+        self._verified_definitions[(ref.file_path, ref.symbol, ref.start_line, ref.end_line)] = (entry, fragment)
         return EvidenceCheck("matched", "verified", "verified", "The fixed source matches the indexed function.", digest)
+
+    def describe_verified(self, references: dict[int, EvidenceRef]) -> dict[int, dict]:
+        selected = {index: self._verified_definitions[(ref.file_path, ref.symbol, ref.start_line, ref.end_line)]
+                    for index, ref in references.items()}
+        if not selected:
+            return {}
+        calls = {entry.function_id: [] for entry, _ in selected.values()}
+        for edge in self._call_edges:
+            if (edge.caller_id in calls and edge.project_id == self.project.project_id
+                    and edge.commit_sha == self.project.commit_sha):
+                calls[edge.caller_id].append(edge)
+        return {index: describe_implementation(entry, fragment, calls[entry.function_id])
+                for index, (entry, fragment) in selected.items()}
+
+    def verified_fragment(self, ref: EvidenceRef) -> bytes | None:
+        if self.check(ref).claim_status == "verified":
+            return self._verified_definitions[(ref.file_path, ref.symbol, ref.start_line, ref.end_line)][1]
+        return None
 
 
 def verify_comparison(
@@ -109,8 +143,15 @@ def verify_comparison(
         ref.model_copy(update={"evidence_status": check.claim_status})
         for ref, check in zip(report.evidence, checks, strict=True)
     ]
+    descriptions = {}
+    for project_id, validator in validators.items():
+        descriptions.update(validator.describe_verified({
+            index: ref for index, ref in enumerate(evidence)
+            if ref.project_id == project_id and checks[index].claim_status == "verified"
+        }))
     pairs = []
     for pair in report.function_comparison:
+        pair = {key: value for key, value in pair.items() if key not in {"implementation_comparison", "observed_difference"}}
         indices = pair.get("evidence_indices")
         status = "unsupported"
         if (
@@ -131,5 +172,11 @@ def verify_comparison(
                     status = "verified" if isinstance(expected, str) and all(
                         check.source_hash == expected.casefold() for check in selected
                     ) else "unsupported"
+                elif (pair.get("match") in {"same_name_and_module", "similar_calls", "renamed_definition"} and all(i in descriptions for i in indices)
+                      and selected[0].source_hash != selected[1].source_hash):
+                    pair["implementation_comparison"] = [descriptions[i] for i in indices]
+                    left, right = (descriptions[i].get("return_literal") for i in indices)
+                    if left is not None and right is not None and left != right:
+                        pair["observed_difference"] = f"返回语句的字面量不同。待比作品为 {left}，历史作品为 {right}。"
         pairs.append({**pair, "verification_status": status})
     return report.model_copy(update={"evidence": evidence, "function_comparison": pairs}), checks

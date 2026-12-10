@@ -18,11 +18,13 @@ class EvidenceRef(BaseModel):
 class DescriptionReport(BaseModel):
     project_id: str
     overview: str
+    overview_source: str | None = None
     architecture: str
     modules: list[dict[str, Any]] = Field(default_factory=list)
     key_functions: list[dict[str, Any]] = Field(default_factory=list)
     development_history: list[dict[str, Any]] = Field(default_factory=list)
     technical_features: list[str] = Field(default_factory=list)
+    source_details: list[dict[str, Any]] = Field(default_factory=list)
     evidence: list[EvidenceRef] = Field(default_factory=list)
 
 

@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import json
+import os
 from dataclasses import dataclass, field
+from importlib.resources import files
 from pathlib import Path, PurePosixPath
 from typing import Any, Iterator
 
@@ -28,9 +30,11 @@ class KernPrismLoader:
         root = Path(data_root).resolve()
         self.manifest: dict[str, Any] | None = None
         self._project_directories: dict[tuple[str, str], Path] = {}
+        self._metadata_evidence = {}
         if (root / "version_manifest.json").is_file():
             self.data_root = root
             self.format_version = "a7.2"
+            self._metadata_evidence = json.loads(files(__package__).joinpath("historical_metadata.json").read_bytes())
             manifest = json.loads((root / "version_manifest.json").read_text(encoding="utf-8"))
             if not isinstance(manifest, dict):
                 raise ValueError("version_manifest.json must contain an object")
@@ -63,6 +67,17 @@ class KernPrismLoader:
         else:
             raise FileNotFoundError("version_manifest.json or handoff_catalog.jsonl was not found")
 
+    def default_source_root(self) -> Path | None:
+        if self.format_version != "a7.2":
+            return None
+        from dotenv import dotenv_values
+
+        configured = os.getenv("KERNPRISM_SOURCE_ROOT") or dotenv_values(Path.cwd() / ".env").get("KERNPRISM_SOURCE_ROOT")
+        if configured:
+            return Path(configured).expanduser().resolve()
+        candidate = self.data_root.parent / "KernPrism_A7_2_Source_Snapshots" / "repos"
+        return candidate if candidate.is_dir() else None
+
     def catalog(self) -> list[dict[str, Any]]:
         if self.format_version == "a7.2":
             assert self.manifest is not None
@@ -85,17 +100,16 @@ class KernPrismLoader:
                 if line.strip():
                     yield json.loads(line)
 
-    def _records(self, version_dir: Path, filename: str) -> list[dict[str, Any]]:
+    def _iter_records(self, version_dir: Path, filename: str) -> Iterator[dict[str, Any]]:
         path = version_dir / filename
         if path.is_file():
-            return list(self._read_jsonl(path))
-        parts_dir = version_dir / f"{filename}.parts"
-        if parts_dir.is_dir():
-            records: list[dict[str, Any]] = []
-            for part in sorted(parts_dir.glob("part-*.jsonl")):
-                records.extend(self._read_jsonl(part))
-            return records
-        return []
+            yield from self._read_jsonl(path)
+        else:
+            for part in sorted((version_dir / f"{filename}.parts").glob("part-*.jsonl")):
+                yield from self._read_jsonl(part)
+
+    def _records(self, version_dir: Path, filename: str) -> list[dict[str, Any]]:
+        return list(self._iter_records(version_dir, filename))
 
     @staticmethod
     def _project_info(raw: dict[str, Any]) -> ProjectInfo:
@@ -104,34 +118,49 @@ class KernPrismLoader:
             language = [] if language in {"", "unknown"} else [language]
         return ProjectInfo.model_validate({**raw, "language": language})
 
-    def load_bundle(self, project_id: str, commit_sha: str) -> ProjectBundle:
+    def project_info(self, project_id: str, commit_sha: str) -> ProjectInfo:
         version_dir = self._version_dir(project_id, commit_sha)
         project_path = version_dir / "project_info.json"
-        if not project_path.is_file():
-            raise FileNotFoundError(project_path)
-        project = self._project_info(json.loads(project_path.read_text(encoding="utf-8")))
+        raw = json.loads(project_path.read_text(encoding="utf-8"))
+        evidence = self._metadata_evidence.get(project_id, {})
+        if raw.get("project_id") == project_id and raw.get("commit_sha") == commit_sha == evidence.get("commit_sha"):
+            for field, record in evidence["fields"].items():
+                if not raw.get(field) or raw[field] == "unknown" or raw[field] == ["unknown"]:
+                    raw[field] = record["value"]
+        return self._project_info(raw)
+
+    def iter_snapshot(self, project_id: str, commit_sha: str, table: str) -> Iterator[dict[str, Any]]:
+        directories = {"files": "a2", "functions": "a3", "call_edges": "a3", "commits": "a5"}
+        directory = directories[table]
+        version_dir = self._version_dir(project_id, commit_sha)
         if self.format_version == "a7.2":
-            files = self._records(version_dir / "a2", "files.jsonl")
-            functions_rows = self._records(version_dir / "a3", "functions.jsonl")
-            call_rows = self._records(version_dir / "a4", "call_resolution.jsonl")
-            if not call_rows:
-                call_rows = self._records(version_dir / "a3", "call_edges.jsonl")
+            if table == "call_edges":
+                resolved = self._iter_records(version_dir / "a4", "call_resolution.jsonl")
+                first = next(resolved, None)
+                if first is not None:
+                    yield first
+                    yield from resolved
+                    return
+            version_dir = version_dir / directory
+        yield from self._iter_records(version_dir, f"{table}.jsonl")
+
+    def load_bundle(self, project_id: str, commit_sha: str) -> ProjectBundle:
+        version_dir = self._version_dir(project_id, commit_sha)
+        project = self.project_info(project_id, commit_sha)
+        files = list(self.iter_snapshot(project_id, commit_sha, "files"))
+        commits = list(self.iter_snapshot(project_id, commit_sha, "commits"))
+        functions = [FunctionInfo.model_validate(row) for row in self.iter_snapshot(project_id, commit_sha, "functions")]
+        call_edges = [CallEdge.model_validate(row) for row in self.iter_snapshot(project_id, commit_sha, "call_edges")]
+        if self.format_version == "a7.2":
             structs = self._records(version_dir / "a3", "structs.jsonl")
-            commits = self._records(version_dir / "a5", "commits.jsonl")
             build_coverage = self._read_json(version_dir / "build_context" / "coverage.json")
             build_evidence = self._records(version_dir / "build_context", "evidence.jsonl")
             context_calls = self._records(version_dir / "build_context", "context_calls.jsonl")
         else:
-            files = self._records(version_dir, "files.jsonl")
-            functions_rows = self._records(version_dir, "functions.jsonl")
-            call_rows = self._records(version_dir, "call_edges.jsonl")
             structs = self._records(version_dir, "structs.jsonl")
-            commits = self._records(version_dir, "commits.jsonl")
             build_coverage = None
             build_evidence = []
             context_calls = []
-        functions = [FunctionInfo.model_validate(row) for row in functions_rows]
-        call_edges = [CallEdge.model_validate(row) for row in call_rows]
         return ProjectBundle(
             project=project,
             functions=functions,

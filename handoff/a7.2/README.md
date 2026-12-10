@@ -6,6 +6,7 @@
 - [冻结质量报告](02_quality/quality_report.md) · [逐项目统计](02_quality/project_statistics.csv)
 - [解压、校验与读取](03_interface/handoff_specification.md) · [数据字典](03_interface/data_dictionary.md)
 - [回归结果](04_evidence/regression_report.json) · [构建证据覆盖](04_evidence/build_context_report.json)
+- [成员 B 对 NightHawkOS 依赖及 Pantheon 链接的本地复验](04_evidence/local_source_and_link_review.md)
 - [A7.1 交接入口](../a7.1/README.md)
 
 完整公开分析数据通过 [A7.2 Release](https://github.com/J-H-729/CyanHorn/releases/tag/kernprism-a7.2) 获取。下载 `KernPrism_A7_2_public_analysis.zip` 和同名 `.sha256`，按照[恢复说明](03_interface/handoff_specification.md)解压并校验。

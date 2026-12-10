@@ -2,18 +2,22 @@
 {% set result = report.comparison %}
 {% set source_verified = report.evidence_checks | selectattr('source_status', 'equalto', 'verified') | list | length %}
 {% set needs_review = result.function_comparison | selectattr('verification_status', 'equalto', 'needs_review') | list | length %}
+{% set compared = result.function_comparison | selectattr('implementation_comparison', 'defined') | list | length %}
 <article>
   <h2>{{ report.new_project.project_name }} 与 {{ report.historical_project.project_name }}</h2>
+  {% if report.llm_summary %}<h3>模型导读</h3><p>{{ report.llm_summary.text }}</p>
+  {% if report.llm_summary.model %}<small>{{ report.llm_summary.model }} · 依据下列索引结果生成</small>{% endif %}{% endif %}
   <dl class="result-metrics">
     <div><dt>历史候选</dt><dd><a href="#comparison-candidates">{{ report.candidates|length }}</a></dd></div>
     <div><dt>函数配对</dt><dd><a href="#comparison-evidence">{{ result.function_comparison|length }}</a></dd>
-      {% if needs_review %}<small>{{ needs_review }} 组待人工复核</small>{% endif %}
+      {% if compared %}<small>{{ compared }} 组已对照固定源码</small>{% endif %}
+      {% if needs_review > compared %}<small>{{ needs_review - compared }} 组证据待补</small>{% endif %}
     </div>
     <div><dt>源码引用已核验</dt><dd><a href="#comparison-evidence">{{ source_verified }} / {{ result.evidence|length }}</a></dd></div>
   </dl>
   {% if exports is defined %}
   <div class="report-actions">
-    {% if from_upload %}<p>待比作品使用本次上传的 C 源码快照。</p>{% endif %}
+    {% if from_upload %}<p>待比作品使用本次上传的源码快照（{{ report.new_project.language|join('、') }}）。</p>{% endif %}
     <div class="downloads" aria-label="报告下载">
       <button type="button" data-export="html">下载 HTML</button>
       <button type="button" data-export="md">下载 Markdown</button>
@@ -50,22 +54,29 @@
   {% if not selection.in_rank %}<p class="report-note">本次对照的 {{ report.historical_project.project_name }} 使用手动选择的快照。</p>{% endif %}
   {% else %}<p class="report-note">检索词未匹配到候选，本次使用手动选择的历史快照。</p>{% endif %}
   <h3 id="comparison-evidence">函数与源码证据</h3>
-  {% if result.function_comparison %}<p class="report-note">源码核验检查固定提交中的文件、函数、行号和内容哈希。同模块同名的函数还需人工判断行为是否相同。</p>{% endif %}
+  {% if compared %}<p class="report-note">以下实现差异来自已核验的函数定义与调用位置。运行时是否对相同输入产生相同结果，仍需有针对性的测试。</p>{% endif %}
+  {% if report.evidence_checks | selectattr('source_status','equalto','unavailable') | list %}<p class="report-note">部分引用未能读取固定提交。请检查源码快照是否已解压，以及启动参数 <code>--historical-source-root</code> 或 <code>KERNPRISM_SOURCE_ROOT</code> 是否指向其 repos 目录；外部作品可用 <code>--new-source-repo</code> 指定仓库。</p>{% endif %}
   <p class="report-note">两个索引共有 {{ result.code_similarity.shared_function_hash_count }} 个不同的函数哈希值。模块按路径归类。</p>
   {% for item in result.function_comparison %}
     <div class="evidence">
       <div class="evidence-heading">
         <strong><code>{{ item.new_symbol }}{% if item.historical_symbol != item.new_symbol %} / {{ item.historical_symbol }}{% endif %}</code></strong>
         <span>{{ labels.match_labels[item.match] }}</span>
-        <span class="status" data-state="{{ item.verification_status }}">{{ labels.pair_labels[item.verification_status] }}</span>
+        <span class="status" data-state="{{ 'verified' if item.implementation_comparison else item.verification_status }}">{{ '源码实现对照完成' if item.implementation_comparison else labels.pair_labels[item.verification_status] }}</span>
       </div>
       <ul class="evidence-references">
+      {% if item.observed_difference %}<li>{{ item.observed_difference }}</li>{% endif %}
+      {% if item.shared_call_spellings %}<li>两侧共同出现的调用名称 · <code>{{ item.shared_call_spellings|join('、') }}</code>。该线索用于定位候选，运行行为仍需测试。</li>{% endif %}
       {% for index in item.evidence_indices %}
         {% set ref = result.evidence[index] %}
         {% set state = report.evidence_checks[index].source_status %}
         <li><small>{{ '待比作品' if loop.first else '历史作品' }}</small>
           <code>{{ ref.project_id }} · {{ ref.file_path }}:{{ ref.start_line }}–{{ ref.end_line }}</code>
           <span class="status" data-state="{{ state }}">{{ labels.source_labels[state] }}</span>
+          {% if item.implementation_comparison %}{% set detail = item.implementation_comparison[loop.index0] %}
+          <p>{{ detail.summary }}</p>
+          {% for example in detail.examples %}<div>第 {{ example.line }} 行 · <code>{{ example.text }}</code></div>{% endfor %}
+          {% endif %}
         </li>
       {% endfor %}
       </ul>
@@ -88,4 +99,7 @@
       <tr><th>{{ label }}</th><td>{{ result.history_comparison.new[name] if result.history_comparison.new[name] is not none else '—' }}</td><td>{{ result.history_comparison.historical[name] if result.history_comparison.historical[name] is not none else '—' }}</td></tr>
     {% endfor %}
   </tbody></table>
+{% for project, history in [(report.new_project, result.history_comparison.new), (report.historical_project, result.history_comparison.historical)] %}
+<section><h4>{{ project.project_name }} 的代表提交</h4>{% include 'history.html' %}</section>
+{% endfor %}
 </article>

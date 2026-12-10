@@ -4,13 +4,45 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from osinsight.analysis import build_comparison_report
 from osinsight.data import ProjectBundle
 from osinsight.retrieval import BM25Index
-from osinsight.schemas import EvidenceRef, FunctionInfo, ProjectInfo
-from osinsight.verification import EvidenceValidator, ReportEvidenceValidator
+from osinsight.schemas import CallEdge, EvidenceRef, FunctionInfo, ProjectInfo
+from osinsight.verification import EvidenceValidator, ReportEvidenceValidator, verify_comparison
 
 
 class MemberBFoundationTests(unittest.TestCase):
+    def test_implementation_findings_require_both_fixed_sources(self):
+        def sample(project, path, source, callee):
+            commit = "1" * 40
+            function = FunctionInfo(project_id=project, commit_sha=commit, function_id=project + "-entry",
+                                    function_name="emit", file_path=path, start_line=1, end_line=3,
+                                    start_byte=0, end_byte=len(source), code_hash=sha256(source).hexdigest())
+            call = CallEdge(project_id=project, commit_sha=commit, caller_id=function.function_id,
+                            callee=callee, resolution="unresolved", start_line=2)
+            return ProjectBundle(ProjectInfo(project_id=project, project_name=project, commit_sha=commit),
+                                 [function], [call], [], [])
+
+        left_bytes = b"int emit(int x) {\n return dispatch(x);\n}"
+        right_bytes = b"async fn emit() {\n sink.flush(context.get()).await;\n}"
+        left = sample("new", "kernel/lib.c", left_bytes, "dispatch")
+        right = sample("old", "kernel/lib.rs", right_bytes, "sink.flush")
+        report = build_comparison_report(left, right)
+        with patch.object(ReportEvidenceValidator, "_blob", side_effect=[left_bytes, right_bytes]):
+            checked, _ = verify_comparison(report, ReportEvidenceValidator(left), ReportEvidenceValidator(right))
+        pair = checked.function_comparison[0]
+        self.assertEqual(pair["verification_status"], "needs_review")
+        left_detail, right_detail = pair["implementation_comparison"]
+        self.assertIn("dispatch", left_detail["summary"])
+        self.assertIn("sink.flush", right_detail["summary"])
+        self.assertEqual(right_detail["examples"][0]["line"], 2)
+        for unavailable in (None, b"stale content"):
+            with self.subTest(unavailable=unavailable), patch.object(
+                ReportEvidenceValidator, "_blob", side_effect=[left_bytes, unavailable]
+            ):
+                updated, _ = verify_comparison(checked, ReportEvidenceValidator(left), ReportEvidenceValidator(right))
+                self.assertNotIn("implementation_comparison", updated.function_comparison[0])
+
     def test_bm25_ranks_matching_project(self):
         index = BM25Index([
             {"project_id": "memory", "modules": ["physical page allocator", "kalloc"]},
@@ -44,11 +76,21 @@ class MemberBFoundationTests(unittest.TestCase):
         ref = EvidenceRef(project_id="demo", file_path=path, start_line=2, end_line=2, symbol="main",
                           claim="The source index records main at this location.")
         self.assertEqual(ReportEvidenceValidator(bundle).check(ref).source_status, "unavailable")
-        validator = ReportEvidenceValidator(bundle, Path.cwd())
-        with patch("osinsight.verification.report_evidence.subprocess.run") as git:
+        with tempfile.TemporaryDirectory() as directory, patch("osinsight.verification.report_evidence.subprocess.run") as git:
+            root = Path(directory)
+            other_repo = root / "other.git"
+            (other_repo / "objects").mkdir(parents=True)
+            (other_repo / "HEAD").touch()
+            self.assertEqual(ReportEvidenceValidator(bundle, source_root=root).check(ref).source_status, "unavailable")
+            git.assert_not_called()
+            repo = root / "demo.git"
+            (repo / "objects").mkdir(parents=True)
+            (repo / "HEAD").touch()
+            validator = ReportEvidenceValidator(bundle, source_root=root)
             git.return_value.returncode = 0
             git.return_value.stdout = source
             self.assertEqual(validator.check(ref).claim_status, "verified")
+            self.assertEqual(git.call_args.args[0][2], str(repo.resolve()))
             self.assertEqual(git.call_args.args[0][-1], f"{commit}:{path}")
             arbitrary = ref.model_copy(update={"claim": "The kernel uses a memory allocator."})
             check = validator.check(arbitrary)

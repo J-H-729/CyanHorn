@@ -110,6 +110,20 @@ def _normalize_description_payload(payload: dict[str, Any]) -> dict[str, Any]:
     return payload
 
 
+def select_indexed_facts(llm: LLMClient, facts: list[str]) -> str:
+    response = llm.ask(
+        "/no_think\n你是操作系统竞赛评审助手。从以下已经核实的事实中选择最能帮助读者理解"
+        "本次报告的两条，优先说明架构和源码特征。只返回 JSON，字段 sentences 为两个互异的整数编号。\n"
+        + json.dumps(dict(enumerate(facts, start=1)), ensure_ascii=False),
+        json_mode=True, max_tokens=128,
+    )
+    choices = _json_payload(response).get("sentences")
+    if (not isinstance(choices, list) or len(choices) != 2 or
+            not all(type(i) is int and 1 <= i <= len(facts) for i in choices) or choices[0] == choices[1]):
+        raise ValueError("Invalid overview sentence selection")
+    return "".join(facts[i - 1] for i in choices)
+
+
 class DescriptionAgent:
     """Generates a source-grounded description from parser output."""
 

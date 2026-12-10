@@ -1,0 +1,43 @@
+{
+  "2021_oskernel404": {
+    "commit_sha": "8ffb4015950058f318d91c327789c05fb51fe02f",
+    "fields": {
+      "language": {"value": ["C"], "path": "kernel/mm/mm.c", "start_line": 99, "end_line": 116},
+      "architecture": {"value": "RISC-V64", "path": "Makefile", "start_line": 3, "end_line": 4}
+    }
+  },
+  "2022_npucore": {
+    "commit_sha": "fd7310cecc9d472870e06e5874b7e2b4c9a344f5",
+    "fields": {
+      "base_kernel": {"value": "rCore Tutorial", "path": "README.md", "start_line": 7, "end_line": 7}
+    }
+  },
+  "2023_byteos": {
+    "commit_sha": "da30f1c5a277bf8f433e905c4d4d3f2ed5ed98cc",
+    "fields": {
+      "architecture": {"value": "RISC-V64", "path": "rust-toolchain.toml", "start_line": 6, "end_line": 6}
+    }
+  },
+  "2023_umi": {
+    "commit_sha": "da57a57c52d695348051e7306103f620ed6010bc",
+    "fields": {
+      "architecture": {"value": "RISC-V64", "path": "Makefile", "start_line": 1, "end_line": 1}
+    }
+  },
+  "2024_chcore": {
+    "commit_sha": "ff0d5de7c5b01fe46340bf12f1592965f754a812",
+    "fields": {
+      "language": {"value": ["C"], "path": "kernel/CMakeLists.txt", "start_line": 12, "end_line": 12},
+      "base_kernel": {"value": "上海交通大学教学版 ChCore", "path": "README.md", "start_line": 2, "end_line": 2},
+      "architecture": {"value": "RISC-V64", "path": ".config", "start_line": 1, "end_line": 2}
+    }
+  },
+  "2024_pantheon": {
+    "commit_sha": "40e403a9834b89f3d92cab0e89eaf28c6dddabeb",
+    "fields": {
+      "language": {"value": ["Rust"], "path": "pantheon/kernel/Cargo.toml", "start_line": 1, "end_line": 4},
+      "base_kernel": {"value": "BTD OS（团队说明的基础架构来源）", "path": "README.md", "start_line": 139, "end_line": 139},
+      "architecture": {"value": "RISC-V64", "path": "Makefile", "start_line": 1, "end_line": 1}
+    }
+  }
+}

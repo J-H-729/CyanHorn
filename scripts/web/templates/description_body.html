@@ -1,0 +1,25 @@
+{% from 'ui.jinja' import module_names %}
+{% import 'comparison_labels.jinja' as labels %}
+<article class="description-report">
+  <h2>{{ project.project_name }} · 项目描述</h2>
+  <p>目标架构 · {{ description.architecture if description.architecture != 'unknown' else '未知' }}　固定提交 · <code>{{ project.commit_sha }}</code></p>
+  <p>{{ description.overview }}</p><small>{{ description.overview_source }}</small>
+  <h3>内核结构</h3>
+  <table><thead><tr><th>模块（按路径归类）</th><th>索引函数数</th><th>涉及文件数</th></tr></thead><tbody>
+  {% for item in description.modules %}<tr><th>{{ module_names.get(item.name, item.name) }}</th><td>{{ item.function_count }}</td><td>{{ item.file_count }}</td></tr>{% endfor %}
+  </tbody></table>
+  <h3>关键函数与调用</h3>
+  {% for ref in description.evidence %}
+  {% set i = loop.index0 %}
+  <section class="evidence"><strong>{{ ref.symbol }}</strong> · <code>{{ ref.file_path }}:{{ ref.start_line }}–{{ ref.end_line }}</code>
+    <span class="status" data-state="{{ ref.evidence_status }}">{{ labels.reference_labels[ref.evidence_status] }}</span>
+    <p>索引关联调用 {{ description.key_functions[i].call_sites }} 次（含调用和被调用）。</p>
+    {% for detail in description.source_details if detail.evidence_index == i %}<p>{{ detail.summary }}</p>
+    {% for example in detail.examples %}<div>第 {{ example.line }} 行 · <code>{{ example.text }}</code></div>{% endfor %}
+    {% for call in detail.resolved_calls %}<div>静态索引 · 第 {{ call.line }} 行 → {{ call.symbol }}（<code>{{ call.file_path }}:{{ call.target_line }}</code>）</div>{% endfor %}{% endfor %}
+  </section>{% else %}<p>当前索引没有可引用的函数定义。</p>{% endfor %}
+  <h3>开发历史</h3>
+  {% for history in description.development_history %}
+  <p>收录 {{ history.commit_count }} 条提交记录{% if history.first_commit_date %}（{{ history.first_commit_date[:10] }} 至 {{ history.last_commit_date[:10] }}）{% endif %}，其中 {{ history.diff_commit_count }} 条有差异明细。</p>
+  {% include 'history.html' %}{% endfor %}
+</article>

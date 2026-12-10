@@ -161,7 +161,8 @@ def run_case(history: KernPrismLoader, xv6_repo: Path, oskernel_repo: Path, stag
             "selected_snapshot": {"project_id": OSKERNEL, "commit_sha": OSKERNEL_COMMIT},
         },
         "import": {"files": len(new.files), "functions": len(new.functions), "calls": len(new.call_edges)},
-        "description": {"model": config.model, "references": len(description.evidence), "source_verified": description_verified},
+        "description": {"model": config.model, "overview_source": description.overview_source,
+                        "references": len(description.evidence), "source_verified": description_verified},
         "comparison": {
             "query": QUERY, "ranked_candidates": candidates, "module_categories": len(report.module_comparison),
             "function_pairs": len(report.function_comparison), "source_verified": source_counts["verified"],

@@ -9,6 +9,20 @@ from osinsight.agents.description_agent import (
 
 
 class DescriptionPayloadTests(unittest.TestCase):
+    def test_invalid_model_choices_fall_back_to_index(self):
+        from osinsight.description_workflow import describe_project
+        from osinsight.data import ProjectBundle
+        from osinsight.schemas import ProjectInfo
+        from unittest.mock import Mock
+        project = ProjectInfo(project_id="demo", project_name="demo", commit_sha="a" * 40)
+        model = Mock()
+        model.ask.return_value = '{"sentences":[true, 100]}'
+        bundle = ProjectBundle(project, [], [], [], [])
+        report = describe_project(bundle, model, indexed_details=True)
+        self.assertIn("索引自动摘要", report.overview_source)
+        self.assertIn("0 个函数", report.overview)
+        self.assertEqual(report.development_history[0]["milestones"], [])
+
     def test_retries_truncated_response_with_more_tokens(self):
         class RetryLLM:
             config = SimpleNamespace(max_tokens=1024)

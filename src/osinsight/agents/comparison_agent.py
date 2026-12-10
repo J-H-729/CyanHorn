@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from .description_agent import _json_payload
+from .description_agent import _json_payload, select_indexed_facts
 from .llm_client import LLMClient
 from ..schemas import ComparisonReport
 
@@ -40,33 +40,19 @@ class ComparisonAgent:
         return ComparisonReport.model_validate(_json_payload(response))
 
     def summarize_comparison(self, report: ComparisonReport) -> str:
-        findings = {
-            "new_project_id": report.new_project_id,
-            "historical_project_id": report.historical_project_id,
-            "architecture": report.architecture_comparison,
-            "module_status_counts": {
-                status: sum(row["status"] == status for row in report.module_comparison)
-                for status in ("shared", "new_only", "historical_only")
-            },
-            "distinct_function_hashes_shared_by_both_projects": report.code_similarity["shared_function_hash_count"],
-            "same_name_and_module_candidate_pairs_requiring_review": (
-                report.code_similarity["unique_same_name_and_module_candidates"]
-            ),
-        }
-        response = self.llm.ask(
-            "/no_think\nWrite a brief Chinese summary of these indexed findings. "
-            "Return only JSON with a non-empty summary string. A hash match is an indexed "
-            "observation, not evidence of copying or originality. Describe the shared count "
-            "as distinct hashes, not as a count of functions. Same-name matches require review. "
-            "Module classifications come from paths. Leave unknown metadata unresolved. "
-            "If architecture status is same_families_width_unspecified, say the families match "
-            "and the width is unspecified on one side. "
-            "Do not add source locations or facts absent from these findings.\n\n"
-            + json.dumps(findings, ensure_ascii=False),
-            system="You summarize evidence from operating-system project comparisons.",
-            json_mode=True,
-        )
-        summary = _json_payload(response).get("summary")
-        if not isinstance(summary, str) or not summary.strip():
-            raise ValueError("The comparison model did not return a summary string")
-        return summary.strip()
+        stats = report.code_similarity
+        verified = sum(ref.evidence_status == "verified" for ref in report.evidence)
+        facts = [
+            f"两个项目共用 {stats['shared_function_hash_count']} 个不同的函数哈希值。",
+            f"本报告列出了 {len(report.function_comparison)} 组函数对照，"
+            f"其中 {verified} 处函数定义通过固定源码核验。",
+        ]
+        if stats.get("renamed_call_candidates"):
+            facts.append(f"静态调用名称检索发现 {stats['renamed_call_candidates']} 组异名候选。")
+        for pair in report.function_comparison:
+            impl = pair.get("implementation_comparison")
+            if impl:
+                facts.append(f"待比作品的 {pair['new_symbol']}：{impl[0]['summary']}"
+                             f"历史作品的 {pair['historical_symbol']}：{impl[1]['summary']}")
+                break
+        return select_indexed_facts(self.llm, facts)

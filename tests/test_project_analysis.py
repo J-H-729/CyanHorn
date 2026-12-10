@@ -90,6 +90,30 @@ class ProjectAnalysisTests(unittest.TestCase):
         self.assertEqual(result["build_context"]["status"], "exported")
         self.assertEqual(result["build_context"]["resolution_counts"], {"resolved_external": 1})
 
+    def test_ambiguous_call_patterns_do_not_pair(self):
+        def indexed(key, symbols):
+            item = bundle(key, [FunctionInfo(project_id=key, commit_sha="sha", function_id=name, function_name=name,
+                                             file_path="kernel/process.rs", start_line=i+1, end_line=i+1)
+                                for i, name in enumerate(symbols)])
+            for name in symbols:
+                item.call_edges.extend(CallEdge(project_id=key, commit_sha="sha", caller_id=name,
+                                                callee=callee, resolution="unresolved")
+                                       for callee in ("mm.remap_range", "vm.flush_pt"))
+            return item
+        new = indexed("new", ["prepare"])
+        one = build_comparison_report(new, indexed("old", ["finish"]))
+        self.assertEqual(one.function_comparison[0]["match"], "similar_calls")
+        tied = build_comparison_report(new, indexed("old", ["finish", "cleanup"]))
+        self.assertFalse(tied.function_comparison)
+
+    def test_history_samples_source_changes_and_ignores_vendor(self):
+        rows = [{"commit_sha": str(i), "commit_date": f"2021-01-0{i}", "diff_status": "available",
+                 "changed_files": [{"file_path": "vendor/lib.c", "insertions": 500, "deletions": 4},
+                                   {"file_path": "kernel/mm.c", "insertions": i, "deletions": 1}]} for i in (5, 4, 3, 2, 1)]
+        history = summarize_bundle(bundle("old", [], rows))["technical_evolution"]
+        self.assertEqual([row["commit_sha"] for row in history["milestones"]], ["1", "3", "5"])
+        self.assertTrue(all(row["file_path"] == "kernel/mm.c" for row in history["milestones"]))
+
 
 if __name__ == "__main__":
     unittest.main()

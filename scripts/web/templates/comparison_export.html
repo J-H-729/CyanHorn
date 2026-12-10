@@ -3,27 +3,33 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>CyanHorn · 深度比对报告</title>
+  <title>CyanHorn · {{ project.project_name ~ ' 项目描述' if description else '深度比对报告' }}</title>
   <style>
-    body { max-width: 68rem; margin: 2rem auto; padding: 0 1rem; font: 16px/1.6 system-ui; color: #172633; }
+    :root { color-scheme: dark; --page: #0d1015; --panel: #161b22; --ink: #e9eef4; --line: #2b323d; --soft: #1f302e; --accent: #81e4c9; --warn: #493d2b; --error: #4d3034; }
+    body { max-width: 68rem; margin: 2rem auto; padding: 0 1rem; font: 15px/1.65 "Inter", "Microsoft YaHei UI", sans-serif; color: var(--ink); background: var(--page); }
+    article { padding: clamp(1rem,3vw,2rem); border-radius: 10px; background: var(--panel); border: 1px solid var(--line); }
     h3 { margin-top: 2rem; }
     table { border-collapse: collapse; width: 100%; }
-    th, td { padding: .45rem; text-align: left; border-bottom: 1px solid #ccd7db; overflow-wrap: anywhere; }
-    thead, .selected-candidate { background: #f0f6f2; }
+    th, td { padding: .45rem; text-align: left; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+    thead, .selected-candidate { background: var(--soft); }
     code, .report-note { overflow-wrap: anywhere; }
     .result-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .55rem; }
-    .result-metrics div { background: #e6f1ea; padding: .55rem; border-radius: .45rem; }
+    .result-metrics div { background: var(--soft); padding: .55rem; border-radius: .45rem; }
     .result-metrics dd { font-size: 1.5rem; font-weight: 650; margin: 0; }
-    .result-metrics a { color: #11654d; }
+    .result-metrics a { color: var(--accent); }
     .candidate-commit { display: block; font-weight: normal; }
     .candidate-score { display: flex; align-items: center; gap: .4rem; }
     .candidate-score meter { min-width: 0; max-width: 7rem; flex: 1; }
-    .evidence { padding: .75rem 0; border-bottom: 1px solid #ccd7db; }
+    .evidence { padding: .75rem 0; border-bottom: 1px solid var(--line); }
     .evidence-references { margin-block: .4rem 0; padding-left: 1.3rem; }
-    .status { display: inline-block; margin-inline: .15rem; padding-inline: .3rem; border-radius: .25rem; background: #f8efd9; }
-    .status[data-state=verified] { background: #dcefe3; }
-    .status[data-state=mismatch], .status[data-state=unsupported] { background: #fcebea; }
+    .status { display: inline-block; margin-inline: .15rem; padding-inline: .3rem; border-radius: .25rem; background: var(--warn); }
+    .status[data-state=verified] { background: var(--soft); color: var(--accent); }
+    .status[data-state=mismatch], .status[data-state=unsupported] { background: var(--error); }
+    @media print {
+      :root { color-scheme: light; --page: white; --panel: white; --ink: #172633; --line: #ccd7db; --soft: #e6f1ea; --accent: #11654d; --warn: #f8efd9; --error: #fcebea; }
+      body, article { padding: 0; margin: 0; border: 0; }
+    }
   </style>
 </head>
-<body><h1>深度比对报告</h1>{% include 'comparison_body.html' %}</body>
+<body>{% if description %}{% include 'description_body.html' %}{% else %}<h1>深度比对报告</h1>{% include 'comparison_body.html' %}{% endif %}</body>
 </html>

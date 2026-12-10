@@ -35,6 +35,35 @@ class KernPrismLoaderTests(unittest.TestCase):
             self.assertEqual(len(bundle.files), 1)
             self.assertEqual([item.function_name for item in bundle.functions], ["a", "b"])
 
+    def test_a72_metadata_fills_unknown_fields_only_at_the_fixed_commit(self):
+        project_id = "2024_pantheon"
+        commit = "40e403a9834b89f3d92cab0e89eaf28c6dddabeb"
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "version_manifest.json").write_text('{}', encoding="utf-8")
+            loader = KernPrismLoader(root)
+            for revision in (commit, "other-commit"):
+                with self.subTest(revision=revision):
+                    version = root / project_id / revision
+                    version.mkdir(parents=True)
+                    project_info = version / "project_info.json"
+                    original = json.dumps({
+                        "project_id": project_id,
+                        "commit_sha": revision,
+                        "project_name": "Pantheon",
+                        "language": "unknown",
+                        "architecture": "unknown",
+                        "base_kernel": "Existing metadata",
+                    })
+                    project_info.write_text(original, encoding="utf-8")
+
+                    project = loader.load_bundle(project_id, revision).project
+
+                    self.assertEqual(project.language, ["Rust"] if revision == commit else [])
+                    self.assertEqual(project.architecture, "RISC-V64" if revision == commit else "unknown")
+                    self.assertEqual(project.base_kernel, "Existing metadata")
+                    self.assertEqual(project_info.read_text(encoding="utf-8"), original)
+
     def test_reads_a72_manifest_and_stage_directories(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

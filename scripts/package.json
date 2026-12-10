@@ -1,0 +1,8 @@
+{
+  "private": true,
+  "description": "Tree-sitter runtime and Rust grammar for CyanHorn source indexing",
+  "dependencies": {
+    "@vscode/tree-sitter-wasm": "0.3.1",
+    "tree-sitter-wasms": "0.1.13"
+  }
+}
