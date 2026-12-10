@@ -33,6 +33,7 @@ def main() -> None:
     historical_source.add_argument("--historical-source-root", type=Path,
                                    help="Directory containing <project_id>.git source snapshots.")
     parser.add_argument("--with-llm", action="store_true", help="Add a model-selected summary of indexed findings.")
+    parser.add_argument("--recovery-manifest", type=Path)
     args = parser.parse_args()
 
     try:
@@ -44,6 +45,7 @@ def main() -> None:
             new_source_repo=args.new_source_repo, historical_source_repo=args.historical_source_repo,
             historical_source_root=args.historical_source_root,
             with_llm=args.with_llm,
+            recovery_manifest=args.recovery_manifest,
         )
     except (OSError, ValueError) as error:
         parser.error(str(error))

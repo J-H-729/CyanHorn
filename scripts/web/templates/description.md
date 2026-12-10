@@ -8,6 +8,9 @@
 
 {{ description.overview_source }}
 
+{% if description.dependency_recovery %}{% with recovery=description.dependency_recovery, title='构建依赖恢复记录' %}{% include 'dependency_recovery.md' %}{% endwith %}
+
+{% endif -%}
 ## 内核结构
 
 | 模块（按路径归类） | 索引函数数 | 涉及文件数 |

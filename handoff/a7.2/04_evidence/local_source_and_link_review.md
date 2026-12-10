@@ -38,6 +38,14 @@ git -C $repo ls-tree $commit -- lib vendor
 python .\handoff\a7.2\04_evidence\recover_nighthawk_vendor.py --repos $root --output ..\CyanHorn-validation\reports\nighthawk-vendor-rerun
 ```
 
+### 核对候选开发仓库
+
+取得本地开发仓库后，可在同一条恢复命令中加入 `--candidate-repo <仓库路径>`。默认检查该仓库所有本地引用可达的提交，使用 `--candidate-rev <提交或标签>` 可仅核对一个版本。工具直接读取 Git 对象，也支持裸仓库。
+
+工具分别核对 `kernel/`、`user/`、`Cargo.toml`、`Cargo.lock`、`.cargo/config.toml` 和 `rust-toolchain.toml`。报告列出各路径的对象 ID、最佳匹配以及包含 `lib/` 的最佳候选。多个提交共享相同的六个指纹和相同的 `lib/`、`vendor/` 对象时合为一组，最多展示 12 组。所有指纹完全吻合的候选，其不同 `lib/` 对象均计入汇总。工具按清单检查本地包的名称、版本、比赛清单声明的路径以及库入口文件。逐项结果保存在 `candidate_check`，候选源码仍需原始发布或构建记录佐证。
+
+项目描述和深度比对会按项目编号和完整提交号显示依赖恢复记录。仓库内置的是上次已提交的清单。用 `--recovery-manifest <新输出目录>/recovery.json` 启动 `scripts/run_app.py` 或生成命令行报告，可查看本次核对的结果。
+
 ## Pantheon 的两处 `free()` 调用
 
 复验对象是提交 `40e403a9834b89f3d92cab0e89eaf28c6dddabeb` 的 `tests/24/ltp-full-20240524/testcases/open_posix_testsuite/stress/threads/pthread_mutex_lock/s-c2.c`。两条 A7.2 记录位于 `main`，源码字节区间分别为 `[8764, 8781)` 和 `[10519, 10536)`。

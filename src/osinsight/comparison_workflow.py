@@ -7,6 +7,7 @@ from typing import Any
 from .agents import ComparisonAgent, LLMClient, LLMConfig
 from .analysis import build_comparison_report, summarize_bundle
 from .data import KernPrismLoader, ProjectBundle
+from .data.recovery_evidence import dependency_evidence
 from .retrieval import BM25Index
 from .verification import ReportEvidenceValidator, verify_comparison
 
@@ -36,6 +37,7 @@ def compare_projects(
     historical_source_repo: Path | None = None,
     historical_source_root: Path | None = None,
     with_llm: bool = False,
+    recovery_manifest: Path | None = None,
 ) -> dict[str, Any]:
     if candidate_limit < 1:
         raise ValueError("candidate_limit must be positive")
@@ -100,6 +102,13 @@ def compare_projects(
             "Same-name and module pairs require source review before drawing functional conclusions.",
         ],
     }
+    recoveries = {}
+    for side, project in (("new", new.project), ("historical", old.project)):
+        facts = dependency_evidence(project.project_id, project.commit_sha, recovery_manifest)
+        if facts:
+            recoveries[side] = facts
+    if recoveries:
+        output["dependency_recovery"] = recoveries
     if with_llm:
         try:
             config = LLMConfig.from_env()

@@ -122,7 +122,7 @@ def restore_archive(archive, data, package, vendor):
     return {"kind": "registry_archive", "archive": archive.name, "files": save_package(vendor, package, contents)}
 
 
-def recover(repos, cache, root):
+def recover(repos, cache, root, candidate_repo=None, candidate_rev=None):
     repo = repos / "2025_nighthawkos.git"
     lock = git(repo, "show", f"{SNAPSHOT}:Cargo.lock")
     packages = tomllib.loads(lock.decode())["package"]
@@ -202,6 +202,9 @@ def recover(repos, cache, root):
                 "tree": git(repo, "rev-parse", SNAPSHOT + "^{tree}").decode().strip(),
                 "lock_sha256": sha256(lock).hexdigest(), "donors": donors,
                 "counts": dict(Counter(row["status"] for row in rows)), "packages": rows}
+    if candidate_repo:
+        from nighthawk_candidate import compare_candidate
+        manifest["candidate_check"] = compare_candidate(candidate_repo, candidate_rev, manifest)
     (root / "recovery.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
     counts = manifest["counts"]
     restored = counts.get("restored", 0)
@@ -228,6 +231,21 @@ def recover(repos, cache, root):
         "、".join(f"`{p['name']} {p['version']}`" for p in rows if p["status"] == "missing_registry") or "已全部恢复。",
         "", "补到本地的 .crate 归档可用恢复脚本的 --crate-cache 参数导入。", "",
     ]
+    if check := manifest.get("candidate_check"):
+        scope = "本次仅用比赛原提交自检。" if check["baseline_only"] else "本次核对指定候选仓库。"
+        lines.extend(["## 候选版本核对", "", scope,
+                      f"检查了 {check['commits_checked']} 个提交。最佳匹配为 {check['best_anchor_count']} / {check['anchor_count']} 个指纹。",
+                      f"全部指纹吻合的候选中有 {len(check['exact_match_lib_trees'])} 种不同的 lib 目录对象。",
+                      "下表列出各组的一个代表提交。清单匹配数要求包名、版本、已声明的路径和库入口源码都能核对。",
+                      "", "| 代表提交 | 相符指纹 | lib 目录对象 | 清单匹配的本地包 |",
+                      "| --- | --- | --- | --- |"])
+        for row in check["candidates"]:
+            matched = {p["name"] for p in row["local_packages"] if p["version_matches"] and
+                       p["declared_path_matches"] is not False and p["library_source_blob"]}
+            lines.append(f"| `{row['commit']}` | {len(row['matched'])}/{check['anchor_count']} | "
+                         f"{row['lib_tree'] or '无'} | {len(matched)} |")
+        lines.extend(["", f"相关候选组共 {check['candidate_group_count']} 组，显示 {len(check['candidates'])} 组。"
+                      "逐项对象 ID 见 recovery.json。候选源码与比赛实际使用版本的关系仍需发布或构建记录佐证。", ""])
     (root / "恢复说明.md").write_text("\n".join(lines), encoding="utf-8")
     print(json.dumps(manifest["counts"]))
 
@@ -237,14 +255,18 @@ def main():
     parser.add_argument("--repos", type=Path, required=True)
     parser.add_argument("--crate-cache", type=Path, help="Optional directory containing original .crate files.")
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--candidate-repo", type=Path, help="Local development Git repository to compare by fixed object IDs.")
+    parser.add_argument("--candidate-rev", help="Check only this candidate revision. Defaults to all local refs.")
     args = parser.parse_args()
+    if args.candidate_rev and not args.candidate_repo:
+        parser.error("--candidate-rev requires --candidate-repo")
     if args.output.exists():
         parser.error("choose a new output directory")
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=args.output.parent) as stage:
         root = Path(stage) / "recovery"
         root.mkdir()
-        recover(args.repos, args.crate_cache, root)
+        recover(args.repos, args.crate_cache, root, args.candidate_repo, args.candidate_rev)
         root.rename(args.output)
 
 

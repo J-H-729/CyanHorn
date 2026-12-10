@@ -1,0 +1,5 @@
+<h3>{{ title }}</h3>
+{% for fact in recovery.facts %}<p>{{ fact }}</p>{% endfor %}
+{% if recovery.missing_local_packages %}<details><summary>缺少源码的本地包（{{ recovery.missing_local_packages|length }}）</summary>
+<p>{{ recovery.missing_local_packages|join('、') }}</p></details>{% endif %}
+<p>比赛 Cargo.lock 的 SHA-256 · <code>{{ recovery.lock_sha256 }}</code></p>

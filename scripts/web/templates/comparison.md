@@ -16,6 +16,10 @@
 
 {{ md(report.llm_summary.text) }}{% if report.llm_summary.model %}（{{ md(report.llm_summary.model) }}）{% endif %}
 {% endif %}
+{% for side, recovery in (report.dependency_recovery or {}).items() %}
+{% with title=(report.new_project.project_name if side == 'new' else report.historical_project.project_name) ~ ' · 构建依赖恢复记录' %}{% include 'dependency_recovery.md' %}{% endwith %}
+
+{% endfor -%}
 ## 历史候选排名
 
 {% if report.candidates -%}

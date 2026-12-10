@@ -29,6 +29,9 @@
       <div><dt>{{ item.project_name }} 固定提交</dt><dd><code>{{ item.commit_sha }}</code></dd></div>
     {% endfor %}
   </dl>
+  {% for side, recovery in (report.dependency_recovery or {}).items() %}
+    {% with title=(report.new_project.project_name if side == 'new' else report.historical_project.project_name) ~ ' · 构建依赖恢复记录' %}{% include 'dependency_recovery.html' %}{% endwith %}
+  {% endfor %}
   <h3 id="comparison-candidates">历史候选排名</h3>
   {% if report.candidates %}
   <p class="report-note">检索词 <strong>{{ report.query }}</strong>。BM25 得分越高，作品与本次检索词越相关。</p>
