@@ -1,4 +1,5 @@
 {% set architecture_labels = {'same':'一致', 'different':'存在差异', 'same_families_width_unspecified':'架构家族一致，位宽信息待确认', 'insufficient_evidence':'证据不足'} %}
-{% set match_labels = {'same_code_hash':'相同哈希', 'same_name_and_module':'同模块同名'} %}
-{% set pair_labels = {'verified':'相同源码已核验', 'needs_review':'待人工复核', 'unsupported':'配对证据不足'} %}
-{% set source_labels = {'verified':'源码已核验', 'unavailable':'缺少固定源码', 'mismatch':'源码与索引不符', 'unchecked':'源码待核验'} %}
+{% set match_labels = {'same_code_hash':'相同哈希', 'same_name_and_module':'同模块同名', 'similar_calls':'异名函数 · 调用特征相近', 'renamed_definition':'替换声明名后与历史函数哈希一致'} %}
+{% set reference_labels = {'verified':'定义已核验','needs_review':'定义待核验','unsupported':'索引与源码不符或证据不足'} %}
+{% set pair_labels = {'verified':'相同源码已核验', 'needs_review':'配对依据待核实', 'unsupported':'配对证据不足'} %}
+{% set source_labels = {'verified':'源码已核验', 'unavailable':'未读取到该提交的源码', 'mismatch':'源码与索引不符', 'unchecked':'源码待核验'} %}

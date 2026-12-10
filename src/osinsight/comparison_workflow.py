@@ -34,6 +34,7 @@ def compare_projects(
     pair_limit: int = 8,
     new_source_repo: Path | None = None,
     historical_source_repo: Path | None = None,
+    historical_source_root: Path | None = None,
     with_llm: bool = False,
 ) -> dict[str, Any]:
     if candidate_limit < 1:
@@ -64,11 +65,16 @@ def compare_projects(
         raise ValueError("no historical candidate matched; provide technical search terms with --query")
 
     old = history.load_bundle(selected["project_id"], selected["commit_sha"])
-    comparison = build_comparison_report(new, old, pair_limit=pair_limit)
+    historical_source_root = historical_source_root or history.default_source_root()
+    known_input = any(row["project_id"] == project_id and row["commit_sha"] == new.project.commit_sha
+                      for row in history.catalog())
+    new_validator = ReportEvidenceValidator(new, new_source_repo, source_root=historical_source_root if known_input else None)
+    comparison = build_comparison_report(new, old, pair_limit=pair_limit,
+                                         read_new_definition=new_validator.verified_fragment if new_validator.source_repos else None)
     comparison, checks = verify_comparison(
         comparison,
-        ReportEvidenceValidator(new, new_source_repo),
-        ReportEvidenceValidator(old, historical_source_repo),
+        new_validator,
+        ReportEvidenceValidator(old, historical_source_repo, source_root=historical_source_root),
     )
     output = {
         "new_project": new.project.model_dump(),
@@ -95,8 +101,11 @@ def compare_projects(
         ],
     }
     if with_llm:
-        config = LLMConfig.from_env()
-        summary = ComparisonAgent(LLMClient(config)).summarize_comparison(comparison)
-        output["llm_summary"] = {"model": config.model, "status": "needs_review", "text": summary}
+        try:
+            config = LLMConfig.from_env()
+            summary = ComparisonAgent(LLMClient(config)).summarize_comparison(comparison)
+            output["llm_summary"] = {"model": config.model, "status": "model_selected", "text": summary}
+        except (OSError, RuntimeError, ValueError):
+            output["llm_summary"] = {"status": "unavailable", "text": "模型导读暂不可用。下列结果来自索引和固定源码核验。"}
 
     return output

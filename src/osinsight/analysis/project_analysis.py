@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 from collections import Counter, defaultdict
+from datetime import datetime, timezone
+from pathlib import PurePosixPath
 from typing import Any
 
 from ..data import ProjectBundle
@@ -30,6 +32,46 @@ def module_name(path: str | None) -> str:
     return parts[0]
 
 
+def auxiliary_source(path: str) -> bool:
+    parts = PurePosixPath(path.lower()).parts
+    return any(part.startswith(".") or part in {
+        "vendor", "third_party", "third-party", "build", "target", "tests", "test",
+        "bench", "examples", "node_modules", "musl", "libc", "lwip",
+    } for part in parts)
+
+
+def _commit_time(date: str) -> datetime:
+    try:
+        parsed = datetime.fromisoformat(date.replace("Z", "+00:00"))
+    except ValueError:
+        return datetime.min.replace(tzinfo=timezone.utc)
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+
+
+def _history_examples(commits: list[dict]) -> list[dict]:
+    changes = []
+    for commit in commits:
+        if not commit.get("commit_sha") or not commit.get("commit_date") or commit.get("diff_status") != "available":
+            continue
+        sources = []
+        for item in commit.get("changed_files") or []:
+            path = item.get("file_path", "")
+            if (item.get("is_binary") or PurePosixPath(path).suffix.lower() not in {".rs", ".c", ".h", ".s", ".cpp"}
+                    or auxiliary_source(path) or not (item.get("insertions") or item.get("deletions"))):
+                continue
+            sources.append(item)
+        if sources:
+            example = max(sources, key=lambda row: ((row.get("insertions") or 0) + (row.get("deletions") or 0),
+                                                    row["file_path"]))
+            changes.append({"commit_sha": commit["commit_sha"], "date": commit["commit_date"],
+                            "file_path": example["file_path"], "insertions": example["insertions"],
+                            "deletions": example["deletions"], "diff_parent": commit.get("diff_parent")})
+    changes.sort(key=lambda row: (_commit_time(row["date"]), row["commit_sha"]))
+    if len(changes) <= 3:
+        return changes
+    return [changes[0], changes[len(changes) // 2], changes[-1]]
+
+
 def summarize_bundle(bundle: ProjectBundle) -> dict[str, Any]:
     module_functions: Counter[str] = Counter()
     module_files: dict[str, set[str]] = defaultdict(set)
@@ -45,13 +87,13 @@ def summarize_bundle(bundle: ProjectBundle) -> dict[str, Any]:
         {"function_id": function_id, "call_sites": count}
         for function_id, count in (caller_counts + callee_counts).most_common(20)
     ]
-    commit_dates = sorted(
+    commit_dates = sorted((
         str(commit.get("commit_date"))
         for commit in bundle.commits
         if commit.get("commit_date")
-    )
-    inserted = sum(commit.get("insertions") or 0 for commit in bundle.commits)
-    deleted = sum(commit.get("deletions") or 0 for commit in bundle.commits)
+    ), key=_commit_time)
+    inserted = [commit["insertions"] for commit in bundle.commits if commit.get("insertions") is not None]
+    deleted = [commit["deletions"] for commit in bundle.commits if commit.get("deletions") is not None]
     context_resolution = Counter(
         record.get("resolution") or "unknown" for record in bundle.context_calls
     )
@@ -82,8 +124,11 @@ def summarize_bundle(bundle: ProjectBundle) -> dict[str, Any]:
             "commit_count": len(bundle.commits),
             "first_commit_date": commit_dates[0] if commit_dates else None,
             "last_commit_date": commit_dates[-1] if commit_dates else None,
-            "insertions": inserted,
-            "deletions": deleted,
+            "insertions": sum(inserted) if inserted else None,
+            "deletions": sum(deleted) if deleted else None,
+            "diff_commit_count": sum(commit.get("diff_status") == "available" for commit in bundle.commits),
+            "milestones": _history_examples(bundle.commits),
+            "scope": bundle.commits[0].get("scope") if bundle.commits else None,
         },
         "source_inventory": {
             "file_count": len(bundle.files),

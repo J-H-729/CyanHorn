@@ -1,0 +1,45 @@
+{% if report %}<details class="compare-again"><summary>重新比对</summary>{% endif %}
+  <form method="post" {% if mode == 'comparison' %}class="comparison-form" enctype="multipart/form-data"{% endif %}
+        action="{{ url_for('main_page', view=mode) }}">
+    {% if mode == 'comparison' %}
+    <label class="upload-field">上传 C 或 Rust 源码 ZIP
+      <input type="file" name="source_zip" accept=".zip,application/zip" aria-describedby="source-zip-hint">
+      <small id="source-zip-hint">支持 .c、.rs 和混合项目。ZIP 小于 16 MiB，选择后优先比对上传的作品。</small>
+    </label>
+    {% endif %}
+    <label>{{ '已导入作品' if mode == 'comparison' else '待分析作品' }}
+      <select name="project" {% if mode == 'description' %}required{% endif %}>
+        {% if mode == 'comparison' %}<option value="">选择已导入作品</option>{% endif %}
+      {% for item in (history if mode == 'description' else incoming) %}
+        {% set key = item.project_id ~ ':' ~ item.commit_sha %}
+        <option value="{{ key }}" {% if form.project == key %}selected{% endif %}>{{ item.project_name or item.project_id }} · {{ item.commit_sha[:8] }}</option>
+      {% endfor %}
+      </select>
+    </label>
+    {% if mode == 'comparison' %}
+    <label>历史作品
+      <select name="historical"><option value="">自动选择得分最高的候选</option>
+      {% for item in history %}
+        {% set key = item.project_id ~ ':' ~ item.commit_sha %}
+        <option value="{{ key }}" {% if form.historical == key %}selected{% endif %}>{{ item.project_name or item.project_id }} · {{ item.commit_sha[:8] }}</option>
+      {% endfor %}
+      </select>
+    </label>
+    <label>检索关键词（选填）<input name="query" maxlength="300" value="{{ form.query or '' }}" placeholder="例如 RISC-V 内存 allocator"></label>
+    <label class="model-option"><input type="checkbox" name="with_llm" value="1" {% if form.with_llm %}checked{% endif %}>生成模型导读</label>
+    {% endif %}
+    <button type="submit">{{ '生成描述' if mode == 'description' else '生成比对' }} {{ icon('arrow',15) }}</button>
+  </form>
+  {% if report %}</details>{% endif %}
+  {% if description %}
+    <div class="downloads" aria-label="描述文档下载">
+      <button type="button" data-export="html">下载 HTML</button>
+      <button type="button" data-export="md">下载 Markdown</button>
+    </div>
+    {% include 'description_body.html' %}
+  {% elif report %}
+    {% include 'comparison_body.html' %}
+  {% endif %}
+  {% if exports %}
+    <script type="application/json" id="report-exports" data-filename="{{ 'cyan-horn-' ~ project.project_id ~ '-' ~ project.commit_sha[:8] if description else 'cyan-horn-comparison' }}">{{ exports | tojson }}</script>
+  {% endif %}

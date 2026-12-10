@@ -1,0 +1,5 @@
+{% if history.scope == 'repository_first_parent_150' %}<p>范围为整个仓库从固定提交沿第一父提交回溯的最近 150 条以内记录。</p>{% endif %}
+{% if history.milestones %}
+<p>按提交时间抽取的源码变更。增删行数对应所列文件。</p>
+<ul>{% for change in history.milestones %}<li>{{ change.date[:10] }} · <code title="{{ change.commit_sha }}">{{ change.commit_sha[:12] }}</code> · <code>{{ change.file_path }}</code>（+{{ change.insertions }} / −{{ change.deletions }}）</li>{% endfor %}</ul>
+{% elif not history.commit_count %}<p>此快照没有可用的 Git 提交历史。</p>{% else %}<p>已有提交记录中缺少可展示的项目源码变更明细。</p>{% endif %}

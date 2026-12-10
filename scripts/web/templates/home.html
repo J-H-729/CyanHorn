@@ -1,102 +1,77 @@
+{% from 'ui.jinja' import icon %}
+{% set pages = {'overview':'分析总览','library':'历史作品库','description':'作品描述','comparison':'深度比对'} %}
+{% set overview_url = url_for('main_page', view='overview', project=selected.project_id, commit=selected.commit_sha) if selected else url_for('main_page', view='overview') %}
 <!doctype html>
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>CyanHorn · 内核作品分析</title>
+  <meta name="theme-color" content="#101419">
+  <title>{{ pages[mode] }} · CyanHorn</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-  <script defer src="{{ url_for('static', filename='downloads.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='workspace.js') }}"></script>
+  {% if mode == 'overview' %}<script defer src="{{ url_for('static', filename='dashboard.js') }}"></script>{% endif %}
+  {% if exports %}<script defer src="{{ url_for('static', filename='downloads.js') }}"></script>{% endif %}
 </head>
 <body>
-<div class="topbar"><div class="shell topbar-inner">
-  <a class="brand" href="{{ url_for('main_page') }}">CyanHorn</a>
-  <nav aria-label="功能" class="main-nav">
-  {% for section, name in [('library','历史作品库'), ('description','作品描述'), ('comparison','深度比对')] %}
-    <a href="{{ url_for('main_page', view=section) }}" {% if mode == section %}aria-current="page"{% endif %}>{{ name }}</a>
-  {% endfor %}
+<a class="skip" href="#workspace">跳到主内容</a>
+<aside class="sidebar" id="sidebar">
+  <a class="brand" href="{{ url_for('main_page') }}" aria-label="CyanHorn 首页">
+    <svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><path fill="#58e7c3" d="M2 5 18 13 15 20 9 17 20 32 10 28z"/><path fill="#36c5ac" d="m38 5-16 8 3 7 6-3-11 15 10-4z"/><path fill="#9cf6df" d="m20 17 4 7-4 6-4-6z"/></svg>
+    <span>Cyan<span class="brand-accent">Horn</span></span>
+  </a>
+  <nav aria-label="工作台导航">
+    <div class="nav-title">工作空间</div>
+    {% for key, title in pages.items() %}
+    <a class="nav-link" href="{{ overview_url if key == 'overview' else url_for('main_page', view=key, project=selected.project_id, commit=selected.commit_sha) if key == 'description' and selected else url_for('main_page', view=key) }}" {% if mode == key %}aria-current="page"{% endif %}>{{ icon(key) }}{{ title }}</a>
+    {% endfor %}
+    <div class="nav-title view-nav-title">可视化视图</div>
+    {% for key, title in [('graph','函数知识图谱'),('matrix','DSM 依赖矩阵'),('flow','调用桑基图')] %}
+    <a class="nav-link view-link" href="{{ '' if mode == 'overview' else overview_url }}#{{ key }}">{{ icon(key) }}{{ title }}</a>
+    {% endfor %}
   </nav>
-</div></div>
-<main class="shell workspace">
-  {% if error %}<p role="alert" class="error">{{ error }}</p>{% endif %}
-  {% if mode == 'library' %}
-  <header class="library-header">
-    <div>
-      <h1>历史作品库</h1>
-      <p>{{ history|length }} 个历史快照，按作品和固定提交浏览。</p>
-    </div>
-    <a class="button" href="{{ url_for('main_page', view='comparison') }}">上传并比对</a>
-  </header>
-  <div class="library">
-    {% for item in history %}
-      <a href="{{ url_for('main_page', view='library', project=item.project_id, commit=item.commit_sha) }}#project-details"{% if request.args.project == item.project_id and request.args.commit == item.commit_sha %} aria-current="location"{% endif %}>
-        <strong>{{ item.project_name or item.project_id }}</strong>
-        <span class="snapshot-id"><span>固定提交</span> <code>{{ item.commit_sha[:12] }}</code></span>
-      </a>
-    {% endfor %}
+  <div class="sidebar-foot"><span class="dataset-icon">{{ icon('database',19) }}</span>
+    <div><strong>KernPrism</strong><small>{{ dataset_version }} · {{ history|length }} 个快照</small></div>
   </div>
-  {% if details %}
-  <section id="project-details">
-    <h2>{{ details.project.project_name }}</h2>
-    <dl class="facts"><div><dt>架构</dt><dd>{{ details.architecture.target_architecture or '未知' }}</dd></div>
-      <div><dt>文件</dt><dd>{{ details.source_inventory.file_count }}</dd></div>
-      <div><dt>函数</dt><dd>{{ details.source_inventory.function_count }}</dd></div>
-      <div><dt>调用记录</dt><dd>{{ details.call_graph.edge_count }}</dd></div></dl>
-    <p>模块类别：{{ details.modules | map(attribute='name') | join('、') }}</p>
-  </section>
-  {% endif %}
-  {% else %}
-  <h1>{{ '作品描述' if mode == 'description' else '深度比对' }}</h1>
-  {% if report %}<details class="compare-again"><summary>重新比对</summary>{% endif %}
-  <form method="post" {% if mode == 'comparison' %}class="comparison-form" enctype="multipart/form-data"{% endif %}
-        action="{{ url_for('main_page', view=mode) }}">
-    {% if mode == 'comparison' %}
-    <label class="upload-field">上传 C 源码 ZIP
-      <input type="file" name="source_zip" accept=".zip,application/zip" aria-describedby="source-zip-hint">
-      <small id="source-zip-hint">ZIP 小于 16 MiB。选择压缩包后优先比对上传的作品。</small>
-    </label>
+</aside>
+<button class="scrim" aria-label="关闭导航" hidden></button>
+<div class="main-shell">
+  <header class="topbar">
+    <button type="button" class="icon-button menu-button" aria-label="打开导航" aria-controls="sidebar" aria-expanded="false">{{ icon('menu') }}</button>
+    <div class="crumb">{{ icon('stack',16) }}<span>工作空间</span><span class="slash">/</span><strong>{{ pages[mode] }}</strong></div>
+    <span class="local-status"><i></i>本地数据集</span>
+  </header>
+  <main id="workspace" class="workspace" tabindex="-1">
+    {% if error %}<p role="alert" class="error">{{ error }}</p>{% endif %}
+    {% if mode == 'overview' %}
+      <header class="page-heading">
+        <div><h1>架构分析总览</h1>
+          {% if selected %}<div class="context-line">{{ icon('snapshot',15) }}<span>{{ selected.project_name or selected.project_id }}</span><span class="separator"></span>{{ icon('commit',15) }}<code title="{{ selected.commit_sha }}">{{ selected.commit_sha[:8] }}</code>{% if selected.architecture and selected.architecture != 'unknown' %}<span class="separator"></span><span>{{ selected.architecture }}</span>{% endif %}</div>{% endif %}
+        </div>
+        {% if selected %}<label class="snapshot-switch">{{ icon('library',16) }}<span>切换快照</span>
+          <select id="snapshot-select" aria-label="切换作品快照">{% for item in history %}<option value="{{ url_for('main_page', view='overview', project=item.project_id, commit=item.commit_sha) }}" {% if item == selected %}selected{% endif %}>{{ item.project_name or item.project_id }} · {{ item.commit_sha[:8] }}</option>{% endfor %}</select>{{ icon('down',14) }}</label>{% endif %}
+      </header>
+      {% if stats is defined %}{% include 'dashboard.html' %}{% elif not error %}<p class="empty">历史作品库中还没有快照。</p>{% endif %}
+    {% elif mode == 'library' %}
+      <header class="page-heading"><div><h1>历史作品库</h1><p>共 {{ history|length }} 个固定提交快照</p></div>
+        <a class="button" href="{{ url_for('main_page', view='comparison') }}">{{ icon('comparison',16) }} 上传并比对</a></header>
+      <section class="panel library-panel">
+        <div class="panel-head"><h2>{{ icon('library') }}作品快照</h2><label class="search-field">{{ icon('search',15) }}<input type="search" id="catalog-filter" aria-label="搜索作品、年份或提交" placeholder="搜索作品、年份或提交"></label></div>
+        <div class="catalog-list">
+          {% for item in history %}
+          <a class="catalog-row" data-commit="{{ item.commit_sha }}" href="{{ url_for('main_page', view='overview', project=item.project_id, commit=item.commit_sha) }}">
+            <span class="catalog-icon">{{ icon('library') }}</span><span class="catalog-name"><strong>{{ item.project_name or item.project_id }}</strong><small>{{ item.project_id }}</small></span>
+            <span class="year">{{ item.year or '—' }}</span><code>{{ item.commit_sha[:12] }}</code>{{ icon('chevron',15) }}
+          </a>{% endfor %}
+        </div>
+        <p id="catalog-empty" class="empty" {% if history|length %}hidden{% endif %}>没有匹配的作品快照。</p>
+      </section>
+    {% else %}
+      <header class="page-heading"><div><h1>{{ pages[mode] }}</h1>
+        <p>{{ '选择固定提交，生成带源码引用的作品描述。' if mode == 'description' else '对照两份作品的架构、模块和函数证据。' }}</p></div></header>
+      {% include 'analysis_form.html' %}
     {% endif %}
-    <label>{{ '已导入作品' if mode == 'comparison' else '待分析作品' }}
-      <select name="project" {% if mode == 'description' %}required{% endif %}>
-        {% if mode == 'comparison' %}<option value="">选择已导入作品</option>{% endif %}
-      {% for item in (history if mode == 'description' else incoming) %}
-        {% set key = item.project_id ~ ':' ~ item.commit_sha %}
-        <option value="{{ key }}" {% if form.project == key %}selected{% endif %}>{{ item.project_name or item.project_id }} · {{ item.commit_sha[:8] }}</option>
-      {% endfor %}
-      </select>
-    </label>
-    {% if mode == 'comparison' %}
-    <label>历史作品
-      <select name="historical"><option value="">自动选择得分最高的候选</option>
-      {% for item in history %}
-        {% set key = item.project_id ~ ':' ~ item.commit_sha %}
-        <option value="{{ key }}" {% if form.historical == key %}selected{% endif %}>{{ item.project_name or item.project_id }}</option>
-      {% endfor %}
-      </select>
-    </label>
-    <label>检索关键词（选填）<input name="query" maxlength="300" value="{{ form.query or '' }}" placeholder="例如 RISC-V 内存 allocator"></label>
-    {% endif %}
-    <button type="submit">{{ '生成描述' if mode == 'description' else '生成比对' }}</button>
-  </form>
-  {% if report %}</details>{% endif %}
-  {% if description %}
-    <section><h2>{{ project.project_name }}</h2><p>{{ description.overview }}</p><p>{{ description.architecture }}</p>
-    {% for title, items in [('模块', description.modules), ('关键函数', description.key_functions), ('开发历史', description.development_history)] %}
-      {% if items %}<details><summary>{{ title }}（{{ items|length }}）</summary><ul>
-      {% for item in items %}<li>{% for key, value in item.items() %}{{ key }} · {{ value }}{% if not loop.last %}，{% endif %}{% endfor %}</li>{% endfor %}
-      </ul></details>{% endif %}
-    {% endfor %}
-    {% if description.technical_features %}<details><summary>关键技术</summary><ul>
-    {% for item in description.technical_features %}<li>{{ item }}</li>{% endfor %}
-    </ul></details>{% endif %}
-    {% if description.evidence %}<h3>源码引用</h3><ul>{% for ref in description.evidence %}
-      <li><code>{{ ref.file_path }}:{{ ref.start_line }}–{{ ref.end_line }}</code> {{ ref.claim }} <small>{{ ref.evidence_status }}</small></li>
-    {% endfor %}</ul>{% else %}<p>模型未返回源码位置引用。</p>{% endif %}</section>
-  {% endif %}
-  {% if report %}
-    {% include 'comparison_body.html' %}
-    <script type="application/json" id="report-exports">{{ exports | tojson }}</script>
-  {% endif %}
-  {% endif %}
-</main>
+  </main>
+</div>
 </body>
 </html>

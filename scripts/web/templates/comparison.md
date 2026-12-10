@@ -2,14 +2,20 @@
 {% set result = report.comparison -%}
 {% set source_verified = report.evidence_checks | selectattr('source_status', 'equalto', 'verified') | list | length -%}
 {% set needs_review = result.function_comparison | selectattr('verification_status', 'equalto', 'needs_review') | list | length -%}
+{% set compared = result.function_comparison | selectattr('implementation_comparison', 'defined') | list | length -%}
 # {{ md(report.new_project.project_name) }} 与 {{ md(report.historical_project.project_name) }}
 
 - 历史候选 {{ report.candidates|length }} 个
-- 函数配对 {{ result.function_comparison|length }} 组{{ ("，其中 " ~ needs_review ~ " 组待人工复核") if needs_review else "" }}
+- 函数配对 {{ result.function_comparison|length }} 组{{ ("，" ~ compared ~ " 组已对照固定源码") if compared else "" }}{{ ("，" ~ (needs_review - compared) ~ " 组证据待补") if needs_review > compared else "" }}
 - 源码引用已核验 {{ source_verified }} / {{ result.evidence|length }} 处
 {% for project in [report.new_project, report.historical_project] -%}
 - {{ md(project.project_name) }} 固定提交：`{{ project.commit_sha }}`
 {% endfor %}
+{% if report.llm_summary %}
+## 模型导读
+
+{{ md(report.llm_summary.text) }}{% if report.llm_summary.model %}（{{ md(report.llm_summary.model) }}）{% endif %}
+{% endif %}
 ## 历史候选排名
 
 {% if report.candidates -%}
@@ -31,18 +37,33 @@
 {% endif %}
 ## 函数与源码证据
 
-{% if result.function_comparison -%}
-源码核验检查固定提交中的文件、函数、行号和内容哈希。同模块同名的函数还需人工判断行为是否相同。
+{% if compared -%}
+以下实现差异来自已核验的函数定义与调用位置。运行时是否对相同输入产生相同结果，仍需有针对性的测试。
+
+{% endif -%}
+{% if report.evidence_checks | selectattr('source_status','equalto','unavailable') | list -%}
+部分引用未能读取固定提交。请检查源码快照及 --historical-source-root 或 KERNPRISM_SOURCE_ROOT 配置；外部作品可用 --new-source-repo 指定仓库。
 
 {% endif -%}
 两个索引共有 {{ result.code_similarity.shared_function_hash_count }} 个不同的函数哈希值。模块按路径归类。
 
 {% for pair in result.function_comparison -%}
-- {{ md(pair.new_symbol) }}{% if pair.historical_symbol != pair.new_symbol %} / {{ md(pair.historical_symbol) }}{% endif %} · {{ labels.match_labels[pair.match] }} · {{ labels.pair_labels[pair.verification_status] }}
+- {{ md(pair.new_symbol) }}{% if pair.historical_symbol != pair.new_symbol %} / {{ md(pair.historical_symbol) }}{% endif %} · {{ labels.match_labels[pair.match] }} · {{ '源码实现对照完成' if pair.implementation_comparison else labels.pair_labels[pair.verification_status] }}
 {% for index in pair.evidence_indices -%}
+{% if loop.first and pair.observed_difference %}  - {{ md(pair.observed_difference) }}
+{% endif -%}
+{% if loop.first and pair.shared_call_spellings %}  - 两侧共同出现的调用名称 · {{ md(pair.shared_call_spellings|join('、')) }}。该线索用于定位候选，运行行为仍需测试。
+{% endif -%}
 {% set ref = result.evidence[index] -%}
 {% set state = report.evidence_checks[index].source_status -%}
 {{ '  ' }}- {{ '待比作品' if loop.first else '历史作品' }} · {{ md(ref.project_id) }} · {{ md(ref.file_path) }}:{{ ref.start_line }}–{{ ref.end_line }} · {{ labels.source_labels[state] }}
+{% if pair.implementation_comparison -%}
+{% set detail = pair.implementation_comparison[loop.index0] -%}
+{{ '    ' }}{{ md(detail.summary) }}
+{% for example in detail.examples -%}
+{{ '    ' }}- 第 {{ example.line }} 行 · {{ md(example.text) }}
+{% endfor -%}
+{% endif -%}
 {% endfor -%}
 {% else -%}
 当前数据中未找到可列出的函数配对。
@@ -67,5 +88,10 @@
 | 统计 | 待比作品 | 历史作品 |
 | --- | --- | --- |
 {% for field, label in [('commit_count','提交记录'), ('first_commit_date','最早日期'), ('last_commit_date','最近日期'), ('insertions','记录中的增加行数'), ('deletions','记录中的删除行数')] -%}
-| {{ label }} | {{ md(report.comparison.history_comparison.new[field]) }} | {{ md(report.comparison.history_comparison.historical[field]) }} |
+| {{ label }} | {{ md(result.history_comparison.new[field]) if result.history_comparison.new[field] is not none else '—' }} | {{ md(result.history_comparison.historical[field]) if result.history_comparison.historical[field] is not none else '—' }} |
+{% endfor %}
+{% for project, history in [(report.new_project, result.history_comparison.new), (report.historical_project, result.history_comparison.historical)] %}
+### {{ md(project.project_name) }} 的代表提交
+
+{% include 'history.md' %}
 {% endfor %}

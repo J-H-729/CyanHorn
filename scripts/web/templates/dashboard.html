@@ -1,0 +1,82 @@
+{% from 'ui.jinja' import icon, colors, module_names %}
+{% macro expand(target) %}<button type="button" class="icon-button expand" data-expand="{{ target }}" aria-label="展开视图" title="展开视图">{{ icon('expand',16) }}</button>{% endmacro %}
+<div class="metric-grid">
+  {% for name, symbol, value, note, tint in [
+    ('索引文件','files',stats.files,'含函数定义的文件 %s 个'|format(stats.source_files),'mint'),
+    ('函数总数','code',stats.functions,'覆盖 %s 个模块类别'|format(stats.modules),'blue'),
+    ('调用记录','branch',stats.calls,'%s 条内部调用已解析'|format('{:,}'.format(stats.internal)),'violet'),
+    ('历史提交','history',stats.commits,'最近提交 ' ~ (stats.last_commit or '未知'),'amber')
+  ] %}
+  <div class="metric {{ tint }}"><span class="metric-icon">{{ icon(symbol,19) }}</span>
+    <span class="metric-label">{{ name }}</span><strong>{{ '{:,}'.format(value) }}</strong><small>{{ note }}</small>
+  </div>{% endfor %}
+</div>
+<div class="chart-row main-charts">
+  <section class="panel graph-panel" id="graph">
+    <div class="panel-head"><h2>{{ icon('graph') }}函数知识图谱</h2><div class="toolbar">
+      <button type="button" class="icon-button" id="graph-back" aria-label="返回上一个函数" title="返回上一个函数" disabled>{{ icon('return',16) }}</button>
+      {{ expand('graph') }}</div></div>
+    <div class="graph-legend"><span><i class="dot blue-dot"></i>调用方</span><span><i class="dot mint-dot"></i>焦点函数</span><span><i class="dot violet-dot"></i>被调用方</span></div>
+    {% if graph %}<div id="graph-stage" class="graph-stage"></div>
+    <div class="graph-inspector"><div class="focus-symbol">{{ icon('pin',15) }}
+      <select aria-label="选择焦点函数" id="focus-select">{% for node in favorites %}<option title="{{ node.path }}:{{ node.start }}" value="{{ node.id }}">{{ node.name }}</option>{% endfor %}</select></div>
+      <code id="focus-location" title="{{ graph.center.path }}">{{ graph.center.path }}:{{ graph.center.start }}–{{ graph.center.end }}</code></div>
+    {% else %}<p class="empty">该快照没有索引函数。</p>{% endif %}
+    <div id="graph-status" class="graph-status" role="status" title="每个方向最多显示调用数最高的五个相邻函数"></div>
+  </section>
+  <section class="panel distribution" id="distribution">
+    <div class="panel-head"><h2>{{ icon('ring') }}模块构成</h2>{% if modules %}<button class="text-button" type="button" id="show-modules" aria-haspopup="dialog">全部模块 {{ icon('chevron',12) }}</button>{% endif %}</div>
+    {% if groups %}
+    <div class="donut-wrap">
+      <svg class="donut" viewBox="0 0 160 160" role="img" aria-label="各模块的函数数量占比，详见下方图例">
+        <circle cx="80" cy="80" r="67" fill="none" stroke="#33404b" stroke-width="1" stroke-dasharray="1 4"/>
+        {% set offset = namespace(value=0) %}
+        {% for group in groups %}{% set pct = 100 * group.count / stats.functions %}{% set gap = [pct * 0.12, 0.75]|min %}
+        <circle cx="80" cy="80" r="55" fill="none" stroke="{{ colors[loop.index0] }}" stroke-width="14" pathLength="100" stroke-dasharray="{{ pct-gap }} {{ 100-pct+gap }}" stroke-dashoffset="{{ -offset.value }}" transform="rotate(-90 80 80)"><title>{{ module_names.get(group.name, group.name) }} · {{ group.count }} 个函数</title></circle>
+        {% set offset.value = offset.value + pct %}{% endfor %}
+        <text class="donut-number" x="80" y="81" text-anchor="middle">{{ stats.modules }}</text>
+        <text class="donut-caption" x="80" y="100" text-anchor="middle">模块类别</text>
+      </svg>
+    </div>
+    <ul class="module-legend">{% for group in groups %}<li>
+      <i class="dot" style="--dot:{{ colors[loop.index0] }}"></i><span title="{{ group.name or '合并其余模块' }}">{{ module_names.get(group.name, group.name) }}</span>
+      <strong>{{ '{:,}'.format(group.count) }}</strong><small>{{ '%.1f'|format(100*group.count/stats.functions) }}%</small>
+    </li>{% endfor %}</ul>
+    {% else %}<p class="empty">暂无模块数据。</p>{% endif %}
+  </section>
+</div>
+<div class="chart-row lower-charts">
+  <section class="panel" id="matrix">
+    <div class="panel-head"><h2>{{ icon('matrix') }}DSM 依赖矩阵</h2>{{ expand('matrix') }}</div>
+    <p class="chart-caption">行是调用模块，列是目标模块。色深表示调用数。</p>
+    {% if groups %}<div class="matrix-wrap"><table class="matrix-table" aria-label="模块间已解析内部调用数">
+      <thead><tr><td></td>{% for group in groups %}<th scope="col" title="{{ module_names.get(group.name, group.name) }}">{{ module_names.get(group.name, group.name) }}</th>{% endfor %}</tr></thead>
+      <tbody>{% set peak = matrix|map('max')|max %}{% for row in matrix %}{% set source = module_names.get(groups[loop.index0].name, groups[loop.index0].name) %}
+      <tr><th scope="row">{{ source }}</th>{% for value in row %}{% set target = module_names.get(groups[loop.index0].name, groups[loop.index0].name) %}
+        {% set intensity = (value / peak) ** 0.48 if peak else 0 %}
+        <td><button type="button" class="matrix-cell" style="--intensity:{{ intensity }};--cell-ink:{{ '#051914' if intensity >= 0.47 else '#edf8f5' }}" data-weight="{{ value }}" aria-label="{{ source }} → {{ target }} · {{ value }} 处调用">{{ value if value else '·' }}</button></td>
+      {% endfor %}</tr>{% endfor %}</tbody>
+    </table></div>
+    <div class="chart-foot" id="matrix-readout" role="status">共 {{ '{:,}'.format(stats.internal) }} 处内部调用 · 含模块内调用</div>
+    {% else %}<p class="empty">暂无模块依赖数据。</p>{% endif %}
+  </section>
+  <section class="panel" id="flow">
+    <div class="panel-head"><h2>{{ icon('flow') }}调用桑基图</h2>{{ expand('flow') }}</div>
+    <p class="chart-caption">从调用方到目标模块，带宽表示调用数。</p>
+    {% if stats.internal %}<div class="flow-stage" id="flow-stage"></div>
+      <div class="chart-foot" id="flow-readout" role="status">共 {{ '{:,}'.format(stats.internal) }} 处内部调用 · 选择流带查看明细</div>
+    {% else %}<p class="empty">该快照没有已解析的内部调用。</p>{% endif %}
+  </section>
+</div>
+<dialog class="chart-dialog modules-dialog" id="modules-dialog" aria-labelledby="module-title">
+  <div class="panel-head"><h2 id="module-title">{{ icon('ring') }}全部模块</h2><button class="icon-button" type="button" id="close-modules" aria-label="关闭">{{ icon('close') }}</button></div>
+  <table><thead><tr><th>模块</th><th>路径分类</th><th>函数数</th></tr></thead><tbody>
+    {% for module in modules %}<tr><td>{{ module_names.get(module.name, module.name) }}</td><td><code>{{ module.name }}</code></td><td>{{ '{:,}'.format(module.count) }}</td></tr>{% endfor %}
+  </tbody></table>
+</dialog>
+{% set labels = [] %}{% for group in groups %}{% set _ = labels.append(module_names.get(group.name, group.name)) %}{% endfor %}
+<script type="application/json" id="dashboard-data">{{ {
+  'graph':graph, 'matrix':matrix, 'labels':labels, 'colors':colors,
+  'endpoint':url_for('neighborhood',project=selected.project_id,commit=selected.commit_sha)
+}|tojson }}</script>
+<noscript><p>启用 JavaScript 可查看函数调用图和桑基图。模块间的调用数也可在 DSM 矩阵中读取。</p></noscript>

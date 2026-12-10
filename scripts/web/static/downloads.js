@@ -8,7 +8,7 @@ if (exportData) {
       const url = URL.createObjectURL(new Blob([reports[format]], { type: `${type}; charset=utf-8` }));
       const download = document.createElement('a');
       download.href = url;
-      download.download = `cyan-horn-comparison.${format}`;
+      download.download = `${exportData.dataset.filename}.${format}`;
       download.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     });
