@@ -4,7 +4,7 @@ Evidence-grounded description and comparison for education-oriented operating-sy
 
 The system combines deterministic source analysis, historical-project retrieval, an LLM agent, and
 fixed-source evidence verification. It produces human-readable project descriptions and comparison
-reports for historical competition submissions and newly uploaded C projects.
+reports for historical competition submissions and newly uploaded C, Rust, or mixed projects.
 
 ## Local setup
 
@@ -65,15 +65,38 @@ $env:PYTHONPATH = "src"
 python .\scripts\generate_comparison_report.py --project-id 2025_nighthawkos
 ```
 
-报告默认保存到 `data/reports/comparison.json`，包含候选排名、架构和模块差异、函数配对、调用关系、历史统计及双方的固定提交、文件路径和行号。函数哈希相同与同模块同名候选分别标注。原始源码核验可使用报告中的仓库地址和固定版本定位。
+报告默认保存到 `data/reports/comparison.json`，包含候选排名、架构和模块差异、函数配对、调用关系、历史统计及双方的固定提交、文件路径和行号。报告分别标注相同哈希、同模块同名、声明改名后哈希一致、调用名称相近四种配对依据。
 
-使用 `--data-root` 指定历史数据目录。传入 `--new-data-root` 可从单独的 A7.1 或 A7.2 格式数据目录读取待比作品。传入 `--query` 可指定技术关键词，传入 `--with-llm` 可使用本地配置生成一段待复核的摘要。
+使用 `--data-root` 指定历史数据目录。传入 `--new-data-root` 可从单独的 A7.1 或 A7.2 格式数据目录读取待比作品。传入 `--query` 可指定技术关键词。使用 `--with-llm` 或在网页勾选「生成模型导读」，模型会从已形成的比对事实中选取两条。模型不可用时，网页仍提供源码对照和下载。
+
+对异名函数，系统先在相同文件扩展名、行跨度和扣除函数名后字节数相同的定义中，检查替换声明名后的 SHA-256。每次最多核对 256 个待比定义，单个不超过 32 KiB，跳过候选超出 12 个的分组和简单返回模板。调用特征检索要求两侧至少共享两个少见调用名称、调用名称集合的交并比达到 0.6，且互为唯一最佳候选。报告默认最多展示 8 对。函数拆分、合并和运行时行为等价仍需另行验证。
+
+### 导出历史作品描述
+
+在「作品描述」中选择固定快照，点击「生成描述」后可下载 HTML 或 Markdown。报告包含中文概述、按路径归类的模块、代表函数、调用位置及代表提交。模型只选择概述采用的索引事实。缺少有效模型配置或模型输出格式错误时，页面会注明使用了索引自动摘要。
+
+要对已恢复的数据集逐项生成两种文档并检查引用坐标，可在仓库根目录运行以下命令，`--output` 指向新目录。
+
+```powershell
+$env:PYTHONPATH = "src"
+python .\scripts\check_description_catalog.py --data-root .\kernprism_a7_2_data --output .\data\reports\description-catalog --require-verified
+```
 
 ### 核对固定版本源码
 
+解压成员 A 的源码包后，在界面、比对或描述命令中传入 `--historical-source-root`，指向包含 11 个 `.git` 目录的 `repos`。在当前验收目录布局下，可从仓库根目录启动界面。
+
+常规启动会在 A7.2 数据目录旁查找 `KernPrism_A7_2_Source_Snapshots/repos`。源码另存时，可在仓库根目录的 `.env` 设置 `KERNPRISM_SOURCE_ROOT` 为该 `repos` 的完整路径。报告会分别列出已经核验的实现差异，以及缺少源码或测试时仍待确认的结论。
+
+```powershell
+python .\scripts\run_app.py --data-root ..\CyanHorn-validation\kernprism_a7_2_data --historical-source-root ..\CyanHorn-validation\KernPrism_A7_2_Source_Snapshots\repos
+```
+
+两边都选自同一历史数据目录时，程序会按各自的项目编号与提交核验两边的引用。独立导入的作品可通过 `--new-source-repo` 提供源码。NightHawkOS 的依赖清单和 Pantheon 的本地链接结果见[成员 B 复验记录](handoff/a7.2/04_evidence/local_source_and_link_review.md)。
+
 比对和描述报告都会检查引用的项目、函数名、文件路径与行号。比对时传入 `--new-source-repo` 和 `--historical-source-repo`，或描述时传入 `--source-repo`，还会从本地 Git 仓库读取固定提交的源码，核对函数字节区间和 SHA-256。比对报告的 `evidence_checks` 保留每条引用的核对结果。同名候选和模型生成的技术判断保留待复核标记。
 
-### 导入外部 C 作品
+### 导入外部 C 或 Rust 作品
 
 ```powershell
 python -m pip install -e '.[c-index]'
@@ -84,7 +107,7 @@ python .\scripts\generate_comparison_report.py --new-data-root .\data\cache\xv6-
   --project-id mit_xv6 --new-source-repo .\xv6-riscv
 ```
 
-C 示例导入器读取固定提交中指定目录的 `.c` 文件，记录函数、源码范围、同文件可识别的直接调用和该快照的提交日期。其他语言可使用成员 A 提供的 A7.1 或 A7.2 格式数据。
+导入器读取固定提交中指定目录的 `.c` 和 `.rs` 文件，记录函数、源码范围和调用位置。对 Git 仓库还读取沿第一父提交回溯最近 150 条以内的全仓库记录，从有源码差异的提交中抽取最多三个时间点，列出文件及增删行数。只有源码的 ZIP 使用独立快照，历史留空。Rust 项目需安装 Node.js 并在仓库根目录运行 `npm install --prefix scripts`。Rust 索引覆盖源码中显式定义的函数、方法和异步函数，宏展开生成的函数不单独计入。Rust 调用位置可供核对，涉及类型和 trait 的调用目标保留未解析状态。
 
 ### 启动本地界面
 
@@ -95,7 +118,9 @@ python .\scripts\run_app.py --data-root .\kernprism_a7_2_data
 
 浏览器打开 `http://127.0.0.1:8000`。可浏览历史作品、调用本地模型生成描述、自动检索或手动选择历史作品进行比对，并下载 Markdown 或 HTML 报告。启动时传入 `--new-data-root` 可在比对页面选择单独准备的作品数据；传入 `--new-source-repo` 和 `--historical-source-repo` 可校验相应固定版本源码。
 
-在「深度比对」页可直接上传包含 `.c` 文件的 ZIP。安装 `.[ui,c-index]`，选择小于 16 MiB 的压缩包并生成比对。页面用上传的 C 源码创建本地固定快照并核验引用。ZIP 上传保留 C 文件路径和内容，原仓库历史可通过固定 Git 提交导入。
+首页按快照展示架构分析总览。点击知识图谱中的函数可沿调用关系浏览，并查看源码路径和行号。DSM 的行和列分别对应调用模块和目标模块，桑基图用流带宽度展示同一组调用数。两张图都只计入已解析且两端位于当前快照的调用记录。
+
+在「深度比对」页可上传含 `.c`、`.rs` 或两者的 ZIP。Rust 作品可直接打包 `src/` 或工作区中各 crate 的源码目录。请省略 `target/` 和 `.git/`，ZIP 须小于 16 MiB。系统对上传的源码建立固定快照并核验引用。Rust 上传只做静态分析，无需运行 Cargo 或构建脚本。
 
 ### 复跑系统验收
 
