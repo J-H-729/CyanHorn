@@ -1,0 +1,1087 @@
+{
+  "competition_commit": "db76d0767aaf6697364aab7508b4593bce2b345b",
+  "candidate_commit": "3b2a7397cc6bab07b08c9be8cab6675fb61d7709",
+  "suite_commit": "0a66f9135abadbf42802315cd269815329c2a750",
+  "suite_repository": "RustFlyer-OS",
+  "profiles": {
+    "riscv64": {
+      "kernel_sha256": "2ec422df66b284a7af5de359f4a7ef4627d4aacc506d956f240b7214fc4beaf3",
+      "disk_sha256": "66af118ce1c0136087bbaee456ca8f0f583f2fabaf0b36531d1e4ddf4a6d6d4c",
+      "manifest": "riscv64-inputs.json",
+      "manifest_sha256": "c5e3c46b3d3534cc2855bb711b29efa48657151bbfb2e37955df7c7d443f23c1",
+      "runs": {
+        "basic": {
+          "run": "riscv64-basic/run.json",
+          "serial": "riscv64-basic/serial.log",
+          "serial_sha256": "cde34037df97f0117c68e36084b858f7eba8913274965cd85c3a6f24a7b1e295",
+          "qemu": "QEMU emulator version 11.1.3"
+        },
+        "individual": {
+          "run": "riscv64-individual/run.json",
+          "serial": "riscv64-individual/serial.log",
+          "serial_sha256": "98bda335e518e763e5d32f019b3be90f93ed16e0aeefe2b6b06761ea8a8693ec",
+          "qemu": "QEMU emulator version 11.1.3"
+        },
+        "busybox": {
+          "run": "riscv64-busybox/run.json",
+          "serial": "riscv64-busybox/serial.log",
+          "serial_sha256": "84817e59e44ed661a9e538aac26529c8f55c10a70f37aa3a337855267d4ae22d",
+          "qemu": "QEMU emulator version 11.1.3"
+        },
+        "controls": {
+          "run": "riscv64-controls/run.json",
+          "serial": "riscv64-controls/serial.log",
+          "serial_sha256": "347c57fe815548d3e06a4279ad24185e0994ba537fedff65aecaa7d2974d7b74",
+          "qemu": "QEMU emulator version 11.1.3"
+        }
+      },
+      "basic_markers": {
+        "brk": {
+          "started": true,
+          "ended": true
+        },
+        "chdir": {
+          "started": true,
+          "ended": true
+        },
+        "clone": {
+          "started": true,
+          "ended": true
+        },
+        "close": {
+          "started": true,
+          "ended": true
+        },
+        "dup2": {
+          "started": true,
+          "ended": true
+        },
+        "dup": {
+          "started": true,
+          "ended": true
+        },
+        "execve": {
+          "started": true,
+          "ended": true
+        },
+        "exit": {
+          "started": true,
+          "ended": true
+        },
+        "fork": {
+          "started": true,
+          "ended": true
+        },
+        "fstat": {
+          "started": true,
+          "ended": true
+        },
+        "getcwd": {
+          "started": true,
+          "ended": true
+        },
+        "getdents": {
+          "started": true,
+          "ended": true
+        },
+        "getpid": {
+          "started": true,
+          "ended": true
+        },
+        "getppid": {
+          "started": true,
+          "ended": true
+        },
+        "gettimeofday": {
+          "started": true,
+          "ended": true
+        },
+        "mkdir_": {
+          "started": true,
+          "ended": true
+        },
+        "mmap": {
+          "started": true,
+          "ended": true
+        },
+        "mount": {
+          "started": true,
+          "ended": true
+        },
+        "munmap": {
+          "started": true,
+          "ended": true
+        },
+        "openat": {
+          "started": true,
+          "ended": true
+        },
+        "open": {
+          "started": true,
+          "ended": true
+        },
+        "pipe": {
+          "started": true,
+          "ended": true
+        },
+        "read": {
+          "started": true,
+          "ended": true
+        },
+        "times": {
+          "started": true,
+          "ended": true
+        },
+        "umount": {
+          "started": true,
+          "ended": true
+        },
+        "uname": {
+          "started": true,
+          "ended": true
+        },
+        "unlink": {
+          "started": true,
+          "ended": true
+        },
+        "wait": {
+          "started": true,
+          "ended": true
+        },
+        "waitpid": {
+          "started": true,
+          "ended": true
+        },
+        "write": {
+          "started": true,
+          "ended": true
+        },
+        "yield.sh": {
+          "started": false,
+          "ended": false
+        }
+      },
+      "basic_exit_codes": {
+        "brk": 0,
+        "chdir": 0,
+        "clone": 0,
+        "close": 0,
+        "dup2": 0,
+        "dup": 0,
+        "execve": 0,
+        "exit": 0,
+        "fork": 0,
+        "fstat": 0,
+        "getcwd": 0,
+        "getdents": 0,
+        "getpid": 0,
+        "getppid": 0,
+        "gettimeofday": 0,
+        "mkdir_": 0,
+        "mmap": 0,
+        "mount": 0,
+        "munmap": 0,
+        "openat": 0,
+        "open": 0,
+        "pipe": 0,
+        "read": 0,
+        "times": 0,
+        "umount": 0,
+        "uname": 0,
+        "unlink": 0,
+        "wait": 0,
+        "waitpid": 0,
+        "write": 0,
+        "sleep": 0,
+        "yield": 0
+      },
+      "busybox_verdicts": [
+        {
+          "line": 1,
+          "command": "echo \"#### independent command test\"",
+          "shell_command": "echo \"#### independent command test\"",
+          "status": "success"
+        },
+        {
+          "line": 2,
+          "command": "ash -c exit",
+          "shell_command": "ash -c exit",
+          "status": "success"
+        },
+        {
+          "line": 3,
+          "command": "sh -c exit",
+          "shell_command": "sh -c exit",
+          "status": "success"
+        },
+        {
+          "line": 4,
+          "command": "basename /aaa/bbb",
+          "shell_command": "basename /aaa/bbb",
+          "status": "success"
+        },
+        {
+          "line": 5,
+          "command": "cal",
+          "shell_command": "cal",
+          "status": "success"
+        },
+        {
+          "line": 6,
+          "command": "clear",
+          "shell_command": "clear",
+          "status": "success"
+        },
+        {
+          "line": 7,
+          "command": "date ",
+          "shell_command": "date",
+          "status": "success"
+        },
+        {
+          "line": 8,
+          "command": "df ",
+          "shell_command": "df",
+          "status": "success"
+        },
+        {
+          "line": 9,
+          "command": "dirname /aaa/bbb",
+          "shell_command": "dirname /aaa/bbb",
+          "status": "success"
+        },
+        {
+          "line": 10,
+          "command": "dmesg ",
+          "shell_command": "dmesg",
+          "status": "success"
+        },
+        {
+          "line": 11,
+          "command": "du",
+          "shell_command": "du",
+          "status": "success"
+        },
+        {
+          "line": 12,
+          "command": "expr 1 + 1",
+          "shell_command": "expr 1 + 1",
+          "status": "success"
+        },
+        {
+          "line": 13,
+          "command": "false",
+          "shell_command": "false",
+          "status": "success"
+        },
+        {
+          "line": 14,
+          "command": "true",
+          "shell_command": "true",
+          "status": "success"
+        },
+        {
+          "line": 15,
+          "command": "which ls",
+          "shell_command": "which ls",
+          "status": "success"
+        },
+        {
+          "line": 16,
+          "command": "uname",
+          "shell_command": "uname",
+          "status": "success"
+        },
+        {
+          "line": 17,
+          "command": "uptime",
+          "shell_command": "uptime",
+          "status": "success"
+        },
+        {
+          "line": 18,
+          "command": "printf \"abc\\n\"",
+          "shell_command": "printf \"abcn\"",
+          "status": "success"
+        },
+        {
+          "line": 19,
+          "command": "ps",
+          "shell_command": "ps",
+          "status": "success"
+        },
+        {
+          "line": 20,
+          "command": "pwd",
+          "shell_command": "pwd",
+          "status": "success"
+        },
+        {
+          "line": 21,
+          "command": "free",
+          "shell_command": "free",
+          "status": "success"
+        },
+        {
+          "line": 22,
+          "command": "hwclock",
+          "shell_command": "hwclock",
+          "status": "success"
+        },
+        {
+          "line": 23,
+          "command": "kill 10",
+          "shell_command": "kill 10",
+          "status": "fail"
+        },
+        {
+          "line": 24,
+          "command": "ls",
+          "shell_command": "ls",
+          "status": "success"
+        },
+        {
+          "line": 25,
+          "command": "sleep 1",
+          "shell_command": "sleep 1",
+          "status": "success"
+        },
+        {
+          "line": 26,
+          "command": "echo \"#### file opration test\"",
+          "shell_command": "echo \"#### file opration test\"",
+          "status": "success"
+        },
+        {
+          "line": 27,
+          "command": "touch test.txt",
+          "shell_command": "touch test.txt",
+          "status": "success"
+        },
+        {
+          "line": 28,
+          "command": "echo \"hello world\" > test.txt",
+          "shell_command": "echo \"hello world\" > test.txt",
+          "status": "success"
+        },
+        {
+          "line": 29,
+          "command": "cat test.txt",
+          "shell_command": "cat test.txt",
+          "status": "success"
+        },
+        {
+          "line": 30,
+          "command": "cut -c 3 test.txt",
+          "shell_command": "cut -c 3 test.txt",
+          "status": "success"
+        },
+        {
+          "line": 31,
+          "command": "od test.txt",
+          "shell_command": "od test.txt",
+          "status": "success"
+        },
+        {
+          "line": 32,
+          "command": "head test.txt",
+          "shell_command": "head test.txt",
+          "status": "success"
+        },
+        {
+          "line": 33,
+          "command": "tail test.txt ",
+          "shell_command": "tail test.txt",
+          "status": "success"
+        },
+        {
+          "line": 34,
+          "command": "hexdump -C test.txt ",
+          "shell_command": "hexdump -C test.txt",
+          "status": "success"
+        },
+        {
+          "line": 35,
+          "command": "md5sum test.txt",
+          "shell_command": "md5sum test.txt",
+          "status": "success"
+        },
+        {
+          "line": 36,
+          "command": "echo \"ccccccc\" >> test.txt",
+          "shell_command": "echo \"ccccccc\" >> test.txt",
+          "status": "success"
+        },
+        {
+          "line": 37,
+          "command": "echo \"bbbbbbb\" >> test.txt",
+          "shell_command": "echo \"bbbbbbb\" >> test.txt",
+          "status": "success"
+        },
+        {
+          "line": 38,
+          "command": "echo \"aaaaaaa\" >> test.txt",
+          "shell_command": "echo \"aaaaaaa\" >> test.txt",
+          "status": "success"
+        },
+        {
+          "line": 39,
+          "command": "echo \"2222222\" >> test.txt",
+          "shell_command": "echo \"2222222\" >> test.txt",
+          "status": "success"
+        },
+        {
+          "line": 40,
+          "command": "echo \"1111111\" >> test.txt",
+          "shell_command": "echo \"1111111\" >> test.txt",
+          "status": "success"
+        },
+        {
+          "line": 41,
+          "command": "echo \"bbbbbbb\" >> test.txt",
+          "shell_command": "echo \"bbbbbbb\" >> test.txt",
+          "status": "success"
+        },
+        {
+          "line": 42,
+          "command": "sort test.txt | ./busybox uniq",
+          "shell_command": "sort test.txt | ./busybox uniq",
+          "status": "success"
+        },
+        {
+          "line": 43,
+          "command": "stat test.txt",
+          "shell_command": "stat test.txt",
+          "status": "success"
+        },
+        {
+          "line": 44,
+          "command": "strings test.txt ",
+          "shell_command": "strings test.txt",
+          "status": "success"
+        },
+        {
+          "line": 45,
+          "command": "wc test.txt",
+          "shell_command": "wc test.txt",
+          "status": "success"
+        },
+        {
+          "line": 46,
+          "command": "[ -f test.txt ]",
+          "shell_command": "[ -f test.txt ]",
+          "status": "success"
+        },
+        {
+          "line": 47,
+          "command": "more test.txt",
+          "shell_command": "more test.txt",
+          "status": "success"
+        },
+        {
+          "line": 48,
+          "command": "rm test.txt",
+          "shell_command": "rm test.txt",
+          "status": "success"
+        },
+        {
+          "line": 49,
+          "command": "mkdir test_dir",
+          "shell_command": "mkdir test_dir",
+          "status": "success"
+        },
+        {
+          "line": 50,
+          "command": "mv test_dir test",
+          "shell_command": "mv test_dir test",
+          "status": "success"
+        },
+        {
+          "line": 51,
+          "command": "rmdir test",
+          "shell_command": "rmdir test",
+          "status": "success"
+        },
+        {
+          "line": 52,
+          "command": "grep hello busybox_cmd.txt",
+          "shell_command": "grep hello busybox_cmd.txt",
+          "status": "success"
+        },
+        {
+          "line": 53,
+          "command": "cp busybox_cmd.txt busybox_cmd.bak",
+          "shell_command": "cp busybox_cmd.txt busybox_cmd.bak",
+          "status": "success"
+        },
+        {
+          "line": 54,
+          "command": "rm busybox_cmd.bak",
+          "shell_command": "rm busybox_cmd.bak",
+          "status": "success"
+        }
+      ],
+      "busybox_unreported": [
+        "find -name \"busybox_cmd.txt\""
+      ],
+      "uname_machine": "RISC-V SiFive Freedom U740 SoC",
+      "control_results": {
+        "WHICH": [
+          0
+        ],
+        "ALIAS": [
+          0
+        ],
+        "FIND": [
+          0
+        ],
+        "LIVE_KILL": [
+          0,
+          143
+        ]
+      }
+    },
+    "loongarch64": {
+      "kernel_sha256": "4edbe1b74805e1fe4836d65ccbe8d215f12129e9ce5b7792e16631f1e86b31a6",
+      "disk_sha256": "6f5e7f3926b0091edb0a630ab417c061f5a190c9e5e432e9519c69afe6615070",
+      "manifest": "loongarch64-inputs.json",
+      "manifest_sha256": "5201ee92d1e6624242d1a28f4ea08910beac584e804102ee9b3384c2bdcaa53a",
+      "runs": {
+        "basic": {
+          "run": "loongarch64-basic/run.json",
+          "serial": "loongarch64-basic/serial.log",
+          "serial_sha256": "1f758b2ae4e52cfd9e7fdb6944c378d5e77b243855c573af2261a2332e832c47",
+          "qemu": "QEMU emulator version 11.1.3"
+        },
+        "individual": {
+          "run": "loongarch64-individual/run.json",
+          "serial": "loongarch64-individual/serial.log",
+          "serial_sha256": "65154b67adf6bb4accebb5996e7df21944816d930ee6ad99bdab8e24a66b8471",
+          "qemu": "QEMU emulator version 11.1.3"
+        },
+        "busybox": {
+          "run": "loongarch64-busybox/run.json",
+          "serial": "loongarch64-busybox/serial.log",
+          "serial_sha256": "ba671a312915f2224921ad8c6036406ce035a8d9cd2f5a58c3d8713bb7819f9e",
+          "qemu": "QEMU emulator version 11.1.3"
+        },
+        "controls": {
+          "run": "loongarch64-controls/run.json",
+          "serial": "loongarch64-controls/serial.log",
+          "serial_sha256": "ed792b405cb0e47d549ed12891f0cf59274d5aa08bfb1a0fa11a6fd68a165e74",
+          "qemu": "QEMU emulator version 11.1.3"
+        }
+      },
+      "basic_markers": {
+        "brk": {
+          "started": true,
+          "ended": true
+        },
+        "chdir": {
+          "started": true,
+          "ended": true
+        },
+        "clone": {
+          "started": true,
+          "ended": true
+        },
+        "close": {
+          "started": true,
+          "ended": true
+        },
+        "dup2": {
+          "started": true,
+          "ended": true
+        },
+        "dup": {
+          "started": true,
+          "ended": true
+        },
+        "execve": {
+          "started": true,
+          "ended": true
+        },
+        "exit": {
+          "started": true,
+          "ended": true
+        },
+        "fork": {
+          "started": true,
+          "ended": true
+        },
+        "fstat": {
+          "started": true,
+          "ended": true
+        },
+        "getcwd": {
+          "started": true,
+          "ended": true
+        },
+        "getdents": {
+          "started": true,
+          "ended": true
+        },
+        "getpid": {
+          "started": true,
+          "ended": true
+        },
+        "getppid": {
+          "started": true,
+          "ended": true
+        },
+        "gettimeofday": {
+          "started": true,
+          "ended": true
+        },
+        "mkdir_": {
+          "started": true,
+          "ended": true
+        },
+        "mmap": {
+          "started": true,
+          "ended": true
+        },
+        "mount": {
+          "started": true,
+          "ended": true
+        },
+        "munmap": {
+          "started": true,
+          "ended": true
+        },
+        "openat": {
+          "started": true,
+          "ended": true
+        },
+        "open": {
+          "started": true,
+          "ended": true
+        },
+        "pipe": {
+          "started": true,
+          "ended": true
+        },
+        "read": {
+          "started": true,
+          "ended": true
+        },
+        "times": {
+          "started": true,
+          "ended": true
+        },
+        "umount": {
+          "started": true,
+          "ended": true
+        },
+        "uname": {
+          "started": true,
+          "ended": true
+        },
+        "unlink": {
+          "started": true,
+          "ended": true
+        },
+        "wait": {
+          "started": true,
+          "ended": true
+        },
+        "waitpid": {
+          "started": true,
+          "ended": true
+        },
+        "write": {
+          "started": true,
+          "ended": true
+        },
+        "yield": {
+          "started": true,
+          "ended": true
+        }
+      },
+      "basic_exit_codes": {
+        "brk": 0,
+        "chdir": 0,
+        "clone": 0,
+        "close": 0,
+        "dup2": 0,
+        "dup": 0,
+        "execve": 0,
+        "exit": 0,
+        "fork": 0,
+        "fstat": 0,
+        "getcwd": 0,
+        "getdents": 0,
+        "getpid": 0,
+        "getppid": 0,
+        "gettimeofday": 0,
+        "mkdir_": 0,
+        "mmap": 0,
+        "mount": 0,
+        "munmap": 0,
+        "openat": 0,
+        "open": 0,
+        "pipe": 0,
+        "read": 0,
+        "times": 0,
+        "umount": 0,
+        "uname": 0,
+        "unlink": 0,
+        "wait": 0,
+        "waitpid": 0,
+        "write": 0,
+        "yield": 0,
+        "sleep": 0
+      },
+      "busybox_verdicts": [
+        {
+          "line": 1,
+          "command": "echo \"#### independent command test\"",
+          "shell_command": "echo \"#### independent command test\"",
+          "status": "success"
+        },
+        {
+          "line": 2,
+          "command": "ash -c exit",
+          "shell_command": "ash -c exit",
+          "status": "success"
+        },
+        {
+          "line": 3,
+          "command": "sh -c exit",
+          "shell_command": "sh -c exit",
+          "status": "success"
+        },
+        {
+          "line": 4,
+          "command": "basename /aaa/bbb",
+          "shell_command": "basename /aaa/bbb",
+          "status": "success"
+        },
+        {
+          "line": 5,
+          "command": "cal",
+          "shell_command": "cal",
+          "status": "success"
+        },
+        {
+          "line": 6,
+          "command": "clear",
+          "shell_command": "clear",
+          "status": "success"
+        },
+        {
+          "line": 7,
+          "command": "date ",
+          "shell_command": "date",
+          "status": "success"
+        },
+        {
+          "line": 8,
+          "command": "df ",
+          "shell_command": "df",
+          "status": "success"
+        },
+        {
+          "line": 9,
+          "command": "dirname /aaa/bbb",
+          "shell_command": "dirname /aaa/bbb",
+          "status": "success"
+        },
+        {
+          "line": 10,
+          "command": "dmesg ",
+          "shell_command": "dmesg",
+          "status": "success"
+        },
+        {
+          "line": 11,
+          "command": "du",
+          "shell_command": "du",
+          "status": "success"
+        },
+        {
+          "line": 12,
+          "command": "expr 1 + 1",
+          "shell_command": "expr 1 + 1",
+          "status": "success"
+        },
+        {
+          "line": 13,
+          "command": "false",
+          "shell_command": "false",
+          "status": "success"
+        },
+        {
+          "line": 14,
+          "command": "true",
+          "shell_command": "true",
+          "status": "success"
+        },
+        {
+          "line": 15,
+          "command": "which ls",
+          "shell_command": "which ls",
+          "status": "fail"
+        },
+        {
+          "line": 16,
+          "command": "uname",
+          "shell_command": "uname",
+          "status": "success"
+        },
+        {
+          "line": 17,
+          "command": "uptime",
+          "shell_command": "uptime",
+          "status": "success"
+        },
+        {
+          "line": 18,
+          "command": "printf \"abc\\n\"",
+          "shell_command": "printf \"abcn\"",
+          "status": "success"
+        },
+        {
+          "line": 19,
+          "command": "ps",
+          "shell_command": "ps",
+          "status": "success"
+        },
+        {
+          "line": 20,
+          "command": "pwd",
+          "shell_command": "pwd",
+          "status": "success"
+        },
+        {
+          "line": 21,
+          "command": "free",
+          "shell_command": "free",
+          "status": "success"
+        },
+        {
+          "line": 22,
+          "command": "hwclock",
+          "shell_command": "hwclock",
+          "status": "success"
+        },
+        {
+          "line": 23,
+          "command": "kill 10",
+          "shell_command": "kill 10",
+          "status": "fail"
+        },
+        {
+          "line": 24,
+          "command": "ls",
+          "shell_command": "ls",
+          "status": "success"
+        },
+        {
+          "line": 25,
+          "command": "sleep 1",
+          "shell_command": "sleep 1",
+          "status": "success"
+        },
+        {
+          "line": 26,
+          "command": "echo \"#### file opration test\"",
+          "shell_command": "echo \"#### file opration test\"",
+          "status": "success"
+        },
+        {
+          "line": 27,
+          "command": "touch test.txt",
+          "shell_command": "touch test.txt",
+          "status": "success"
+        },
+        {
+          "line": 28,
+          "command": "echo \"hello world\" > test.txt",
+          "shell_command": "echo \"hello world\" > test.txt",
+          "status": "success"
+        },
+        {
+          "line": 29,
+          "command": "cat test.txt",
+          "shell_command": "cat test.txt",
+          "status": "success"
+        },
+        {
+          "line": 30,
+          "command": "cut -c 3 test.txt",
+          "shell_command": "cut -c 3 test.txt",
+          "status": "success"
+        },
+        {
+          "line": 31,
+          "command": "od test.txt",
+          "shell_command": "od test.txt",
+          "status": "success"
+        },
+        {
+          "line": 32,
+          "command": "head test.txt",
+          "shell_command": "head test.txt",
+          "status": "success"
+        },
+        {
+          "line": 33,
+          "command": "tail test.txt ",
+          "shell_command": "tail test.txt",
+          "status": "success"
+        },
+        {
+          "line": 34,
+          "command": "hexdump -C test.txt ",
+          "shell_command": "hexdump -C test.txt",
+          "status": "success"
+        },
+        {
+          "line": 35,
+          "command": "md5sum test.txt",
+          "shell_command": "md5sum test.txt",
+          "status": "success"
+        },
+        {
+          "line": 36,
+          "command": "echo \"ccccccc\" >> test.txt",
+          "shell_command": "echo \"ccccccc\" >> test.txt",
+          "status": "success"
+        },
+        {
+          "line": 37,
+          "command": "echo \"bbbbbbb\" >> test.txt",
+          "shell_command": "echo \"bbbbbbb\" >> test.txt",
+          "status": "success"
+        },
+        {
+          "line": 38,
+          "command": "echo \"aaaaaaa\" >> test.txt",
+          "shell_command": "echo \"aaaaaaa\" >> test.txt",
+          "status": "success"
+        },
+        {
+          "line": 39,
+          "command": "echo \"2222222\" >> test.txt",
+          "shell_command": "echo \"2222222\" >> test.txt",
+          "status": "success"
+        },
+        {
+          "line": 40,
+          "command": "echo \"1111111\" >> test.txt",
+          "shell_command": "echo \"1111111\" >> test.txt",
+          "status": "success"
+        },
+        {
+          "line": 41,
+          "command": "echo \"bbbbbbb\" >> test.txt",
+          "shell_command": "echo \"bbbbbbb\" >> test.txt",
+          "status": "success"
+        },
+        {
+          "line": 42,
+          "command": "sort test.txt | ./busybox uniq",
+          "shell_command": "sort test.txt | ./busybox uniq",
+          "status": "success"
+        },
+        {
+          "line": 43,
+          "command": "stat test.txt",
+          "shell_command": "stat test.txt",
+          "status": "success"
+        },
+        {
+          "line": 44,
+          "command": "strings test.txt ",
+          "shell_command": "strings test.txt",
+          "status": "success"
+        },
+        {
+          "line": 45,
+          "command": "wc test.txt",
+          "shell_command": "wc test.txt",
+          "status": "success"
+        },
+        {
+          "line": 46,
+          "command": "[ -f test.txt ]",
+          "shell_command": "[ -f test.txt ]",
+          "status": "success"
+        },
+        {
+          "line": 47,
+          "command": "more test.txt",
+          "shell_command": "more test.txt",
+          "status": "success"
+        },
+        {
+          "line": 48,
+          "command": "rm test.txt",
+          "shell_command": "rm test.txt",
+          "status": "success"
+        },
+        {
+          "line": 49,
+          "command": "mkdir test_dir",
+          "shell_command": "mkdir test_dir",
+          "status": "success"
+        },
+        {
+          "line": 50,
+          "command": "mv test_dir test",
+          "shell_command": "mv test_dir test",
+          "status": "success"
+        },
+        {
+          "line": 51,
+          "command": "rmdir test",
+          "shell_command": "rmdir test",
+          "status": "success"
+        },
+        {
+          "line": 52,
+          "command": "grep hello busybox_cmd.txt",
+          "shell_command": "grep hello busybox_cmd.txt",
+          "status": "success"
+        },
+        {
+          "line": 53,
+          "command": "cp busybox_cmd.txt busybox_cmd.bak",
+          "shell_command": "cp busybox_cmd.txt busybox_cmd.bak",
+          "status": "success"
+        },
+        {
+          "line": 54,
+          "command": "rm busybox_cmd.bak",
+          "shell_command": "rm busybox_cmd.bak",
+          "status": "success"
+        }
+      ],
+      "busybox_unreported": [
+        "find -name \"busybox_cmd.txt\""
+      ],
+      "uname_machine": "RISC-V SiFive Freedom U740 SoC",
+      "control_results": {
+        "WHICH": [
+          1
+        ],
+        "ALIAS": [
+          0
+        ],
+        "FIND": [
+          0
+        ],
+        "LIVE_KILL": [
+          0,
+          143
+        ]
+      }
+    }
+  },
+  "uname_source": {
+    "path": "kernel/src/syscall/misc.rs",
+    "line": 28,
+    "sha256": "92257798e7cff6f8d553880ecfa4623c96a1cd02c830591012d534a1a39db086"
+  }
+}
