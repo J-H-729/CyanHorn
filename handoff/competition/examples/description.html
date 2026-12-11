@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CyanHorn · OSKernel2021-404 项目描述</title>
+  <style>
+    :root { color-scheme: dark; --page: #0d1015; --panel: #161b22; --ink: #e9eef4; --line: #2b323d; --soft: #1f302e; --accent: #81e4c9; --warn: #493d2b; --error: #4d3034; }
+    body { max-width: 68rem; margin: 2rem auto; padding: 0 1rem; font: 15px/1.65 "Inter", "Microsoft YaHei UI", sans-serif; color: var(--ink); background: var(--page); }
+    article { padding: clamp(1rem,3vw,2rem); border-radius: 10px; background: var(--panel); border: 1px solid var(--line); }
+    h3 { margin-top: 2rem; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { padding: .45rem; text-align: left; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+    thead, .selected-candidate { background: var(--soft); }
+    code, .report-note { overflow-wrap: anywhere; }
+    .result-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .55rem; }
+    .result-metrics div { background: var(--soft); padding: .55rem; border-radius: .45rem; }
+    .result-metrics dd { font-size: 1.5rem; font-weight: 650; margin: 0; }
+    .result-metrics a { color: var(--accent); }
+    .candidate-commit { display: block; font-weight: normal; }
+    .candidate-score { display: flex; align-items: center; gap: .4rem; }
+    .candidate-score meter { min-width: 0; max-width: 7rem; flex: 1; }
+    .evidence { padding: .75rem 0; border-bottom: 1px solid var(--line); }
+    .evidence-references { margin-block: .4rem 0; padding-left: 1.3rem; }
+    .status { display: inline-block; margin-inline: .15rem; padding-inline: .3rem; border-radius: .25rem; background: var(--warn); }
+    .status[data-state=verified] { background: var(--soft); color: var(--accent); }
+    .status[data-state=mismatch], .status[data-state=unsupported] { background: var(--error); }
+    @media print {
+      :root { color-scheme: light; --page: white; --panel: white; --ink: #172633; --line: #ccd7db; --soft: #e6f1ea; --accent: #11654d; --warn: #f8efd9; --error: #fcebea; }
+      body, article { padding: 0; margin: 0; border: 0; }
+    }
+  </style>
+</head>
+<body>
+
+<article class="description-report">
+  <h2>OSKernel2021-404 · 项目描述</h2>
+  <p>目标架构 · RISC-V64　固定提交 · <code>8ffb4015950058f318d91c327789c05fb51fe02f</code></p>
+  <p>项目记录的目标架构为 RISC-V64。项目元数据记录的语言有C。</p><small>模型从已核实的中文事实中选取</small>
+  
+  <h3>内核结构</h3>
+  <table><thead><tr><th>模块（按路径归类）</th><th>索引函数数</th><th>涉及文件数</th></tr></thead><tbody>
+  <tr><th>体系架构</th><td>88</td><td>6</td></tr><tr><th>设备驱动</th><td>74</td><td>9</td></tr><tr><th>文件系统</th><td>4</td><td>2</td></tr><tr><th>头文件</th><td>37</td><td>8</td></tr><tr><th>init</th><td>3</td><td>1</td></tr><tr><th>中断处理</th><td>19</td><td>3</td></tr><tr><th>内核</th><td>127</td><td>26</td></tr><tr><th>基础库</th><td>21</td><td>2</td></tr><tr><th>内存管理</th><td>59</td><td>7</td></tr><tr><th>进程调度</th><td>68</td><td>7</td></tr><tr><th>测试</th><td>1</td><td>1</td></tr><tr><th>tiny_libc</th><td>22</td><td>4</td></tr><tr><th>tools</th><td>11</td><td>2</td></tr><tr><th>用户空间</th><td>11</td><td>2</td></tr>
+  </tbody></table>
+  <h3>关键函数与调用</h3>
+  
+  
+  <section class="evidence"><strong>find_swap_page_kva</strong> · <code>kernel/mm/mm.c:485–585</code>
+    <span class="status" data-state="verified">定义已核验</span>
+    <p>索引关联调用 65 次（含调用和被调用）。</p>
+    <p>函数定义覆盖 101 行。</p>
+    <div>第 490 行 · <code>if (get_attribute(*ptr1,_PAGE_PRESENT) &amp;&amp; get_attribute(*ptr1,_PAGE_USER)){</code></div><div>第 493 行 · <code>PTE *ptr2 = pa2kva(get_pfn(*ptr1) &lt;&lt; NORMAL_PAGE_SHIFT) + j*sizeof(PTE);</code></div><div>第 577 行 · <code>return pa2kva(get_pfn(*ptr3) &lt;&lt; NORMAL_PAGE_SHIFT);</code></div>
+    
+  </section>
+  
+  <section class="evidence"><strong>fat32_renameat2</strong> · <code>kernel/fat32/file.c:5–154</code>
+    <span class="status" data-state="verified">定义已核验</span>
+    <p>索引关联调用 51 次（含调用和被调用）。</p>
+    <p>函数定义覆盖 150 行。</p>
+    <div>第 11 行 · <code>assert(olddirfd == AT_FDCWD);</code></div><div>第 16 行 · <code>handle_windows_switch_line(oldpath);</code></div><div>第 150 行 · <code>kfree(buf);</code></div>
+    <div>静态索引 · 第 16 行 → handle_windows_switch_line（<code>kernel/fat32/utils.c:1052</code>）</div><div>静态索引 · 第 20 行 → parse_filepath_init（<code>kernel/fat32/utils.c:1065</code>）</div>
+  </section>
+  
+  <section class="evidence"><strong>do_exec</strong> · <code>kernel/sched/exec.c:89–229</code>
+    <span class="status" data-state="verified">定义已核验</span>
+    <p>索引关联调用 48 次（含调用和被调用）。</p>
+    <p>函数定义覆盖 141 行。</p>
+    <div>第 93 行 · <code>if (!strcmp(argv[1], &#34;lat_ctx&#34;)){</code></div><div>第 110 行 · <code>ptr_t kernel_stack = allocPage() + NORMAL_PAGE_SIZE; /* just 1 page */</code></div><div>第 226 行 · <code>do_scheduler();</code></div>
+    <div>静态索引 · 第 110 行 → allocPage（<code>kernel/mm/mm.c:99</code>）</div><div>静态索引 · 第 113 行 → init_pcb_exec（<code>kernel/sched/init.c:75</code>）</div>
+  </section>
+  
+  <section class="evidence"><strong>handle_pgfault</strong> · <code>kernel/irq/irq.c:107–212</code>
+    <span class="status" data-state="verified">定义已核验</span>
+    <p>索引关联调用 46 次（含调用和被调用）。</p>
+    <p>函数定义覆盖 106 行。</p>
+    <div>第 113 行 · <code>do_rt_sigreturn();</code></div><div>第 116 行 · <code>handle_other(regs,stval,cause);</code></div><div>第 210 行 · <code>do_kill(current_running-&gt;tid, SIGSEGV);</code></div>
+    <div>静态索引 · 第 113 行 → do_rt_sigreturn（<code>kernel/sched/signal.c:38</code>）</div><div>静态索引 · 第 116 行 → handle_other（<code>kernel/irq/irq.c:221</code>）</div>
+  </section>
+  
+  <section class="evidence"><strong>fat32_openat</strong> · <code>kernel/fat32/fat32.c:82–221</code>
+    <span class="status" data-state="verified">定义已核验</span>
+    <p>索引关联调用 40 次（含调用和被调用）。</p>
+    <p>函数定义覆盖 140 行。</p>
+    <div>第 85 行 · <code>log(0, &#34;fd:%d path:%s, len:%d, flags:%lx %d&#34;, fd, path_const, strlen(path_const), flags, flags &amp; O_CREAT);</code></div><div>第 96 行 · <code>handle_windows_switch_line(path);</code></div><div>第 217 行 · <code>kfree(buf);</code></div>
+    <div>静态索引 · 第 96 行 → handle_windows_switch_line（<code>kernel/fat32/utils.c:1052</code>）</div><div>静态索引 · 第 133 行 → parse_filepath_init（<code>kernel/fat32/utils.c:1065</code>）</div>
+  </section>
+  
+  <section class="evidence"><strong>map_page</strong> · <code>arch/riscv/kernel/boot.c:35–60</code>
+    <span class="status" data-state="verified">定义已核验</span>
+    <p>索引关联调用 10 次（含调用和被调用）。</p>
+    <p>函数定义覆盖 26 行。</p>
+    <div>第 41 行 · <code>if (!get_attribute(*ptr,_PAGE_PRESENT))</code></div><div>第 43 行 · <code>alloc_page();</code></div><div>第 59 行 · <code>set_attribute(ptr,_PAGE_PRESENT|_PAGE_ACCESSED|_PAGE_DIRTY|_PAGE_READ|_PAGE_WRITE|_PAGE_EXEC);</code></div>
+    <div>静态索引 · 第 43 行 → alloc_page（<code>arch/riscv/kernel/boot.c:16</code>）</div>
+  </section>
+  
+  <section class="evidence"><strong>get_elf_file</strong> · <code>kernel/user_programs.c:2856–2866</code>
+    <span class="status" data-state="verified">定义已核验</span>
+    <p>索引关联调用 4 次（含调用和被调用）。</p>
+    <p>函数定义覆盖 11 行。</p>
+    <div>第 2859 行 · <code>if (strcmp(elf_files[i].file_name,file_name) == 0) {</code></div>
+    
+  </section>
+  
+  <section class="evidence"><strong>read_ring_buffer</strong> · <code>include/os/ring_buffer.h:57–77</code>
+    <span class="status" data-state="verified">定义已核验</span>
+    <p>索引关联调用 6 次（含调用和被调用）。</p>
+    <p>函数定义覆盖 21 行。</p>
+    <div>第 59 行 · <code>int32_t len = min(ring_buffer_used(rbuf), size);</code></div><div>第 64 行 · <code>memcpy(buf, rbuf-&gt;buf + rbuf-&gt;head, right);</code></div><div>第 74 行 · <code>assert(0);</code></div>
+    <div>静态索引 · 第 59 行 → ring_buffer_used（<code>include/os/ring_buffer.h:32</code>）</div>
+  </section>
+  <h3>开发历史</h3>
+  
+  <p>收录 244 条提交记录（2020-10-15 至 2021-08-21），其中 244 条有差异明细。</p>
+  
+
+<p>按提交时间抽取的源码变更。增删行数对应所列文件。</p>
+<ul><li>2020-10-15 · <code title="a72d8d22f2bbf5724761bdb24e7a8e685b1a64fa">a72d8d22f2bb</code> · <code>libs/printk.c</code>（+258 / −0）</li><li>2021-05-29 · <code title="9a3d5a6878658534193cbfe80041b4d02e0d0da6">9a3d5a687865</code> · <code>kernel/fat32/fat32.c</code>（+8 / −2）</li><li>2021-08-21 · <code title="5fa3f10325a70ee47bae69933e24bb9a3d2cb244">5fa3f10325a7</code> · <code>kernel/user_programs.c</code>（+1 / −1）</li></ul>
+
+</article></body>
+</html>

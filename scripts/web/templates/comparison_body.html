@@ -85,7 +85,7 @@
           <span class="status" data-state="{{ state }}">{{ labels.source_labels[state] }}</span>
           {% if item.match == 'rounding_operation' and item.source_clue and item.rounding_helper_indices and item.rounding_helper_indices[loop.index0] is not none %}
           {% set helper = result.evidence[item.rounding_helper_indices[loop.index0]] %}
-          <div>本地辅助函数 <code>{{ helper.symbol }} · {{ helper.file_path }}:{{ helper.start_line }}–{{ helper.end_line }}</code></div>
+          <div>{{ '子模块辅助函数' if helper.file_path != ref.file_path else '本地辅助函数' }} <code>{{ helper.symbol }} · {{ helper.file_path }}:{{ helper.start_line }}–{{ helper.end_line }}</code></div>
           {% endif %}
           {% if item.implementation_comparison %}{% set detail = item.implementation_comparison[loop.index0] %}
           <p>{{ detail.summary }}</p>
@@ -102,7 +102,7 @@
     <ul>{% for i in diff.evidence_indices %}{% set ref = result.evidence[i] %}
       <li>{{ '待比作品' if ref.project_id == report.new_project.project_id else '历史作品' }} · <code>{{ ref.symbol }}</code> · <code>{{ ref.file_path }}:{{ ref.start_line }}–{{ ref.end_line }}</code>
         {% if diff.rounding_helper_indices and diff.rounding_helper_indices[loop.index0] is not none %}{% set helper = result.evidence[diff.rounding_helper_indices[loop.index0]] %}
-        <div>本地辅助函数 <code>{{ helper.symbol }} · {{ helper.file_path }}:{{ helper.start_line }}–{{ helper.end_line }}</code></div>{% endif %}</li>
+        <div>{{ '子模块辅助函数' if helper.file_path != ref.file_path else '本地辅助函数' }} <code>{{ helper.symbol }} · {{ helper.file_path }}:{{ helper.start_line }}–{{ helper.end_line }}</code></div>{% endif %}</li>
     {% endfor %}</ul>
   </div>{% endfor %}
   <h3>架构</h3>

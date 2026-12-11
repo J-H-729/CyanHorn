@@ -1,0 +1,213 @@
+{
+  "version": 1,
+  "description": "候选版封存后首次测得 5/6。修复 s3 后将这五组作为回归；s3 另检查两侧写回边界。",
+  "cases": [
+    {
+      "id": "s1",
+      "kind": "进程、父进程与线程号",
+      "new": {
+        "repo": "2025_nighthawkos",
+        "commit": "db76d0767aaf6697364aab7508b4593bce2b345b",
+        "path": "kernel/src/syscall/process.rs",
+        "blob": "2079de1847536e472e84427894069d9ca057e4de",
+        "lines": [
+          [
+            51,
+            54
+          ],
+          [
+            57,
+            59
+          ],
+          [
+            69,
+            73
+          ]
+        ]
+      },
+      "old": {
+        "repo": "2022_npucore",
+        "commit": "fd7310cecc9d472870e06e5874b7e2b4c9a344f5",
+        "path": "os/src/syscall/process.rs",
+        "blob": "1c3f07273c69dc28c76f413994463a368a85bac2",
+        "lines": [
+          [
+            263,
+            266
+          ],
+          [
+            268,
+            273
+          ],
+          [
+            313,
+            315
+          ]
+        ]
+      },
+      "pairs": [
+        [
+          "sys_getpid",
+          "sys_getpid"
+        ],
+        [
+          "sys_getppid",
+          "sys_getppid"
+        ],
+        [
+          "sys_gettid",
+          "sys_gettid"
+        ]
+      ]
+    },
+    {
+      "id": "s2",
+      "kind": "主动让出 CPU（异名）",
+      "new": {
+        "repo": "2023_titanix",
+        "commit": "b7dfb82d58446e1f499a3fa51d6f118348d00f9c",
+        "path": "kernel/src/syscall/process.rs",
+        "blob": "579e40ca9c4791d8281d7e062358e4375e83201a",
+        "lines": [
+          [
+            52,
+            56
+          ]
+        ]
+      },
+      "old": {
+        "repo": "2025_nighthawkos",
+        "commit": "db76d0767aaf6697364aab7508b4593bce2b345b",
+        "path": "kernel/src/syscall/process.rs",
+        "blob": "2079de1847536e472e84427894069d9ca057e4de",
+        "lines": [
+          [
+            115,
+            118
+          ]
+        ]
+      },
+      "pairs": [
+        [
+          "sys_yield",
+          "sys_sched_yield"
+        ]
+      ]
+    },
+    {
+      "id": "s3",
+      "kind": "向用户态写入当前时间",
+      "new": {
+        "repo": "2024_pantheon",
+        "commit": "40e403a9834b89f3d92cab0e89eaf28c6dddabeb",
+        "path": "pantheon/kernel/src/syscall/impls/others.rs",
+        "blob": "00f223937c4fa4351dedf596c2a569bb01b63da8",
+        "lines": [
+          [
+            50,
+            60
+          ]
+        ]
+      },
+      "old": {
+        "repo": "2022_npucore",
+        "commit": "fd7310cecc9d472870e06e5874b7e2b4c9a344f5",
+        "path": "os/src/syscall/process.rs",
+        "blob": "1c3f07273c69dc28c76f413994463a368a85bac2",
+        "lines": [
+          [
+            220,
+            228
+          ]
+        ]
+      },
+      "pairs": [
+        [
+          "sys_gettimeofday",
+          "sys_gettimeofday"
+        ]
+      ],
+      "difference": {
+        "pair": [
+          "sys_gettimeofday",
+          "sys_gettimeofday"
+        ],
+        "new_terms": [
+          "1 个形参",
+          "buf",
+          "UserBufferWriter",
+          "提前返回"
+        ],
+        "old_terms": [
+          "2 个形参",
+          "tv 非空",
+          "跳过写回",
+          "时区参数 tz"
+        ]
+      }
+    },
+    {
+      "id": "s4",
+      "kind": "当前进程号与父进程号（反例）",
+      "new": {
+        "repo": "2025_nighthawkos",
+        "commit": "db76d0767aaf6697364aab7508b4593bce2b345b",
+        "path": "kernel/src/syscall/process.rs",
+        "blob": "2079de1847536e472e84427894069d9ca057e4de",
+        "lines": [
+          [
+            57,
+            59
+          ]
+        ]
+      },
+      "old": {
+        "repo": "2022_npucore",
+        "commit": "fd7310cecc9d472870e06e5874b7e2b4c9a344f5",
+        "path": "os/src/syscall/process.rs",
+        "blob": "1c3f07273c69dc28c76f413994463a368a85bac2",
+        "lines": [
+          [
+            268,
+            273
+          ]
+        ]
+      },
+      "pairs": []
+    },
+    {
+      "id": "s5",
+      "kind": "C 与 Rust 的当前进程号",
+      "new": {
+        "repo": "xv6",
+        "commit": "fa2ddcb7ca87a77af579380a6eafd5aff163b44f",
+        "blob": "cd25557393522c926642fa68aecc39c4140fd450",
+        "path": "kernel/sysproc.c",
+        "lines": [
+          [
+            19,
+            23
+          ]
+        ]
+      },
+      "old": {
+        "repo": "2024_pantheon",
+        "commit": "40e403a9834b89f3d92cab0e89eaf28c6dddabeb",
+        "path": "pantheon/kernel/src/syscall/impls/process.rs",
+        "blob": "bfc51d5a2ea07febe99261d1674ed6cf5ac09f2e",
+        "lines": [
+          [
+            349,
+            351
+          ]
+        ]
+      },
+      "pairs": [
+        [
+          "sys_getpid",
+          "sys_getpid"
+        ]
+      ]
+    }
+  ]
+}

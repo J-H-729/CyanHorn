@@ -13,8 +13,11 @@ from .function_context import definition, generic_name, generic_name_evidence, s
 from .function_parts import local_helper_calls, part_evidence
 from .integer_operations import integer_pairs
 from .project_analysis import auxiliary_source, compare_bundles, module_name
-from .rounding import rounding_files, rounding_groups, rounding_index
+from .rounding import RustHelperCall, rounding_files, rounding_groups, rounding_index
 from .serial_io import serial_direction
+
+
+_ModuleHelper = Callable[[FunctionInfo, str], FunctionInfo | RustHelperCall[FunctionInfo] | None]
 
 
 def _normalized_values(value: str | list[str] | None) -> set[str]:
@@ -304,6 +307,8 @@ def build_comparison_report(
     new: ProjectBundle, historical: ProjectBundle, *, pair_limit: int = 8,
     read_new_definition: Callable[[EvidenceRef], bytes | None] | None = None,
     read_historical_definition: Callable[[EvidenceRef], bytes | None] | None = None,
+    new_module_helper: _ModuleHelper | None = None,
+    historical_module_helper: _ModuleHelper | None = None,
 ) -> ComparisonReport:
     """Report observable differences and retain the indexed locations of sampled matches."""
     if pair_limit < 1:
@@ -348,9 +353,10 @@ def build_comparison_report(
         left_files, right_files = rounding_files(new_functions), rounding_files(historical_functions)
         if left_files and right_files:
             left_rounding = rounding_index(new_functions, left_files, lambda fn: read_new_definition(_source_reference(fn)),
-                                           new.call_edges)
+                                           new.call_edges, new_module_helper)
             right_rounding = rounding_index(historical_functions, right_files,
-                                            lambda fn: read_historical_definition(_source_reference(fn)), historical.call_edges)
+                                            lambda fn: read_historical_definition(_source_reference(fn)), historical.call_edges,
+                                            historical_module_helper)
     rounding_options = list(rounding_groups(left_rounding, right_rounding))
     rounding_matches = [(a[0], b[0]) for a, b in rounding_options if len(a) == len(b) == 1]
 

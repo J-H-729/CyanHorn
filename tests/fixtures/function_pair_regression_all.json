@@ -1,0 +1,1502 @@
+{
+  "version": 1,
+  "description": "沿用此前九份固定标注，包含本轮用于开发的第 54 例。",
+  "cases": [
+    {
+      "id": "01",
+      "kind": "跨项目 C",
+      "reason": "两个固定项目分别实现字符串长度、字节填充、字节复制和字节比较。memset 的返回类型分别为指针和 void。",
+      "new": {
+        "repo": "xv6",
+        "commit": "fa2ddcb7ca87a77af579380a6eafd5aff163b44f",
+        "path": "kernel/string.c",
+        "blob": "adaa708d7e8b347ccced094b62f27c8a51af421b",
+        "lines": [
+          [
+            3,
+            12
+          ],
+          [
+            14,
+            28
+          ],
+          [
+            54,
+            58
+          ],
+          [
+            98,
+            106
+          ]
+        ]
+      },
+      "old": {
+        "repo": "2021_oskernel404",
+        "commit": "8ffb4015950058f318d91c327789c05fb51fe02f",
+        "path": "libs/string.c",
+        "blob": "83ca8a1b0c380139637e3d9fcaaca7e3cc70cbdc",
+        "lines": [
+          [
+            4,
+            10
+          ],
+          [
+            12,
+            17
+          ],
+          [
+            19,
+            27
+          ],
+          [
+            41,
+            48
+          ]
+        ]
+      },
+      "pairs": [
+        [
+          "strlen",
+          "strlen"
+        ],
+        [
+          "memset",
+          "memset"
+        ],
+        [
+          "memcpy",
+          "memcpy"
+        ],
+        [
+          "memcmp",
+          "memcmp"
+        ]
+      ],
+      "difference": {
+        "pair": [
+          "memset",
+          "memset"
+        ],
+        "new_terms": [
+          "指针"
+        ],
+        "old_terms": [
+          "void"
+        ]
+      }
+    },
+    {
+      "id": "02",
+      "kind": "跨项目 Rust",
+      "reason": "ByteOS 与 Titanix 分别读取原始时钟、读取毫秒时间和安排下一次定时中断。比较固定片段的职责。",
+      "new": {
+        "repo": "2023_byteos",
+        "commit": "da30f1c5a277bf8f433e905c4d4d3f2ed5ed98cc",
+        "path": "arch/src/riscv64/timer.rs",
+        "blob": "3c831c066b9c0eafc731552ff6f2564048cb9683",
+        "lines": [
+          [
+            13,
+            15
+          ],
+          [
+            18,
+            20
+          ],
+          [
+            34,
+            37
+          ]
+        ]
+      },
+      "old": {
+        "repo": "2023_titanix",
+        "commit": "b7dfb82d58446e1f499a3fa51d6f118348d00f9c",
+        "path": "kernel/src/timer/mod.rs",
+        "blob": "90e95b330e7721cd9a10e9fb543b63fe5b19e871",
+        "lines": [
+          [
+            36,
+            38
+          ],
+          [
+            40,
+            42
+          ],
+          [
+            53,
+            57
+          ]
+        ]
+      },
+      "pairs": [
+        [
+          "get_time",
+          "get_time"
+        ],
+        [
+          "get_time_ms",
+          "current_time_ms"
+        ],
+        [
+          "set_next_timeout",
+          "set_next_trigger"
+        ]
+      ]
+    },
+    {
+      "id": "03",
+      "kind": "C 声明改名",
+      "reason": "以相同的整数运算计算页内偏移，只有声明名改变。",
+      "new": {
+        "path": "kernel/page.c",
+        "source": "unsigned byte_in_page(unsigned addr) { return addr & 4095u; }"
+      },
+      "old": {
+        "path": "kernel/page.c",
+        "source": "unsigned page_offset(unsigned addr) { return addr & 4095u; }"
+      },
+      "pairs": [
+        [
+          "byte_in_page",
+          "page_offset"
+        ]
+      ]
+    },
+    {
+      "id": "04",
+      "kind": "Rust 声明改名",
+      "reason": "相同的判定表达式，只改变声明名。",
+      "new": {
+        "path": "kernel/queue.rs",
+        "source": "fn has_room(used: usize, cap: usize) -> bool { used < cap }"
+      },
+      "old": {
+        "path": "kernel/queue.rs",
+        "source": "fn can_push(used: usize, cap: usize) -> bool { used < cap }"
+      },
+      "pairs": [
+        [
+          "has_room",
+          "can_push"
+        ]
+      ]
+    },
+    {
+      "id": "05",
+      "kind": "C 返回值改变",
+      "reason": "同一默认时间片由 4 调整为 9。",
+      "new": {
+        "path": "kernel/sched.c",
+        "source": "int default_quantum(void) { return 9; }"
+      },
+      "old": {
+        "path": "kernel/sched.c",
+        "source": "int default_quantum(void) { return 4; }"
+      },
+      "pairs": [
+        [
+          "default_quantum",
+          "default_quantum"
+        ]
+      ],
+      "difference": {
+        "pair": [
+          "default_quantum",
+          "default_quantum"
+        ],
+        "new_terms": [
+          "9"
+        ],
+        "old_terms": [
+          "4"
+        ]
+      }
+    },
+    {
+      "id": "06",
+      "kind": "Rust 返回值改变",
+      "reason": "默认跟踪开关由关闭改为开启。",
+      "new": {
+        "path": "kernel/log.rs",
+        "source": "fn trace_enabled() -> bool { true }"
+      },
+      "old": {
+        "path": "kernel/log.rs",
+        "source": "fn trace_enabled() -> bool { false }"
+      },
+      "pairs": [
+        [
+          "trace_enabled",
+          "trace_enabled"
+        ]
+      ],
+      "difference": {
+        "pair": [
+          "trace_enabled",
+          "trace_enabled"
+        ],
+        "new_terms": [
+          "true"
+        ],
+        "old_terms": [
+          "false"
+        ]
+      }
+    },
+    {
+      "id": "07",
+      "kind": "C 算法改写",
+      "reason": "两者都统计一个无符号整数的置位数，一个逐位扫描，一个逐次清除最低置位。",
+      "new": {
+        "path": "kernel/bits.c",
+        "source": "unsigned population(unsigned bits) { unsigned count = 0; while (bits) { count++; bits &= bits - 1; } return count; }"
+      },
+      "old": {
+        "path": "kernel/bits.c",
+        "source": "unsigned count_ones(unsigned word) { unsigned n = 0; for (; word; word >>= 1) n += word & 1u; return n; }"
+      },
+      "pairs": [
+        [
+          "population",
+          "count_ones"
+        ]
+      ]
+    },
+    {
+      "id": "08",
+      "kind": "跨语言改写",
+      "reason": "在无符号 32 位输入内，两者返回最多为 255 的值。",
+      "new": {
+        "path": "kernel/value.rs",
+        "source": "fn saturate_byte(n: u32) -> u32 { n.min(255) }"
+      },
+      "old": {
+        "path": "kernel/value.c",
+        "source": "unsigned cap_to_octet(unsigned n) { return n > 255u ? 255u : n; }"
+      },
+      "pairs": [
+        [
+          "saturate_byte",
+          "cap_to_octet"
+        ]
+      ]
+    },
+    {
+      "id": "09",
+      "kind": "C 函数拆分",
+      "reason": "旧函数分别把 x、y 限制在 15、7 后编码。新实现分别提取列和行限制并保留编码入口，三个函数各承担旧实现的一部分。",
+      "new": {
+        "path": "kernel/display.c",
+        "source": "unsigned limit_col(unsigned x) { return x > 15u ? 15u : x; }\nunsigned limit_row(unsigned y) { return y > 7u ? 7u : y; }\nunsigned encode_cell(unsigned x, unsigned y) { return (limit_row(y) << 4) | limit_col(x); }"
+      },
+      "old": {
+        "path": "kernel/display.c",
+        "source": "unsigned encode_cell(unsigned x, unsigned y) { if (x > 15u) x = 15u; if (y > 7u) y = 7u; return (y << 4) | x; }"
+      },
+      "pairs": [
+        [
+          "limit_col",
+          "encode_cell"
+        ],
+        [
+          "limit_row",
+          "encode_cell"
+        ],
+        [
+          "encode_cell",
+          "encode_cell"
+        ]
+      ]
+    },
+    {
+      "id": "10",
+      "kind": "Rust 函数合并",
+      "reason": "新实现把旧入口与计算分段索引、分段偏移的两个辅助函数内联。",
+      "new": {
+        "path": "kernel/layout.rs",
+        "source": "fn locate(x: u32) -> (u32, u32) { (x / 64, x % 64) }"
+      },
+      "old": {
+        "path": "kernel/layout.rs",
+        "source": "fn group_of(x: u32) -> u32 { x / 64 }\nfn within_group(x: u32) -> u32 { x % 64 }\nfn locate(x: u32) -> (u32, u32) { (group_of(x), within_group(x)) }"
+      },
+      "pairs": [
+        [
+          "locate",
+          "group_of"
+        ],
+        [
+          "locate",
+          "within_group"
+        ],
+        [
+          "locate",
+          "locate"
+        ]
+      ]
+    },
+    {
+      "id": "11",
+      "kind": "C 调用顺序改变",
+      "reason": "两个入口都刷新显示，发布像素和记录帧的先后顺序交换。",
+      "new": {
+        "path": "kernel/display.c",
+        "source": "void finish_frame(void) { publish_pixels(); record_frame(); }"
+      },
+      "old": {
+        "path": "kernel/display.c",
+        "source": "void complete_frame(void) { record_frame(); publish_pixels(); }"
+      },
+      "pairs": [
+        [
+          "finish_frame",
+          "complete_frame"
+        ]
+      ],
+      "difference": {
+        "pair": [
+          "finish_frame",
+          "complete_frame"
+        ],
+        "new_terms": [
+          "publish_pixels",
+          "record_frame"
+        ],
+        "old_terms": [
+          "record_frame",
+          "publish_pixels"
+        ]
+      }
+    },
+    {
+      "id": "12",
+      "kind": "同名无关",
+      "reason": "同一个 update 名称，待比函数产生调色板的 RGB 灰度值，历史函数计算时钟节拍所在的秒数。",
+      "new": {
+        "path": "kernel/table.c",
+        "source": "unsigned update(unsigned shade) { unsigned c = shade & 255; return c | (c << 8) | (c << 16); }"
+      },
+      "old": {
+        "path": "kernel/table.c",
+        "source": "unsigned update(unsigned ticks) { return ticks / 1000; }"
+      },
+      "pairs": []
+    },
+    {
+      "id": "13",
+      "kind": "共同辅助调用但职责无关",
+      "reason": "两者采用相同的采样前后记录，核心计算分别是像素奇偶性和毫秒转秒。",
+      "new": {
+        "path": "kernel/measure.rs",
+        "source": "fn pixel_parity(n: u32) -> u32 { begin_sample(); let value = n & 1; end_sample(); value }"
+      },
+      "old": {
+        "path": "kernel/measure.rs",
+        "source": "fn whole_seconds(n: u32) -> u32 { begin_sample(); let value = n / 1000; end_sample(); value }"
+      },
+      "pairs": []
+    },
+    {
+      "id": "14",
+      "kind": "异名无关",
+      "reason": "一个取两个数的较大值，另一个测某个十进制数是否为偶数。",
+      "new": {
+        "path": "kernel/math.c",
+        "source": "unsigned larger(unsigned x, unsigned y) { return x < y ? y : x; }"
+      },
+      "old": {
+        "path": "kernel/math.c",
+        "source": "int even_decimal(unsigned n) { return (n % 2u) == 0; }"
+      },
+      "pairs": []
+    },
+    {
+      "id": "15",
+      "kind": "跨项目 C · 字符串函数",
+      "reason": "OSKernel-X 与 ChCore 随附的 OpenSBI 分别实现字符串长度、首次字符查找及有长度上限的字符串比较。函数名带有不同前缀，使用职责标注，未断言所有边界输入等价。",
+      "new": {
+        "repo": "2022_oskernel-x",
+        "commit": "6c6b40220728fa968997217992a4a63ce56474c7",
+        "path": "kernel/utility/String.c",
+        "blob": "8b70a53d2171824f6a677b1a78b33b4bf7df8484",
+        "lines": [
+          [
+            52,
+            58
+          ],
+          [
+            84,
+            90
+          ],
+          [
+            92,
+            97
+          ]
+        ]
+      },
+      "old": {
+        "repo": "2024_chcore",
+        "commit": "ff0d5de7c5b01fe46340bf12f1592965f754a812",
+        "path": "kernel/arch/riscv64/boot/opensbi/lib/sbi/sbi_string.c",
+        "blob": "c67c02e5d517c3fa853cd51a0f86913c05fbaae5",
+        "lines": [
+          [
+            30,
+            41
+          ],
+          [
+            43,
+            53
+          ],
+          [
+            90,
+            99
+          ]
+        ]
+      },
+      "pairs": [
+        [
+          "strlen",
+          "sbi_strlen"
+        ],
+        [
+          "strchr",
+          "sbi_strchr"
+        ],
+        [
+          "strncmp",
+          "sbi_strncmp"
+        ]
+      ]
+    },
+    {
+      "id": "16",
+      "kind": "跨项目 Rust · 时钟",
+      "reason": "FTL OS 与 NPUcore 都提供读取当前节拍和设置下一次周期触发的入口。FTL OS 读取后包装成 TimeTicks。",
+      "new": {
+        "repo": "2022_ftlos",
+        "commit": "f3f76b6b72001972834d429bd0f90cbc0e612a7e",
+        "path": "code/kernel/src/timer/mod.rs",
+        "blob": "04b3d2553b8fb6d9c5e511b093115d9b2c3fe0ef",
+        "lines": [
+          [
+            181,
+            183
+          ],
+          [
+            189,
+            191
+          ]
+        ]
+      },
+      "old": {
+        "repo": "2022_npucore",
+        "commit": "fd7310cecc9d472870e06e5874b7e2b4c9a344f5",
+        "path": "os/src/timer.rs",
+        "blob": "e9f51f32c486a3bc868143a378e61d08d6f957e7",
+        "lines": [
+          [
+            21,
+            23
+          ],
+          [
+            50,
+            52
+          ]
+        ]
+      },
+      "pairs": [
+        [
+          "get_time_ticks",
+          "get_time"
+        ],
+        [
+          "set_next_trigger",
+          "set_next_trigger"
+        ]
+      ]
+    },
+    {
+      "id": "17",
+      "kind": "真实 C · 串口收发",
+      "reason": "每侧各选一个发送单字节、一个尝试接收单字节的入口。两侧访问设备的机制与返回类型有差异。",
+      "new": {
+        "repo": "xv6",
+        "commit": "fa2ddcb7ca87a77af579380a6eafd5aff163b44f",
+        "path": "kernel/uart.c",
+        "blob": "0ee16dc19a8599b8910ad6075f36acf0b12ef511",
+        "lines": [
+          [
+            106,
+            124
+          ],
+          [
+            128,
+            137
+          ]
+        ]
+      },
+      "old": {
+        "repo": "2024_chcore",
+        "commit": "ff0d5de7c5b01fe46340bf12f1592965f754a812",
+        "path": "kernel/arch/riscv64/drivers/uart/uart.c",
+        "blob": "7c69ef1bd513c8abce18f22a3fa45dbee0753975",
+        "lines": [
+          [
+            16,
+            24
+          ]
+        ]
+      },
+      "pairs": [
+        [
+          "uartputc_sync",
+          "uart_send"
+        ],
+        [
+          "uartgetc",
+          "nb_uart_recv"
+        ]
+      ]
+    },
+    {
+      "id": "18",
+      "kind": "真实 Rust · FAT 日期编解码",
+      "reason": "两份随附日期库均以 DOS 日期布局在年月日和 16 位数值之间转换；库之间可能共享上游。",
+      "new": {
+        "repo": "2023_umi",
+        "commit": "da57a57c52d695348051e7306103f620ed6010bc",
+        "path": "mizu/lib/afat32/src/time.rs",
+        "blob": "a714498d734bbb6ea3eab9f989a838a0ed487d90",
+        "lines": [
+          [
+            24,
+            24
+          ],
+          [
+            45,
+            57
+          ]
+        ]
+      },
+      "old": {
+        "repo": "2025_noaxiom",
+        "commit": "33dbada25c7b98ff184a647dd7fecc76e18fcf03",
+        "path": "NoAxiom/lib/fatfs/src/time.rs",
+        "blob": "305e54773ae63bbca98c1e0c6bbf354b79c7c590",
+        "lines": [
+          [
+            29,
+            29
+          ],
+          [
+            47,
+            55
+          ]
+        ]
+      },
+      "pairs": [
+        [
+          "encode",
+          "encode"
+        ],
+        [
+          "decode",
+          "decode"
+        ]
+      ]
+    },
+    {
+      "id": "19",
+      "kind": "C · 名称前缀与正文改写",
+      "reason": "每侧一项计算缓冲区内校验和，一项判定是否有空槽；循环结构、形参命名或空槽边界写法变化。",
+      "new": {
+        "path": "core/packet.c",
+        "source": "unsigned sum_octets(const unsigned char *p, unsigned n) { unsigned s=0; while(n--) s += *p++; return s; }\nint has_slot(unsigned used, unsigned max) { return used < max; }"
+      },
+      "old": {
+        "path": "lib/frame.c",
+        "source": "unsigned frame_sum_octets(const unsigned char *buf, unsigned len) { unsigned total=0; for(unsigned i=0;i<len;i++) total += buf[i]; return total; }\nint frame_has_slot(unsigned used, unsigned limit) { return limit > used; }"
+      },
+      "pairs": [
+        [
+          "sum_octets",
+          "frame_sum_octets"
+        ],
+        [
+          "has_slot",
+          "frame_has_slot"
+        ]
+      ]
+    },
+    {
+      "id": "20",
+      "kind": "仅有名称与签名相近",
+      "reason": "sample_word 取灰度颜色的低八位，io_sample_word 把毫秒计数换算为秒。两者职责无关。",
+      "new": {
+        "path": "core/display.c",
+        "source": "unsigned sample_word(unsigned rgb) { return rgb & 255; }"
+      },
+      "old": {
+        "path": "time/units.c",
+        "source": "unsigned io_sample_word(unsigned ms) { return ms / 1000; }"
+      },
+      "pairs": []
+    },
+    {
+      "id": "21",
+      "kind": "Rust · 共用记录调用",
+      "reason": "两个函数采用相同的仪表记录流程，实际各自计算字符编码范围和页索引。",
+      "new": {
+        "path": "kernel/codec.rs",
+        "source": "fn small_ascii(c: u32) -> bool { mark_enter(); let result = c < 128; mark_exit(); result }"
+      },
+      "old": {
+        "path": "kernel/address.rs",
+        "source": "fn folio_number(x: u32) -> u32 { mark_enter(); let index = x >> 12; mark_exit(); index }"
+      },
+      "pairs": []
+    },
+    {
+      "id": "22",
+      "kind": "真实 C · 控制台与固件串口",
+      "new": {
+        "repo": "2022_oskernel-x",
+        "commit": "6c6b40220728fa968997217992a4a63ce56474c7",
+        "path": "kernel/driver/Console.c",
+        "blob": "a4f16b34530336b4aa4fee5dee6d37eee051edcb",
+        "lines": [
+          [
+            42,
+            47
+          ],
+          [
+            60,
+            70
+          ]
+        ]
+      },
+      "old": {
+        "repo": "2024_chcore",
+        "commit": "ff0d5de7c5b01fe46340bf12f1592965f754a812",
+        "path": "kernel/arch/riscv64/drivers/uart/uart.c",
+        "blob": "7c69ef1bd513c8abce18f22a3fa45dbee0753975",
+        "lines": [
+          [
+            16,
+            24
+          ]
+        ]
+      },
+      "pairs": [
+        [
+          "putchar",
+          "uart_send"
+        ],
+        [
+          "getchar",
+          "nb_uart_recv"
+        ]
+      ]
+    },
+    {
+      "id": "23",
+      "kind": "C · 方向相反",
+      "new": {
+        "path": "kernel/uart.c",
+        "source": "int serial_getc(void) { return ReadReg(RHR); }"
+      },
+      "old": {
+        "path": "kernel/uart.c",
+        "source": "void uart_send(char c) { sbi_console_putchar(c); }"
+      },
+      "pairs": []
+    },
+    {
+      "id": "24",
+      "kind": "C · 读取状态与配置中断",
+      "new": {
+        "path": "board/serial.c",
+        "source": "int serial_getc(void) { return ReadReg(LSR) & LSR_RX_READY; }\nvoid serial_putc(int flags) { WriteReg(IER, flags); }"
+      },
+      "old": {
+        "path": "dev/uart.c",
+        "source": "int uart_recv(void) { return sbi_console_getchar(); }\nvoid uart_send(int c) { sbi_console_putchar(c); }"
+      },
+      "pairs": []
+    },
+    {
+      "id": "25",
+      "kind": "C · 发送固定字符与丢弃接收值",
+      "new": {
+        "path": "board/serial.c",
+        "source": "void uart_putc(int count) { if (count) sbi_console_putchar(7); }\nint uart_getc(void) { sbi_console_getchar(); return 1; }"
+      },
+      "old": {
+        "path": "dev/uart.c",
+        "source": "void serial_send(int ch) { WriteReg(THR, ch); }\nint serial_recv(void) { return ReadReg(RHR); }"
+      },
+      "pairs": []
+    },
+    {
+      "id": "26",
+      "kind": "C · 同名缓存更新调整对齐掩码",
+      "new": {
+        "path": "kernel/cache.c",
+        "source": "unsigned update(unsigned address) { return address & 4095; }"
+      },
+      "old": {
+        "path": "kernel/cache.c",
+        "source": "unsigned update(unsigned address) { return address & 1023; }"
+      },
+      "pairs": [
+        [
+          "update",
+          "update"
+        ]
+      ]
+    },
+    {
+      "id": "27",
+      "kind": "Rust · 同名默认开关调整",
+      "new": {
+        "path": "kernel/flags.rs",
+        "source": "fn default() -> bool { true }"
+      },
+      "old": {
+        "path": "kernel/flags.rs",
+        "source": "fn default() -> bool { false }"
+      },
+      "pairs": [
+        [
+          "default",
+          "default"
+        ]
+      ],
+      "difference": {
+        "pair": [
+          "default",
+          "default"
+        ],
+        "new_terms": [
+          "true"
+        ],
+        "old_terms": [
+          "false"
+        ]
+      }
+    },
+    {
+      "id": "28",
+      "kind": "Rust · 同名且都有审计调用",
+      "new": {
+        "path": "kernel/policy.rs",
+        "source": "fn get(level: u32) -> u32 { audit_enter(); let priority = level & 7; audit_exit(); priority }"
+      },
+      "old": {
+        "path": "kernel/policy.rs",
+        "source": "fn get(bytes: u32) -> u32 { audit_enter(); let pages = bytes / 4096; audit_exit(); pages }"
+      },
+      "pairs": []
+    },
+    {
+      "id": "29",
+      "kind": "真实 C · 两个同体接收入口无法唯一配对",
+      "new": {
+        "repo": "xv6",
+        "commit": "fa2ddcb7ca87a77af579380a6eafd5aff163b44f",
+        "path": "kernel/uart.c",
+        "blob": "0ee16dc19a8599b8910ad6075f36acf0b12ef511",
+        "lines": [
+          [
+            128,
+            137
+          ]
+        ]
+      },
+      "old": {
+        "repo": "2024_chcore",
+        "commit": "ff0d5de7c5b01fe46340bf12f1592965f754a812",
+        "path": "kernel/arch/riscv64/drivers/uart/uart.c",
+        "blob": "7c69ef1bd513c8abce18f22a3fa45dbee0753975",
+        "lines": [
+          [
+            16,
+            19
+          ],
+          [
+            26,
+            29
+          ]
+        ]
+      },
+      "reason": "两份候选都返回同一固件调用。此处标注的是可唯一定位的对应关系。",
+      "pairs": []
+    },
+    {
+      "id": "30",
+      "kind": "C · 页号辅助函数提取",
+      "new": {
+        "path": "kernel/page.c",
+        "source": "unsigned page_number(unsigned addr) { return addr >> 12; }\nunsigned encode_page(unsigned addr) { return (page_number(addr) << 1) | 1; }"
+      },
+      "old": {
+        "path": "kernel/page.c",
+        "source": "unsigned encode_page(unsigned addr) { return ((addr >> 12) << 1) | 1; }"
+      },
+      "pairs": [
+        [
+          "encode_page",
+          "encode_page"
+        ],
+        [
+          "page_number",
+          "encode_page"
+        ]
+      ]
+    },
+    {
+      "id": "31",
+      "kind": "Rust · 标志位计算内联与形参改名",
+      "new": {
+        "path": "kernel/flags.rs",
+        "source": "fn decode_flags(word: u32) -> (u32, u32) { (word >> 4, word & 15) }"
+      },
+      "old": {
+        "path": "kernel/flags.rs",
+        "source": "fn low_tag(value: u32) -> u32 { value & 15 }\nfn decode_flags(bits: u32) -> (u32, u32) { (bits >> 4, low_tag(bits)) }"
+      },
+      "pairs": [
+        [
+          "decode_flags",
+          "decode_flags"
+        ],
+        [
+          "decode_flags",
+          "low_tag"
+        ]
+      ]
+    },
+    {
+      "id": "32",
+      "kind": "Rust · 相同算式作用于另一个形参",
+      "new": {
+        "path": "kernel/record.rs",
+        "source": "fn epoch(t: u32) -> u32 { t / 60 }\nfn summarize(time: u32, size: u32) -> (u32, u32) { (epoch(time), size) }"
+      },
+      "old": {
+        "path": "kernel/record.rs",
+        "source": "fn summarize(time: u32, size: u32) -> (u32, u32) { (size / 60, time) }"
+      },
+      "pairs": [
+        [
+          "summarize",
+          "summarize"
+        ]
+      ]
+    },
+    {
+      "id": "33",
+      "kind": "Rust · 相同表达式在元组的另一位置",
+      "new": {
+        "path": "kernel/range.rs",
+        "source": "fn group(x: u32) -> u32 { x / 16 }\nfn split_range(x: u32) -> (u32, u32) { (group(x), x / 16) }"
+      },
+      "old": {
+        "path": "kernel/range.rs",
+        "source": "fn split_range(x: u32) -> (u32, u32) { (x % 16, x / 16) }"
+      },
+      "pairs": [
+        [
+          "split_range",
+          "split_range"
+        ]
+      ]
+    },
+    {
+      "id": "34",
+      "kind": "C · 未被入口调用的同算式函数",
+      "new": {
+        "path": "kernel/color.c",
+        "source": "unsigned low_bits(unsigned v) { return v & 3; }\nunsigned pack_color(unsigned v) { /* low_bits(v) */ return v & 3; }"
+      },
+      "old": {
+        "path": "kernel/color.c",
+        "source": "unsigned pack_color(unsigned v) { return v & 3; }"
+      },
+      "pairs": [
+        [
+          "pack_color",
+          "pack_color"
+        ]
+      ]
+    },
+    {
+      "id": "35",
+      "kind": "C · 仅限幅阈值相似",
+      "new": {
+        "path": "kernel/level.c",
+        "source": "unsigned ceiling(unsigned x) { return x > 9 ? 9 : x; }\nunsigned encode_level(unsigned x) { return ceiling(x) + 1; }"
+      },
+      "old": {
+        "path": "kernel/level.c",
+        "source": "unsigned encode_level(unsigned x) { if (x > 9) x = 0; return x + 1; }"
+      },
+      "pairs": [
+        [
+          "encode_level",
+          "encode_level"
+        ]
+      ]
+    },
+    {
+      "id": "36",
+      "kind": "C/Rust · 统计掩码中的置位",
+      "new": {
+        "path": "kernel/mask.c",
+        "source": "uint32_t enabled(uint32_t flags) { unsigned int total = 0; while (flags != 0u) { total += flags & 1U; flags >>= 1; } return total; }"
+      },
+      "old": {
+        "path": "kernel/mask.rs",
+        "source": "fn weight(bits: u32) -> u32 { bits.count_ones() }"
+      },
+      "pairs": [
+        [
+          "enabled",
+          "weight"
+        ]
+      ]
+    },
+    {
+      "id": "37",
+      "kind": "C/Rust · 条件赋值与显式类型的下限",
+      "new": {
+        "path": "kernel/quota.c",
+        "source": "uint16_t reserve(uint16_t slots) { if (slots < 12U) { slots = 12U; } return slots; }"
+      },
+      "old": {
+        "path": "kernel/quota.rs",
+        "source": "fn ensure_room(n: u16) -> u16 { n.max(12u16) }"
+      },
+      "pairs": [
+        [
+          "reserve",
+          "ensure_room"
+        ]
+      ]
+    },
+    {
+      "id": "38",
+      "kind": "Rust/C · 不同上限",
+      "new": {
+        "path": "kernel/rate.rs",
+        "source": "fn allowed(n: u32) -> u32 { n.min(30) }"
+      },
+      "old": {
+        "path": "kernel/rate.c",
+        "source": "unsigned budget(unsigned n) { return n > 31u ? 31u : n; }"
+      },
+      "pairs": []
+    },
+    {
+      "id": "39",
+      "kind": "C · 扫描位数与统计置位数",
+      "new": {
+        "path": "kernel/mask.c",
+        "source": "unsigned significant(unsigned x) { unsigned cnt=0; while(x){ cnt++; x >>= 1; } return cnt; }"
+      },
+      "old": {
+        "path": "kernel/mask.c",
+        "source": "unsigned active(unsigned x) { unsigned c=0; while(x){ c++; x &= x - 1; } return c; }"
+      },
+      "pairs": []
+    },
+    {
+      "id": "40",
+      "kind": "Rust/C · 算式相似但有额外副作用",
+      "new": {
+        "path": "kernel/rate.rs",
+        "source": "fn choose(n: u32) -> u32 { record_sample(n); n.min(63) }"
+      },
+      "old": {
+        "path": "kernel/rate.c",
+        "source": "unsigned bound(unsigned x) { return x > 63u ? 63u : x; }"
+      },
+      "pairs": []
+    },
+    {
+      "id": "41",
+      "kind": "Rust/C · 有符号输入与无符号输入",
+      "new": {
+        "path": "kernel/level.rs",
+        "source": "fn clipped(n: i32) -> i32 { n.min(127) }"
+      },
+      "old": {
+        "path": "kernel/level.c",
+        "source": "unsigned level_word(unsigned v) { return v > 127u ? 127u : v; }"
+      },
+      "pairs": []
+    },
+    {
+      "id": "42",
+      "kind": "Rust/C · 相同运算的两个候选",
+      "new": {
+        "path": "kernel/limit.rs",
+        "source": "fn max_shade(n: u32) -> u32 { n.min(51) }"
+      },
+      "old": {
+        "path": "kernel/limit.c",
+        "source": "unsigned trim_a(unsigned x) { return x > 51u ? 51u : x; }\nunsigned trim_b(unsigned v) { if (v > 51u) v = 51u; return v; }"
+      },
+      "pairs": []
+    },
+    {
+      "id": "43",
+      "kind": "Rust/C · 独立模块使用相同阈值",
+      "new": {
+        "path": "net/quota.rs",
+        "source": "fn retry_budget(n: u32) -> u32 { n.min(5) }"
+      },
+      "old": {
+        "path": "display/quota.c",
+        "source": "unsigned palette_index(unsigned n) { return n > 5u ? 5u : n; }"
+      },
+      "pairs": []
+    },
+    {
+      "id": "44",
+      "kind": "真实 Rust 反例 · 置位计数仅用于发送 IPI",
+      "new": {
+        "repo": "2023_umi",
+        "commit": "da57a57c52d695348051e7306103f620ed6010bc",
+        "blob": "522ef085fa945b1d7cf93f7f528b140eb3a85156",
+        "path": "mizu/kernel/src/cpu.rs",
+        "lines": [
+          [
+            10,
+            10
+          ],
+          [
+            25,
+            38
+          ],
+          [
+            47,
+            47
+          ]
+        ]
+      },
+      "old": {
+        "path": "mizu/kernel/src/cpu.c",
+        "source": "unsigned mask_weight(unsigned x) { unsigned n=0; while(x) { ++n; x &= x - 1; } return n; }"
+      },
+      "pairs": []
+    },
+    {
+      "id": "45",
+      "kind": "C · 清除最低置位与逐位扫描",
+      "new": {
+        "path": "src/bitmap.c",
+        "source": "uint64_t occupied(uint64_t map) { unsigned total=0u; while(map != 0){ map = map & (map - 1u); ++total; } return total; }"
+      },
+      "old": {
+        "path": "src/bitmap.c",
+        "source": "uint64_t tally(uint64_t remaining) { unsigned int n=0; for(;remaining;remaining >>= 1u) { n += remaining & 1; } return n; }"
+      },
+      "pairs": [
+        [
+          "occupied",
+          "tally"
+        ]
+      ]
+    },
+    {
+      "id": "46",
+      "kind": "Rust · 按指定边界向上对齐",
+      "reason": "返回对齐后的地址。比较限于非零的二次幂对齐、正输入且中间运算可表示。",
+      "new": {
+        "repo": "2025_nighthawkos",
+        "commit": "db76d0767aaf6697364aab7508b4593bce2b345b",
+        "path": "kernel/src/osdriver/pci.rs",
+        "blob": "8743156f3c68677a3adf4f0822fec33bb6e221d1",
+        "lines": [
+          [
+            85,
+            87
+          ]
+        ]
+      },
+      "old": {
+        "repo": "2025_noaxiom",
+        "commit": "33dbada25c7b98ff184a647dd7fecc76e18fcf03",
+        "path": "NoAxiom/kernel/src/utils/utils.rs",
+        "blob": "fe85d579872fb353829d6d99f475f42b8d3af7fe",
+        "lines": [
+          [
+            2,
+            4
+          ],
+          [
+            7,
+            9
+          ],
+          [
+            12,
+            16
+          ]
+        ]
+      },
+      "pairs": [
+        [
+          "align_up",
+          "align_ceil"
+        ]
+      ]
+    },
+    {
+      "id": "47",
+      "kind": "C/Rust · 向上取整的商",
+      "reason": "除数非零，在两侧可表示的输入及中间结果上，均计算商并向上取整。C 代码来自 ChCore 随附 BusyBox。",
+      "new": {
+        "repo": "2024_chcore",
+        "commit": "ff0d5de7c5b01fe46340bf12f1592965f754a812",
+        "path": "chcore-busybox/util-linux/mkfs_ext2.c",
+        "blob": "fcf374b2d1fc8f5669040257bd5063db94cec3e3",
+        "lines": [
+          [
+            108,
+            115
+          ]
+        ]
+      },
+      "old": {
+        "repo": "2023_byteos",
+        "commit": "da30f1c5a277bf8f433e905c4d4d3f2ed5ed98cc",
+        "path": "modules/frame_allocator/src/lib.rs",
+        "blob": "625a14d5d1caed1ddebe7279c43689f12b472ab6",
+        "lines": [
+          [
+            19,
+            21
+          ]
+        ]
+      },
+      "pairs": [
+        [
+          "div_roundup",
+          "ceil_div"
+        ]
+      ]
+    },
+    {
+      "id": "48",
+      "kind": "真实歧义 · 同文件两份相同计算",
+      "reason": "ByteOS 的 floor 与 ceil_div 函数体计算相同。可唯一定位的对应关系为空。",
+      "new": {
+        "repo": "2023_byteos",
+        "commit": "da30f1c5a277bf8f433e905c4d4d3f2ed5ed98cc",
+        "path": "modules/frame_allocator/src/lib.rs",
+        "blob": "625a14d5d1caed1ddebe7279c43689f12b472ab6",
+        "lines": [
+          [
+            15,
+            21
+          ]
+        ]
+      },
+      "old": {
+        "repo": "2024_chcore",
+        "commit": "ff0d5de7c5b01fe46340bf12f1592965f754a812",
+        "path": "chcore-busybox/util-linux/mkfs_ext2.c",
+        "blob": "fcf374b2d1fc8f5669040257bd5063db94cec3e3",
+        "lines": [
+          [
+            108,
+            115
+          ]
+        ]
+      },
+      "pairs": []
+    },
+    {
+      "id": "49",
+      "kind": "真实反例 · 地址与商",
+      "reason": "均使用两个整数并且涉及取整，但返回的量不同。",
+      "new": {
+        "repo": "2023_byteos",
+        "commit": "da30f1c5a277bf8f433e905c4d4d3f2ed5ed98cc",
+        "path": "modules/frame_allocator/src/lib.rs",
+        "blob": "625a14d5d1caed1ddebe7279c43689f12b472ab6",
+        "lines": [
+          [
+            19,
+            21
+          ]
+        ]
+      },
+      "old": {
+        "repo": "2025_noaxiom",
+        "commit": "33dbada25c7b98ff184a647dd7fecc76e18fcf03",
+        "path": "NoAxiom/kernel/src/utils/utils.rs",
+        "blob": "fe85d579872fb353829d6d99f475f42b8d3af7fe",
+        "lines": [
+          [
+            2,
+            4
+          ],
+          [
+            7,
+            9
+          ],
+          [
+            12,
+            16
+          ]
+        ]
+      },
+      "pairs": []
+    },
+    {
+      "id": "50",
+      "kind": "Rust · 随附库与 PCI 地址分配",
+      "reason": "两侧以掩码将地址向上对齐，参数宽度依具体平台或声明。FTL OS 片段来自随附的 flate2。",
+      "new": {
+        "repo": "2022_ftlos",
+        "commit": "f3f76b6b72001972834d429bd0f90cbc0e612a7e",
+        "path": "code/dependencies/vendor/flate2/src/ffi/c.rs",
+        "blob": "59e20118fb8e073b3f899aab1bb548a64c833418",
+        "lines": [
+          [
+            64,
+            66
+          ]
+        ]
+      },
+      "old": {
+        "repo": "2025_noaxiom",
+        "commit": "33dbada25c7b98ff184a647dd7fecc76e18fcf03",
+        "path": "NoAxiom/lib/driver/src/probe/pci.rs",
+        "blob": "fe0e8a7805bb7209d30fb0f2375d5e4b5a4cf77a",
+        "lines": [
+          [
+            65,
+            67
+          ]
+        ]
+      },
+      "pairs": [
+        [
+          "align_up",
+          "align_up"
+        ]
+      ]
+    },
+    {
+      "id": "51",
+      "kind": "Rust/C · 两种余数判定",
+      "reason": "NoAxiom 随附 regex-automata 与 ChCore 随附 BusyBox 均先求商，再根据是否整除修正。",
+      "new": {
+        "repo": "2025_noaxiom",
+        "commit": "33dbada25c7b98ff184a647dd7fecc76e18fcf03",
+        "path": "NoAxiom/vendor/regex-automata/src/nfa/thompson/backtrack.rs",
+        "blob": "df99e456df746ff62ad1c4010d41bac4c5c2cde5",
+        "lines": [
+          [
+            1881,
+            1887
+          ]
+        ]
+      },
+      "old": {
+        "repo": "2024_chcore",
+        "commit": "ff0d5de7c5b01fe46340bf12f1592965f754a812",
+        "path": "chcore-busybox/util-linux/mkfs_ext2.c",
+        "blob": "fcf374b2d1fc8f5669040257bd5063db94cec3e3",
+        "lines": [
+          [
+            108,
+            115
+          ]
+        ]
+      },
+      "pairs": [
+        [
+          "div_ceil",
+          "div_roundup"
+        ]
+      ]
+    },
+    {
+      "id": "52",
+      "kind": "真实反例 · 固定跨到下一页",
+      "reason": "Titanix 随附驱动传入已对齐的页地址时仍前进一页，且使用固定页大小。NightHawkOS 接受调用方指定的对齐粒度。",
+      "new": {
+        "repo": "2023_titanix",
+        "commit": "b7dfb82d58446e1f499a3fa51d6f118348d00f9c",
+        "path": "dependencies/virtio-drivers/src/lib.rs",
+        "blob": "dbd2c27f4ef70a56cb1934b95bfa5596c4d2ed54",
+        "lines": [
+          [
+            54,
+            56
+          ]
+        ]
+      },
+      "old": {
+        "repo": "2025_nighthawkos",
+        "commit": "db76d0767aaf6697364aab7508b4593bce2b345b",
+        "path": "kernel/src/osdriver/pci.rs",
+        "blob": "8743156f3c68677a3adf4f0822fec33bb6e221d1",
+        "lines": [
+          [
+            85,
+            87
+          ]
+        ]
+      },
+      "pairs": []
+    },
+    {
+      "id": "53",
+      "kind": "Rust · 显式检查的地址向上对齐",
+      "reason": "ByteOS 随附 x86_64 检查对齐粒度及溢出，NoAxiom 用直接算式。仅在双方有效输入范围内标注职责。",
+      "new": {
+        "repo": "2023_byteos",
+        "commit": "da30f1c5a277bf8f433e905c4d4d3f2ed5ed98cc",
+        "path": "vendor/x86_64-0.14.10/src/addr.rs",
+        "blob": "d3bec6a8b1b9b15ab0ad32204ec37e5ee768bfc4",
+        "lines": [
+          [
+            641,
+            644
+          ],
+          [
+            652,
+            665
+          ]
+        ]
+      },
+      "old": {
+        "repo": "2025_noaxiom",
+        "commit": "33dbada25c7b98ff184a647dd7fecc76e18fcf03",
+        "path": "NoAxiom/kernel/src/utils/utils.rs",
+        "blob": "fe85d579872fb353829d6d99f475f42b8d3af7fe",
+        "lines": [
+          [
+            2,
+            4
+          ]
+        ]
+      },
+      "pairs": [
+        [
+          "align_up",
+          "align_ceil"
+        ]
+      ]
+    },
+    {
+      "id": "54",
+      "kind": "对齐 · 委托本地辅助函数",
+      "reason": "NoAxiom 随附分配器先增加偏移，再调用 align_down；FTL OS 随附 flate2 直接按掩码计算。粒度为二次幂且中间运算可表示时，均向上对齐。",
+      "new": {
+        "repo": "2025_noaxiom",
+        "commit": "33dbada25c7b98ff184a647dd7fecc76e18fcf03",
+        "path": "user/vendor/linked_list_allocator/src/lib.rs",
+        "blob": "b9c1a288a97012d9e85c42cb00985ee0cd7bdc25",
+        "lines": [
+          [
+            275,
+            283
+          ],
+          [
+            287,
+            289
+          ]
+        ]
+      },
+      "old": {
+        "repo": "2022_ftlos",
+        "commit": "f3f76b6b72001972834d429bd0f90cbc0e612a7e",
+        "path": "code/dependencies/vendor/flate2/src/ffi/c.rs",
+        "blob": "59e20118fb8e073b3f899aab1bb548a64c833418",
+        "lines": [
+          [
+            64,
+            66
+          ]
+        ]
+      },
+      "pairs": [
+        [
+          "align_up",
+          "align_up"
+        ]
+      ]
+    },
+    {
+      "id": "55",
+      "kind": "同名反例 · 固定跨页与可变粒度",
+      "new": {
+        "repo": "2022_npucore",
+        "commit": "fd7310cecc9d472870e06e5874b7e2b4c9a344f5",
+        "path": "dependency/virtio-drivers/src/lib.rs",
+        "blob": "36daf1ba93ad0b45856cec6a9340c6315c3cd22c",
+        "lines": [
+          [
+            60,
+            62
+          ]
+        ]
+      },
+      "old": {
+        "repo": "2025_noaxiom",
+        "commit": "33dbada25c7b98ff184a647dd7fecc76e18fcf03",
+        "path": "NoAxiom/vendor/memory_addr/src/lib.rs",
+        "blob": "1ede0ed85f4b67cb987c00c34a9b9435535e7a7c",
+        "lines": [
+          [
+            34,
+            36
+          ]
+        ]
+      },
+      "pairs": []
+    },
+    {
+      "id": "56",
+      "kind": "页数 · 直接算式与整数 div_ceil",
+      "new": {
+        "repo": "2022_npucore",
+        "commit": "fd7310cecc9d472870e06e5874b7e2b4c9a344f5",
+        "path": "dependency/virtio-drivers/src/lib.rs",
+        "blob": "36daf1ba93ad0b45856cec6a9340c6315c3cd22c",
+        "lines": [
+          [
+            65,
+            67
+          ]
+        ]
+      },
+      "old": {
+        "repo": "2025_noaxiom",
+        "commit": "33dbada25c7b98ff184a647dd7fecc76e18fcf03",
+        "path": "NoAxiom/vendor/virtio-drivers/src/lib.rs",
+        "blob": "5dcfb074e44d4f58165915a93c6ac7b54b95e003",
+        "lines": [
+          [
+            125,
+            127
+          ]
+        ]
+      },
+      "pairs": [
+        [
+          "pages",
+          "pages"
+        ]
+      ]
+    }
+  ]
+}

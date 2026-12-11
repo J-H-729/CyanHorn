@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CyanHorn · 深度比对报告</title>
+  <style>
+    :root { color-scheme: dark; --page: #0d1015; --panel: #161b22; --ink: #e9eef4; --line: #2b323d; --soft: #1f302e; --accent: #81e4c9; --warn: #493d2b; --error: #4d3034; }
+    body { max-width: 68rem; margin: 2rem auto; padding: 0 1rem; font: 15px/1.65 "Inter", "Microsoft YaHei UI", sans-serif; color: var(--ink); background: var(--page); }
+    article { padding: clamp(1rem,3vw,2rem); border-radius: 10px; background: var(--panel); border: 1px solid var(--line); }
+    h3 { margin-top: 2rem; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { padding: .45rem; text-align: left; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+    thead, .selected-candidate { background: var(--soft); }
+    code, .report-note { overflow-wrap: anywhere; }
+    .result-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .55rem; }
+    .result-metrics div { background: var(--soft); padding: .55rem; border-radius: .45rem; }
+    .result-metrics dd { font-size: 1.5rem; font-weight: 650; margin: 0; }
+    .result-metrics a { color: var(--accent); }
+    .candidate-commit { display: block; font-weight: normal; }
+    .candidate-score { display: flex; align-items: center; gap: .4rem; }
+    .candidate-score meter { min-width: 0; max-width: 7rem; flex: 1; }
+    .evidence { padding: .75rem 0; border-bottom: 1px solid var(--line); }
+    .evidence-references { margin-block: .4rem 0; padding-left: 1.3rem; }
+    .status { display: inline-block; margin-inline: .15rem; padding-inline: .3rem; border-radius: .25rem; background: var(--warn); }
+    .status[data-state=verified] { background: var(--soft); color: var(--accent); }
+    .status[data-state=mismatch], .status[data-state=unsupported] { background: var(--error); }
+    @media print {
+      :root { color-scheme: light; --page: white; --panel: white; --ink: #172633; --line: #ccd7db; --soft: #e6f1ea; --accent: #11654d; --warn: #f8efd9; --error: #fcebea; }
+      body, article { padding: 0; margin: 0; border: 0; }
+    }
+  </style>
+</head>
+<body><h1>深度比对报告</h1>
+
+
+
+
+<article>
+  <h2>submission 与 history</h2>
+  
+  <dl class="result-metrics">
+    <div><dt>历史候选</dt><dd><a href="#comparison-candidates">1</a></dd></div>
+    <div><dt>函数配对</dt><dd><a href="#comparison-evidence">1</a></dd>
+      <small>1 组已对照固定源码</small>
+      
+    </div>
+    <div><dt>源码引用已核验</dt><dd><a href="#comparison-evidence">2 / 2</a></dd></div>
+  </dl>
+  
+  <dl class="facts">
+    
+      <div><dt>submission 固定提交</dt><dd><code>d1935c7dd06ce1b61182f41ab5be5a590904b278</code></dd></div>
+    
+      <div><dt>history 固定提交</dt><dd><code>64132b64e73e3167d1b0c23970ca39d734a1c282</code></dd></div>
+    
+  </dl>
+  
+  <h3 id="comparison-candidates">历史候选排名</h3>
+  
+  <p class="report-note">检索词 <strong>Rust interrupts sys_gettimeofday</strong>。BM25 得分越高，作品与本次检索词越相关。</p>
+  
+  
+  <table class="candidate-ranking" aria-labelledby="comparison-candidates">
+    <thead><tr><th scope="col">排名</th><th scope="col">历史作品</th><th scope="col">BM25 得分</th></tr></thead>
+    <tbody>
+    
+      
+      
+      <tr class="selected-candidate">
+        <td>1</td>
+        <th scope="row">history
+          <span class="status" data-state="verified">本次对照</span>
+          <small class="candidate-commit"><code>64132b64e73e</code></small>
+        </th>
+        <td><div class="candidate-score"><meter min="0" max="0.5753641449035617" value="0.5753641449035617" aria-hidden="true"></meter><span>0.58</span></div></td>
+      </tr>
+    
+    </tbody>
+  </table>
+  
+  
+  <h3 id="comparison-evidence">函数与源码证据</h3>
+  <p class="report-note">以下实现差异来自已核验的函数定义与调用位置。运行时是否对相同输入产生相同结果，仍需有针对性的测试。</p>
+  
+  <p class="report-note">两个索引共有 0 个不同的函数哈希值。模块按路径归类。</p>
+  
+  
+    <div class="evidence">
+      <div class="evidence-heading">
+        <strong><code>sys_gettimeofday</code></strong>
+        <span>名称线索 · 参数与函数体对照</span>
+        <span class="status" data-state="verified">源码实现对照完成</span>
+      </div>
+      <ul class="evidence-references">
+      <li>待比作品有 1 个形参，用 buf 创建 UserBufferWriter，构造失败时通过 ? 提前返回。历史作品有 2 个形参，仅在 tv 非空时写回，为空时跳过写回，时区参数 tz 在函数体中未使用。</li>
+      <li>两侧都读取当前时间并写回用户缓冲区。待比作品中，get_timeval() 的结果 timeval 经 userwriter.copy_one_to_user 写入 buf（偏移 0）。历史作品中，TimeVal::now() 的结果由 timeval 引用，经 copy_to_user 写入 tv。</li>
+      
+      
+      
+      
+      
+        
+        
+        <li><small>待比作品</small>
+          <code>upload_d1935c7dd06ce1b6 · pantheon/kernel/src/syscall/impls/others.rs:50–60</code>
+          <span class="status" data-state="verified">源码已核验</span>
+          
+          
+          <p>函数定义覆盖 11 行。</p>
+          <div>第 55 行 · <code>let mut timeval = get_timeval();</code></div><div>第 56 行 · <code>let mut userwriter = UserBufferWriter::new(buf, core::mem::size_of::&lt;TimeVal&gt;())?;</code></div><div>第 59 行 · <code>Ok(0)</code></div>
+          
+        </li>
+      
+        
+        
+        <li><small>历史作品</small>
+          <code>upload_64132b64e73e3167 · os/src/syscall/process.rs:220–228</code>
+          <span class="status" data-state="verified">源码已核验</span>
+          
+          
+          <p>函数定义覆盖 9 行。</p>
+          <div>第 222 行 · <code>if !tv.is_null() {</code></div><div>第 223 行 · <code>let token = current_user_token();</code></div><div>第 225 行 · <code>copy_to_user(token, timeval, tv);</code></div>
+          
+        </li>
+      
+      </ul>
+    </div>
+  
+  
+  <h3>架构</h3>
+  <table><thead><tr><th>维度</th><th>待比作品</th><th>历史作品</th><th>结果</th></tr></thead><tbody>
+    
+      
+      <tr><th>目标架构</th><td>未知</td><td>未知</td><td>证据不足</td></tr>
+    
+      
+      <tr><th>基础内核</th><td>未知</td><td>未知</td><td>证据不足</td></tr>
+    
+      
+      <tr><th>语言</th><td>Rust</td><td>Rust</td><td>一致</td></tr>
+    
+  </tbody></table>
+  <h3>模块</h3>
+  <table><thead><tr><th>类别</th><th>待比作品函数</th><th>历史作品函数</th></tr></thead><tbody>
+    <tr><th>interrupts</th><td>1</td><td>—</td></tr><tr><th>process</th><td>—</td><td>1</td></tr>
+  </tbody></table>
+  <h3>开发历史</h3>
+  <table><thead><tr><th>统计</th><th>待比作品</th><th>历史作品</th></tr></thead><tbody>
+    
+      <tr><th>提交记录</th><td>0</td><td>0</td></tr>
+    
+      <tr><th>最早日期</th><td>—</td><td>—</td></tr>
+    
+      <tr><th>最近日期</th><td>—</td><td>—</td></tr>
+    
+      <tr><th>记录中的增加行数</th><td>—</td><td>—</td></tr>
+    
+      <tr><th>记录中的删除行数</th><td>—</td><td>—</td></tr>
+    
+  </tbody></table>
+
+<section><h4>submission 的代表提交</h4>
+<p>此快照没有可用的 Git 提交历史。</p></section>
+
+<section><h4>history 的代表提交</h4>
+<p>此快照没有可用的 Git 提交历史。</p></section>
+
+</article></body>
+</html>

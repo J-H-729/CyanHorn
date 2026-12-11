@@ -79,6 +79,8 @@ def compare_projects(
         new, old, pair_limit=pair_limit,
         read_new_definition=new_validator.verified_fragment if new_validator.source_repos else None,
         read_historical_definition=old_validator.verified_fragment if old_validator.source_repos else None,
+        new_module_helper=new_validator.module_helpers.resolve,
+        historical_module_helper=old_validator.module_helpers.resolve,
     )
     comparison, checks = verify_comparison(comparison, new_validator, old_validator)
     output = {

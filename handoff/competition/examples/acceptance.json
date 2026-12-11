@@ -1,0 +1,59 @@
+{
+  "status": "passed",
+  "inputs": {
+    "dataset": "a7.2",
+    "historical_snapshots": 11,
+    "external_snapshot": {
+      "project_id": "mit_xv6",
+      "commit_sha": "fa2ddcb7ca87a77af579380a6eafd5aff163b44f"
+    },
+    "selected_snapshot": {
+      "project_id": "2021_oskernel404",
+      "commit_sha": "8ffb4015950058f318d91c327789c05fb51fe02f"
+    }
+  },
+  "import": {
+    "files": 23,
+    "functions": 199,
+    "calls": 1062
+  },
+  "description": {
+    "model": "modelscope.cn/Qwen/Qwen3-4B-GGUF:latest",
+    "overview_source": "模型从已核实的中文事实中选取",
+    "references": 8,
+    "source_verified": 8,
+    "exports": [
+      "description.html",
+      "description.md"
+    ]
+  },
+  "comparison": {
+    "query": "C RISC-V memory kalloc scheduler filesystem",
+    "ranked_candidates": [
+      "2021_oskernel404",
+      "2022_oskernel-x",
+      "2023_byteos",
+      "2022_ftlos",
+      "2025_nighthawkos"
+    ],
+    "module_categories": 14,
+    "function_pairs": 8,
+    "source_verified": 16,
+    "pair_statuses": {
+      "needs_review": 8
+    }
+  },
+  "verification_controls": {
+    "index_only_pending_references": 16,
+    "altered_symbol": "unsupported"
+  },
+  "exports": [
+    "comparison.html",
+    "comparison.md"
+  ],
+  "web_upload": {
+    "source_verified": 16,
+    "repeatable_report": true,
+    "invalid_path_rejected": true
+  }
+}

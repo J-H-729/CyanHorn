@@ -7,6 +7,7 @@ from pathlib import PurePosixPath
 
 from .project_analysis import auxiliary_source
 from .serial_io import serial_direction, serial_evidence
+from .time_writeback import time_writeback_pair
 
 
 _IDENT = r"[A-Za-z_]\w*"
@@ -114,6 +115,9 @@ def context_evidence(left, right):
         return None
     if direction := serial_direction(left.name):
         return serial_evidence(left, right, direction)
+    if flow := time_writeback_pair(left, right):
+        first, second = flow
+        return f"两侧都读取当前时间并写回用户缓冲区。待比作品中，{first.operation}。历史作品中，{second.operation}。"
     if [p[1] for p in left.parameters] != [p[1] for p in right.parameters]:
         return None
     a, b = left.body, right.body

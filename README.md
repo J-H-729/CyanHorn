@@ -6,6 +6,8 @@ The system combines deterministic source analysis, historical-project retrieval,
 fixed-source evidence verification. It produces human-readable project descriptions and comparison
 reports for historical competition submissions and newly uploaded C, Rust, or mixed projects.
 
+[比赛演示、固定样本与复验命令](handoff/competition/README.md)
+
 ## Local setup
 
 ```powershell
@@ -69,7 +71,31 @@ python .\scripts\generate_comparison_report.py --project-id 2025_nighthawkos
 
 使用 `--data-root` 指定历史数据目录。传入 `--new-data-root` 可从单独的 A7.1 或 A7.2 格式数据目录读取待比作品。传入 `--query` 可指定技术关键词。使用 `--with-llm` 或在网页勾选「生成模型导读」，模型会从已形成的比对事实中选取两条。模型不可用时，网页仍提供源码对照和下载。
 
+留空检索词时，系统会结合语言、架构、模块以及待比源码中的函数名和调用名排序。它从正常解析的非辅助目录提取符号，最多选取 12 个在历史项目中较少出现的函数名。网页和导出报告会列出实际使用的检索词。排名用于选择对照作品，函数及调用差异可在源码证据中查看。
+
+可用下列命令复测已知来源的检索排名。脚本从每个固定提交按相同规则选择一个 C 或 Rust 文件，以统一文件名通过 ZIP 导入器重建索引，记录加入源码符号前后的原项目排名。每次复跑请指定新的输出文件。
+
+```powershell
+$v = '..\CyanHorn-validation'
+.\.venv\Scripts\python.exe .\scripts\check_candidate_retrieval.py --data-root "$v\kernprism_a7_2_data" --source-root "$v\KernPrism_A7_2_Source_Snapshots\repos" --output "$v\reports\candidate-retrieval-rerun.json"
+```
+
 对异名函数，系统先在相同文件扩展名、行跨度和扣除函数名后字节数相同的定义中，检查替换声明名后的 SHA-256。每次最多核对 256 个待比定义，单个不超过 32 KiB，跳过候选超出 12 个的分组和简单返回模板。调用特征检索要求两侧至少共享两个少见调用名称、调用名称集合的交并比达到 0.6，且互为唯一最佳候选。报告默认最多展示 8 对。函数拆分、合并和运行时行为等价仍需另行验证。
+
+有剩余展示名额时，系统还会检查跨模块的同名 C 或 Rust 文件。如果两边的文件名各自唯一，且至少有两个在各自文件内唯一定义的共同函数名，报告会列出其中尚未配对的同名函数。两边经核验的函数体仅由相同的一组无参调用语句组成时，报告可指出源码中调用次序的变化。
+
+### 复测函数配对
+
+固定样本包含四个内核提交的片段，以及 C、Rust 和跨语言的改写、拆合与无关对照。以下命令通过深度比对的网页上传入口测量候选精确率和召回率。每个案例指定历史作品，单独考察函数配对。每次运行请选新目录，结果中的 `summary.md` 链接到逐例导出。
+
+```powershell
+$v = '..\CyanHorn-validation'
+.\.venv\Scripts\python.exe .\scripts\check_function_pairs.py --source-root "$v\KernPrism_A7_2_Source_Snapshots\repos" --xv6-repo .\xv6-riscv --output "$v\reports\function-pairs-rerun"
+```
+
+四个额外固定项目的独立复核样本位于 `tests/fixtures/function_pair_holdout.json`。在同一命令中加上 `--cases .\tests\fixtures\function_pair_holdout.json`，并改用新的输出目录，即可单独复跑。
+
+深度比对还会用两侧的固定源码核对名称前后缀发生变化的 C 或 Rust 函数。程序检查形参数量及指针、引用所在位置，并在报告中列出共同的限定调用名、常量与运算、循环特征或直接返回的参数比较关系。只有名称候选在两侧均无歧义时才采用这条线索，每次最多检查 64 对。仅共享一对进入和退出记录的函数需要更多调用证据。该轮新增的串口、FAT 日期库及无关函数对照见 `tests/fixtures/function_pair_validation_v2.json`，可用同一脚本单独复跑。
 
 ### 导出历史作品描述
 
@@ -95,6 +121,10 @@ python .\scripts\run_app.py --data-root ..\CyanHorn-validation\kernprism_a7_2_da
 两边都选自同一历史数据目录时，程序会按各自的项目编号与提交核验两边的引用。独立导入的作品可通过 `--new-source-repo` 提供源码。NightHawkOS 的依赖清单和 Pantheon 的本地链接结果见[成员 B 复验记录](handoff/a7.2/04_evidence/local_source_and_link_review.md)。
 
 NightHawkOS 描述和比对报告中可查看比赛快照的依赖恢复记录，同时支持 HTML 和 Markdown 导出。核对开发仓库后，可通过 `--recovery-manifest` 传入新生成的 `recovery.json`。[候选开发版本核对方法](handoff/a7.2/04_evidence/local_source_and_link_review.md#核对候选开发仓库)
+
+依赖恢复清单旁附有 `userspace-result.json`。项目描述、深度比对及其导出按比赛提交、候选提交和各架构内核 SHA-256 匹配实测结果。LoongArch 的 QEMU 适配版单独列出。
+
+只有本地源码压缩包时，可用恢复工具的 `--candidate-zip` 核对六项指纹、封存候选 `lib/`，并从校验通过的原始 `.crate` 归档补齐第三方依赖。[源码 ZIP 的核对与恢复](handoff/a7.2/04_evidence/local_source_and_link_review.md#核对没有-git-历史的源码-zip)
 
 比对和描述报告都会检查引用的项目、函数名、文件路径与行号。比对时传入 `--new-source-repo` 和 `--historical-source-repo`，或描述时传入 `--source-repo`，还会从本地 Git 仓库读取固定提交的源码，核对函数字节区间和 SHA-256。比对报告的 `evidence_checks` 保留每条引用的核对结果。同名候选和模型生成的技术判断保留待复核标记。
 
@@ -144,7 +174,7 @@ python .\scripts\run_system_acceptance.py --data-root .\kernprism_a7_2_data `
   --xv6-repo .\xv6-riscv --oskernel-repo .\oskernel2021-404
 ```
 
-脚本导入 xv6，在 A7.2 中检索历史候选并对排名第一的 OSKernel2021-404 生成描述和比对报告。通过后，`data/reports/system-acceptance` 会保存 `acceptance.json`、`description.json` 和三种格式的比对报告（JSON、HTML、Markdown）。重复运行时用 `--output` 指定新的目录。
+脚本导入 xv6，在 A7.2 中检索历史候选，生成 OSKernel2021-404 的作品描述及双方的比对报告，并检查两种文档在 HTML 和 Markdown 中的固定提交与源码行号。通过后，`data/reports/system-acceptance` 会保存 `acceptance.json` 和两种报告各自的 JSON、HTML、Markdown。加上 `--require-model` 可要求作品描述实际使用配置的模型。重复运行时用 `--output` 指定新的目录。
 
 固定用例导入 23 个 C 文件、199 个函数和 1,062 条调用记录，从 11 个历史快照中返回 5 个候选。描述报告核验了 8 处源码引用，比对报告核验了 16 处。验收还将同一份 C 源码 ZIP 上传两次并核对两份结果、16 处源码引用与两个导出格式。固定样本中的 8 组同名函数均已完成静态语义复核。
 

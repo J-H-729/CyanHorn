@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CyanHorn · 深度比对报告</title>
+  <style>
+    :root { color-scheme: dark; --page: #0d1015; --panel: #161b22; --ink: #e9eef4; --line: #2b323d; --soft: #1f302e; --accent: #81e4c9; --warn: #493d2b; --error: #4d3034; }
+    body { max-width: 68rem; margin: 2rem auto; padding: 0 1rem; font: 15px/1.65 "Inter", "Microsoft YaHei UI", sans-serif; color: var(--ink); background: var(--page); }
+    article { padding: clamp(1rem,3vw,2rem); border-radius: 10px; background: var(--panel); border: 1px solid var(--line); }
+    h3 { margin-top: 2rem; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { padding: .45rem; text-align: left; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+    thead, .selected-candidate { background: var(--soft); }
+    code, .report-note { overflow-wrap: anywhere; }
+    .result-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .55rem; }
+    .result-metrics div { background: var(--soft); padding: .55rem; border-radius: .45rem; }
+    .result-metrics dd { font-size: 1.5rem; font-weight: 650; margin: 0; }
+    .result-metrics a { color: var(--accent); }
+    .candidate-commit { display: block; font-weight: normal; }
+    .candidate-score { display: flex; align-items: center; gap: .4rem; }
+    .candidate-score meter { min-width: 0; max-width: 7rem; flex: 1; }
+    .evidence { padding: .75rem 0; border-bottom: 1px solid var(--line); }
+    .evidence-references { margin-block: .4rem 0; padding-left: 1.3rem; }
+    .status { display: inline-block; margin-inline: .15rem; padding-inline: .3rem; border-radius: .25rem; background: var(--warn); }
+    .status[data-state=verified] { background: var(--soft); color: var(--accent); }
+    .status[data-state=mismatch], .status[data-state=unsupported] { background: var(--error); }
+    @media print {
+      :root { color-scheme: light; --page: white; --panel: white; --ink: #172633; --line: #ccd7db; --soft: #e6f1ea; --accent: #11654d; --warn: #f8efd9; --error: #fcebea; }
+      body, article { padding: 0; margin: 0; border: 0; }
+    }
+  </style>
+</head>
+<body><h1>深度比对报告</h1>
+
+
+
+
+<article>
+  <h2>MIT xv6 RISC-V 与 OSKernel2021-404</h2>
+  
+  <dl class="result-metrics">
+    <div><dt>历史候选</dt><dd><a href="#comparison-candidates">5</a></dd></div>
+    <div><dt>函数配对</dt><dd><a href="#comparison-evidence">8</a></dd>
+      <small>8 组已对照固定源码</small>
+      
+    </div>
+    <div><dt>源码引用已核验</dt><dd><a href="#comparison-evidence">16 / 16</a></dd></div>
+  </dl>
+  
+  <dl class="facts">
+    
+      <div><dt>MIT xv6 RISC-V 固定提交</dt><dd><code>fa2ddcb7ca87a77af579380a6eafd5aff163b44f</code></dd></div>
+    
+      <div><dt>OSKernel2021-404 固定提交</dt><dd><code>8ffb4015950058f318d91c327789c05fb51fe02f</code></dd></div>
+    
+  </dl>
+  
+  <h3 id="comparison-candidates">历史候选排名</h3>
+  
+  <p class="report-note">检索词 <strong>C RISC-V memory kalloc scheduler filesystem</strong>。BM25 得分越高，作品与本次检索词越相关。</p>
+  
+  
+  <table class="candidate-ranking" aria-labelledby="comparison-candidates">
+    <thead><tr><th scope="col">排名</th><th scope="col">历史作品</th><th scope="col">BM25 得分</th></tr></thead>
+    <tbody>
+    
+      
+      
+      <tr class="selected-candidate">
+        <td>1</td>
+        <th scope="row">OSKernel2021-404
+          <span class="status" data-state="verified">本次对照</span>
+          <small class="candidate-commit"><code>8ffb40159500</code></small>
+        </th>
+        <td><div class="candidate-score"><meter min="0" max="4.3643583874098235" value="4.3643583874098235" aria-hidden="true"></meter><span>4.36</span></div></td>
+      </tr>
+    
+      
+      
+      <tr>
+        <td>2</td>
+        <th scope="row">OSKernel2022-X
+          
+          <small class="candidate-commit"><code>6c6b40220728</code></small>
+        </th>
+        <td><div class="candidate-score"><meter min="0" max="4.3643583874098235" value="2.0286963451282083" aria-hidden="true"></meter><span>2.03</span></div></td>
+      </tr>
+    
+      
+      
+      <tr>
+        <td>3</td>
+        <th scope="row">ByteOS
+          
+          <small class="candidate-commit"><code>da30f1c5a277</code></small>
+        </th>
+        <td><div class="candidate-score"><meter min="0" max="4.3643583874098235" value="1.6055551283831793" aria-hidden="true"></meter><span>1.61</span></div></td>
+      </tr>
+    
+      
+      
+      <tr>
+        <td>4</td>
+        <th scope="row">FTL OS
+          
+          <small class="candidate-commit"><code>f3f76b6b7200</code></small>
+        </th>
+        <td><div class="candidate-score"><meter min="0" max="4.3643583874098235" value="1.577314436696825" aria-hidden="true"></meter><span>1.58</span></div></td>
+      </tr>
+    
+      
+      
+      <tr>
+        <td>5</td>
+        <th scope="row">NighthawkOS
+          
+          <small class="candidate-commit"><code>db76d0767aaf</code></small>
+        </th>
+        <td><div class="candidate-score"><meter min="0" max="4.3643583874098235" value="1.4354341695030972" aria-hidden="true"></meter><span>1.44</span></div></td>
+      </tr>
+    
+    </tbody>
+  </table>
+  
+  
+  <h3 id="comparison-evidence">函数与源码证据</h3>
+  <p class="report-note">以下实现差异来自已核验的函数定义与调用位置。运行时是否对相同输入产生相同结果，仍需有针对性的测试。</p>
+  
+  <p class="report-note">两个索引共有 0 个不同的函数哈希值。模块按路径归类。</p>
+  
+  
+    <div class="evidence">
+      <div class="evidence-heading">
+        <strong><code>virtio_disk_rw</code></strong>
+        <span>同模块同名</span>
+        <span class="status" data-state="verified">源码实现对照完成</span>
+      </div>
+      <ul class="evidence-references">
+      
+      
+      
+      
+      <li>两侧均调用了索引中可定位的函数 <code>alloc3_desc、free_chain</code>。</li>
+      
+      
+        
+        
+        <li><small>待比作品</small>
+          <code>mit_xv6 · kernel/virtio_disk.c:215–298</code>
+          <span class="status" data-state="verified">源码已核验</span>
+          
+          
+          <p>函数定义覆盖 84 行。</p>
+          <div>第 220 行 · <code>acquire(&amp;disk.vdisk_lock);</code></div><div>第 229 行 · <code>if (alloc3_desc(idx) == 0) {</code></div><div>第 297 行 · <code>release(&amp;disk.vdisk_lock);</code></div>
+          
+        </li>
+      
+        
+        
+        <li><small>历史作品</small>
+          <code>2021_oskernel404 · drivers/sdcard/virtio_disk.c:175–260</code>
+          <span class="status" data-state="verified">源码已核验</span>
+          
+          
+          <p>函数定义覆盖 86 行。</p>
+          <div>第 189 行 · <code>if(alloc3_desc(idx) == 0) {</code></div><div>第 193 行 · <code>do_block(&amp;current_running-&gt;list, &amp;fileop_queue);</code></div><div>第 257 行 · <code>free_chain(idx[0]);</code></div>
+          
+        </li>
+      
+      </ul>
+    </div>
+  
+    <div class="evidence">
+      <div class="evidence-heading">
+        <strong><code>alloc3_desc</code></strong>
+        <span>同模块同名</span>
+        <span class="status" data-state="verified">源码实现对照完成</span>
+      </div>
+      <ul class="evidence-references">
+      
+      
+      
+      
+      <li>两侧均调用了索引中可定位的函数 <code>alloc_desc、free_desc</code>。</li>
+      
+      
+        
+        
+        <li><small>待比作品</small>
+          <code>mit_xv6 · kernel/virtio_disk.c:201–213</code>
+          <span class="status" data-state="verified">源码已核验</span>
+          
+          
+          <p>函数定义覆盖 13 行。</p>
+          <div>第 205 行 · <code>idx[i] = alloc_desc();</code></div><div>第 208 行 · <code>free_desc(idx[j]);</code></div>
+          
+        </li>
+      
+        
+        
+        <li><small>历史作品</small>
+          <code>2021_oskernel404 · drivers/sdcard/virtio_disk.c:161–173</code>
+          <span class="status" data-state="verified">源码已核验</span>
+          
+          
+          <p>函数定义覆盖 13 行。</p>
+          <div>第 165 行 · <code>idx[i] = alloc_desc();</code></div><div>第 168 行 · <code>free_desc(idx[j]);</code></div>
+          
+        </li>
+      
+      </ul>
+    </div>
+  
+    <div class="evidence">
+      <div class="evidence-heading">
+        <strong><code>free_chain</code></strong>
+        <span>同模块同名</span>
+        <span class="status" data-state="verified">源码实现对照完成</span>
+      </div>
+      <ul class="evidence-references">
+      
+      
+      
+      
+      <li>两侧均调用了索引中可定位的函数 <code>free_desc</code>。</li>
+      
+      
+        
+        
+        <li><small>待比作品</small>
+          <code>mit_xv6 · kernel/virtio_disk.c:185–197</code>
+          <span class="status" data-state="verified">源码已核验</span>
+          
+          
+          <p>函数定义覆盖 13 行。第 188 行的循环条件是 1。</p>
+          <div>第 191 行 · <code>free_desc(i);</code></div>
+          
+        </li>
+      
+        
+        
+        <li><small>历史作品</small>
+          <code>2021_oskernel404 · drivers/sdcard/virtio_disk.c:149–159</code>
+          <span class="status" data-state="verified">源码已核验</span>
+          
+          
+          <p>函数定义覆盖 11 行。第 152 行的循环条件是 1。</p>
+          <div>第 153 行 · <code>free_desc(i);</code></div>
+          
+        </li>
+      
+      </ul>
+    </div>
+  
+    <div class="evidence">
+      <div class="evidence-heading">
+        <strong><code>virtio_disk_init</code></strong>
+        <span>同模块同名</span>
+        <span class="status" data-state="verified">源码实现对照完成</span>
+      </div>
+      <ul class="evidence-references">
+      
+      
+      
+      <li>候选依据为同模块同名。两侧是否承担相同职责仍需核对。</li>
+      
+      
+      
+        
+        
+        <li><small>待比作品</small>
+          <code>mit_xv6 · kernel/virtio_disk.c:61–153</code>
+          <span class="status" data-state="verified">源码已核验</span>
+          
+          
+          <p>函数定义覆盖 93 行。</p>
+          <div>第 66 行 · <code>initlock(&amp;disk.vdisk_lock, &#34;virtio_disk&#34;);</code></div><div>第 68 行 · <code>if (*R(VIRTIO_MMIO_MAGIC_VALUE) != 0x74726976 ||</code></div><div>第 150 行 · <code>*R(VIRTIO_MMIO_STATUS) = status;</code></div>
+          
+        </li>
+      
+        
+        
+        <li><small>历史作品</small>
+          <code>2021_oskernel404 · drivers/sdcard/virtio_disk.c:53–117</code>
+          <span class="status" data-state="verified">源码已核验</span>
+          
+          
+          <p>函数定义覆盖 65 行。</p>
+          <div>第 60 行 · <code>if(*R(VIRTIO_MMIO_MAGIC_VALUE) != 0x74726976 ||</code></div><div>第 61 行 · <code>*R(VIRTIO_MMIO_VERSION) != 1 ||</code></div><div>第 104 行 · <code>*R(VIRTIO_MMIO_QUEUE_PFN) = ((uint64)disk.pages) &gt;&gt; PGSHIFT;</code></div>
+          
+        </li>
+      
+      </ul>
+    </div>
+  
+    <div class="evidence">
+      <div class="evidence-heading">
+        <strong><code>virtio_disk_intr</code></strong>
+        <span>同模块同名</span>
+        <span class="status" data-state="verified">源码实现对照完成</span>
+      </div>
+      <ul class="evidence-references">
+      
+      
+      
+      <li>候选依据为同模块同名。两侧是否承担相同职责仍需核对。</li>
+      
+      
+      
+        
+        
+        <li><small>待比作品</small>
+          <code>mit_xv6 · kernel/virtio_disk.c:300–333</code>
+          <span class="status" data-state="verified">源码已核验</span>
+          
+          
+          <p>函数定义覆盖 34 行。</p>
+          <div>第 303 行 · <code>acquire(&amp;disk.vdisk_lock);</code></div><div>第 311 行 · <code>*R(VIRTIO_MMIO_INTERRUPT_ACK) = *R(VIRTIO_MMIO_INTERRUPT_STATUS) &amp; 0x3;</code></div><div>第 332 行 · <code>release(&amp;disk.vdisk_lock);</code></div>
+          
+        </li>
+      
+        
+        
+        <li><small>历史作品</small>
+          <code>2021_oskernel404 · drivers/sdcard/virtio_disk.c:262–283</code>
+          <span class="status" data-state="verified">源码已核验</span>
+          
+          
+          <p>函数定义覆盖 22 行。</p>
+          <div>第 272 行 · <code>assert(0);</code></div><div>第 275 行 · <code>do_unblock(fileop_queue.next);</code></div><div>第 280 行 · <code>*R(VIRTIO_MMIO_INTERRUPT_ACK) = *R(VIRTIO_MMIO_INTERRUPT_STATUS) &amp; 0x3;</code></div>
+          
+        </li>
+      
+      </ul>
+    </div>
+  
+    <div class="evidence">
+      <div class="evidence-heading">
+        <strong><code>kfree</code></strong>
+        <span>同模块同名</span>
+        <span class="status" data-state="verified">源码实现对照完成</span>
+      </div>
+      <ul class="evidence-references">
+      
+      
+      
+      <li>候选依据为同模块同名。两侧是否承担相同职责仍需核对。</li>
+      
+      
+      
+        
+        
+        <li><small>待比作品</small>
+          <code>mit_xv6 · kernel/kalloc.c:46–63</code>
+          <span class="status" data-state="verified">源码已核验</span>
+          
+          
+          <p>函数定义覆盖 18 行。</p>
+          <div>第 52 行 · <code>panic(&#34;kfree&#34;);</code></div><div>第 55 行 · <code>memset(pa, 1, PGSIZE);</code></div><div>第 62 行 · <code>release(&amp;kmem.lock);</code></div>
+          
+        </li>
+      
+        
+        
+        <li><small>历史作品</small>
+          <code>2021_oskernel404 · kernel/mm/mm.c:444–447</code>
+          <span class="status" data-state="verified">源码已核验</span>
+          
+          
+          <p>函数定义覆盖 4 行。</p>
+          <div>第 446 行 · <code>freePage(p);</code></div>
+          
+        </li>
+      
+      </ul>
+    </div>
+  
+    <div class="evidence">
+      <div class="evidence-heading">
+        <strong><code>memcmp</code></strong>
+        <span>名称线索 · 参数与函数体对照</span>
+        <span class="status" data-state="verified">源码实现对照完成</span>
+      </div>
+      <ul class="evidence-references">
+      
+      <li>两侧均有 3 个形参。函数体均包含循环及递增、递减或累加操作。</li>
+      
+      
+      
+      
+      
+        
+        
+        <li><small>待比作品</small>
+          <code>mit_xv6 · kernel/string.c:14–28</code>
+          <span class="status" data-state="verified">源码已核验</span>
+          
+          
+          <p>函数定义覆盖 15 行。</p>
+          
+          
+        </li>
+      
+        
+        
+        <li><small>历史作品</small>
+          <code>2021_oskernel404 · libs/string.c:19–27</code>
+          <span class="status" data-state="verified">源码已核验</span>
+          
+          
+          <p>函数定义覆盖 9 行。</p>
+          
+          
+        </li>
+      
+      </ul>
+    </div>
+  
+    <div class="evidence">
+      <div class="evidence-heading">
+        <strong><code>memmove</code></strong>
+        <span>名称线索 · 参数与函数体对照</span>
+        <span class="status" data-state="verified">源码实现对照完成</span>
+      </div>
+      <ul class="evidence-references">
+      <li>声明的返回类型不同。待比作品为 void *（指针），历史作品为 void。</li>
+      <li>两侧均有 3 个形参。函数体均包含循环及递增、递减或累加操作。</li>
+      
+      
+      
+      
+      
+        
+        
+        <li><small>待比作品</small>
+          <code>mit_xv6 · kernel/string.c:30–51</code>
+          <span class="status" data-state="verified">源码已核验</span>
+          
+          
+          <p>函数定义覆盖 22 行。</p>
+          
+          
+        </li>
+      
+        
+        
+        <li><small>历史作品</small>
+          <code>2021_oskernel404 · libs/string.c:29–39</code>
+          <span class="status" data-state="verified">源码已核验</span>
+          
+          
+          <p>函数定义覆盖 11 行。</p>
+          
+          
+        </li>
+      
+      </ul>
+    </div>
+  
+  
+  <h3>架构</h3>
+  <table><thead><tr><th>维度</th><th>待比作品</th><th>历史作品</th><th>结果</th></tr></thead><tbody>
+    
+      
+      <tr><th>目标架构</th><td>RISC-V</td><td>RISC-V64</td><td>架构家族一致，位宽信息待确认</td></tr>
+    
+      
+      <tr><th>基础内核</th><td>未知</td><td>未知</td><td>证据不足</td></tr>
+    
+      
+      <tr><th>语言</th><td>C</td><td>C</td><td>一致</td></tr>
+    
+  </tbody></table>
+  <h3>模块</h3>
+  <table><thead><tr><th>类别</th><th>待比作品函数</th><th>历史作品函数</th></tr></thead><tbody>
+    <tr><th>architecture</th><td>—</td><td>88</td></tr><tr><th>drivers</th><td>16</td><td>74</td></tr><tr><th>filesystem</th><td>52</td><td>4</td></tr><tr><th>include</th><td>—</td><td>37</td></tr><tr><th>init</th><td>—</td><td>3</td></tr><tr><th>interrupts</th><td>14</td><td>19</td></tr><tr><th>kernel</th><td>56</td><td>127</td></tr><tr><th>libs</th><td>—</td><td>21</td></tr><tr><th>memory</th><td>24</td><td>59</td></tr><tr><th>process</th><td>37</td><td>68</td></tr><tr><th>tests</th><td>—</td><td>1</td></tr><tr><th>tiny_libc</th><td>—</td><td>22</td></tr><tr><th>tools</th><td>—</td><td>11</td></tr><tr><th>user</th><td>—</td><td>11</td></tr>
+  </tbody></table>
+  <h3>开发历史</h3>
+  <table><thead><tr><th>统计</th><th>待比作品</th><th>历史作品</th></tr></thead><tbody>
+    
+      <tr><th>提交记录</th><td>150</td><td>244</td></tr>
+    
+      <tr><th>最早日期</th><td>2024-11-13T15:25:23-05:00</td><td>2020-10-15T13:38:35+00:00</td></tr>
+    
+      <tr><th>最近日期</th><td>2026-11-05T08:38:31-08:00</td><td>2021-08-21T02:12:54-07:00</td></tr>
+    
+      <tr><th>记录中的增加行数</th><td>4209</td><td>3888399</td></tr>
+    
+      <tr><th>记录中的删除行数</th><td>3132</td><td>3234496</td></tr>
+    
+  </tbody></table>
+
+<section><h4>MIT xv6 RISC-V 的代表提交</h4><p>范围为整个仓库从固定提交沿第一父提交回溯的最近 150 条以内记录。</p>
+
+<p>按提交时间抽取的源码变更。增删行数对应所列文件。</p>
+<ul><li>2024-11-13 · <code title="f8a26e9fd3df52cbabb6948a55aea5c1e9abdd11">f8a26e9fd3df</code> · <code>kernel/file.c</code>（+0 / −2）</li><li>2026-05-19 · <code title="f8973b5453aae0096261e51228f90efe37193307">f8973b5453aa</code> · <code>kernel/syscall.c</code>（+1 / −1）</li><li>2026-11-05 · <code title="ffe25cbdc831aaad2aca3afa5405075b0d4c3169">ffe25cbdc831</code> · <code>user/usertests.c</code>（+26 / −0）</li></ul>
+</section>
+
+<section><h4>OSKernel2021-404 的代表提交</h4>
+
+<p>按提交时间抽取的源码变更。增删行数对应所列文件。</p>
+<ul><li>2020-10-15 · <code title="a72d8d22f2bbf5724761bdb24e7a8e685b1a64fa">a72d8d22f2bb</code> · <code>libs/printk.c</code>（+258 / −0）</li><li>2021-05-29 · <code title="9a3d5a6878658534193cbfe80041b4d02e0d0da6">9a3d5a687865</code> · <code>kernel/fat32/fat32.c</code>（+8 / −2）</li><li>2021-08-21 · <code title="5fa3f10325a70ee47bae69933e24bb9a3d2cb244">5fa3f10325a7</code> · <code>kernel/user_programs.c</code>（+1 / −1）</li></ul>
+</section>
+
+</article></body>
+</html>

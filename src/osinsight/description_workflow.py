@@ -11,6 +11,9 @@ from .schemas import DescriptionReport, EvidenceRef
 from .verification import ReportEvidenceValidator
 
 
+MODEL_OVERVIEW_SOURCE = "模型从已核实的中文事实中选取"
+
+
 def _source_examples(bundle, limit):
     calls = Counter(edge.caller_id for edge in bundle.call_edges)
     calls.update(edge.callee_id for edge in bundle.call_edges if edge.callee_id)
@@ -96,7 +99,7 @@ def describe_project(
             facts.append(f"在 {refs[i].file_path} 中，已核验 {refs[i].symbol} 的定义。{detail['summary']}")
     try:
         overview = select_indexed_facts(llm or LLMClient(LLMConfig.from_env()), facts)
-        overview_source = "模型从已核实的中文事实中选取"
+        overview_source = MODEL_OVERVIEW_SOURCE
     except (ValueError, RuntimeError, OSError):
         overview = facts[0] + facts[-1]
         overview_source = "索引自动摘要（模型不可用或未返回有效选择）"

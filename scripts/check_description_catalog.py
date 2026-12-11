@@ -9,6 +9,7 @@ import re
 from flask import template_rendered
 
 from osinsight.data import KernPrismLoader
+from osinsight.description_workflow import MODEL_OVERVIEW_SOURCE
 from run_app import create_app
 
 
@@ -17,6 +18,7 @@ def main():
     parser.add_argument("--data-root", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--require-verified", action="store_true", help="Fail if any cited definition lacks fixed-source verification.")
+    parser.add_argument("--require-model", action="store_true", help="Require model-selected overviews on every snapshot.")
     args = parser.parse_args()
     loader = KernPrismLoader(args.data_root)
     app = create_app(loader, loader)
@@ -35,6 +37,8 @@ def main():
             if response.status_code != 200:
                 raise RuntimeError(f"{key}: HTTP {response.status_code}")
             report = rendered["description"]
+            if args.require_model and report["overview_source"] != MODEL_OVERVIEW_SOURCE:
+                raise ValueError(f"Model-backed description required: {key}")
             refs = report["evidence"]
             exports = rendered["exports"]
             if not re.search(r"[\u4e00-\u9fff]", report["overview"]) or not refs or not report["modules"]:

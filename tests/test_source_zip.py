@@ -26,6 +26,115 @@ def upload(files):
 
 
 class SourceZipTests(unittest.TestCase):
+    def test_child_module_resolution_requires_the_unique_visible_definition(self):
+        from osinsight.verification.rust_modules import RustModuleHelpers
+
+        parent, child = "src/lib.rs", "src/bits.rs"
+        outer = b"pub fn align_up(x: u32, a: u32) -> u32 { bits::clear(x + a - 1, a) }"
+        mask = b"pub fn clear(x: u32, a: u32) -> u32 { x & !(a - 1) }"
+        def find(decl=b"mod bits;", body=mask, extra=None, spelling="bits::clear"):
+            blobs = {parent: decl + b"\n" + outer, child: body, **(extra or {})}
+            caller = SimpleNamespace(file_path=parent, function_name="align_up", start_byte=len(decl) + 1)
+            target = SimpleNamespace(start_byte=body.index(b"fn clear") if b"pub fn clear" not in body
+                                     else body.index(b"pub fn clear"), parse_status="ok")
+            resolver = RustModuleHelpers(blobs.get, {(child, "clear"): [target]})
+            return resolver.find(caller, spelling)
+        try:
+            rust_definitions({"probe.rs": b"fn probe() {}"})
+        except IndexerUnavailable as error:
+            self.skipTest(str(error))
+        self.assertIsNotNone(find())
+        for decl in (b"// mod bits;", b'mod bits {}', b'#[path="alt.rs"] mod bits;',
+                     b'#[cfg(feature="a")] mod bits; mod bits;', b'const DOC: &str = "mod bits;";'):
+            self.assertIsNone(find(decl=decl))
+        for body in (mask.removeprefix(b"pub "), b"mod nested { " + mask + b" }",
+                     b"#[cfg(feature=\"other\")] " + mask, mask + b"\n" + mask):
+            self.assertIsNone(find(body=body))
+        self.assertIsNone(find(extra={"src/bits/mod.rs": b"// second source location"}))
+        self.assertIsNone(find(spelling="clear"))
+        self.assertIsNone(find(spelling="other::clear"))
+        self.assertIsNone(find(decl=b"mod bits; use self::bits::clear as different;", spelling="clear"))
+        grouped = b"mod bits;\nuse self::{bits::{self as masks, clear as floor_mask}};"
+        for call in ("masks::clear", "self::floor_mask", "floor_mask"):
+            self.assertIsNotNone(find(decl=grouped, spelling=call))
+        for conflict in (b"use self::other::clear as floor_mask;", b"use self::other::*;",
+                         b"fn floor_mask() {}"):
+            self.assertIsNone(find(decl=grouped + conflict, spelling="floor_mask"))
+        self.assertIsNone(find(decl=b"mod bits; use self::other as bits;", spelling="bits::clear"))
+
+    def test_import_alias_evidence_requires_the_definition_from_the_named_module(self):
+        from osinsight.analysis import build_comparison_report
+        from osinsight.verification import ReportEvidenceValidator, verify_comparison
+
+        try:
+            rust_definitions({"probe.rs": b"fn probe() {}"})
+        except IndexerUnavailable as error:
+            self.skipTest(str(error))
+        helper = b"pub fn clear(x: u32, a: u32) -> u32 { x & !(a - 1) }"
+        files = {"src/lib.rs": b"mod mask;\nmod other;\nuse self::mask::{\n    clear as floor_mask,\n};\n"
+                               b"pub fn align_up(x: u32, a: u32) -> u32 { floor_mask(x + a - 1, a) }",
+                 "src/mask.rs": helper, "src/other.rs": helper}
+        peer = {"math/round.rs": b"fn align_ceil(x: u32, a: u32) -> u32 { (x + a - 1) & !(a - 1) }"}
+        with TemporaryDirectory(dir=Path.cwd()) as temp:
+            bundles, validators = [], []
+            for label, data in (("new", files), ("old", peer)):
+                work = Path(temp) / label
+                work.mkdir()
+                loader, repo = prepare_uploaded_project(upload(data), work)
+                row, = loader.catalog()
+                bundle = loader.load_bundle(row["project_id"], row["commit_sha"])
+                bundles.append(bundle)
+                validators.append(ReportEvidenceValidator(bundle, repo))
+            new, old = validators
+            raw = build_comparison_report(*bundles, read_new_definition=new.verified_fragment,
+                                          read_historical_definition=old.verified_fragment,
+                                          new_module_helper=new.module_helpers.resolve)
+            verified, _ = verify_comparison(raw, new, old)
+            pair, = verified.function_comparison
+            self.assertIn("floor_mask（由 src/lib.rs:4 导入，对应 self::mask::clear）", pair["source_clue"])
+            idx, _ = pair["rounding_helper_indices"]
+            refs = list(verified.evidence)
+            self.assertEqual(refs[idx].file_path, "src/mask.rs")
+            refs[idx] = refs[idx].model_copy(update={"file_path": "src/other.rs"})
+            altered, checks = verify_comparison(verified.model_copy(update={"evidence": refs}), new, old)
+            self.assertEqual(checks[idx].source_status, "verified")
+            self.assertEqual(altered.function_comparison[0]["verification_status"], "unsupported")
+            self.assertNotIn("source_clue", altered.function_comparison[0])
+
+    def test_cross_file_rounding_through_the_upload_and_exports(self):
+        try:
+            rust_definitions({"probe.rs": b"fn probe() {}"})
+        except IndexerUnavailable as error:
+            self.skipTest(str(error))
+        helper = b"pub(super) fn clear(x: u32, a: u32) -> u32 { x & !(a - 1) }"
+        with TemporaryDirectory(dir=Path.cwd()) as directory:
+            old = {"old/mod.rs": b"mod mask;\nuse self::mask::clear;\n"
+                                 b"fn align_ceil(x: u32, a: u32) -> u32 { clear(x + (a - 1), a) }",
+                   "old/mask/mod.rs": helper}
+            history, repo = prepare_uploaded_project(upload(old), Path(directory))
+            app = create_app(history, history, historical_source_repo=repo)
+            rendered = {}
+            def capture(sender, template, context, **extra):
+                if template.name == "home.html":
+                    rendered.update(context)
+            new = {"new/lib.rs": b"mod page;",
+                   "new/page.rs": b"mod bits;\nfn align_up(x: u32, a: u32) -> u32 { self::bits::clear(x + a - 1, a) }",
+                   "new/page/bits.rs": helper.replace(b"pub(super)", b"pub(crate)"),
+                   "unrelated/bits.rs": helper.replace(b"x & !", b"x | !")}
+            with app.test_client() as client, template_rendered.connected_to(capture, app):
+                response = client.post("/?view=comparison", data={"source_zip": (upload(new).stream, "new.zip")})
+            self.assertEqual(response.status_code, 200)
+            comparison = rendered["report"]["comparison"]
+            pair, = [r for r in comparison["function_comparison"] if r["match"] == "rounding_operation"]
+            self.assertIn("self::bits::clear", pair["source_clue"])
+            locations = [comparison["evidence"][i]["file_path"] for i in pair["rounding_helper_indices"]]
+            self.assertEqual(locations, ["new/page/bits.rs", "old/mask/mod.rs"])
+            self.assertTrue(all(r["source_status"] == "verified" for r in rendered["report"]["evidence_checks"]))
+            for content in rendered["exports"].values():
+                for path in locations:
+                    self.assertIn(path + ":1–1", content.replace(chr(92), ""))
+                self.assertIn("子模块辅助函数", content)
+
     def test_delegated_rounding_checks_each_helper_against_its_call_and_snapshot(self):
         from osinsight.analysis import build_comparison_report
         from osinsight.verification import ReportEvidenceValidator, verify_comparison

@@ -74,7 +74,7 @@
 {{ '  ' }}- {{ '待比作品' if loop.first else '历史作品' }} · {{ md(ref.project_id) }} · {{ md(ref.file_path) }}:{{ ref.start_line }}–{{ ref.end_line }} · {{ labels.source_labels[state] }}
 {% if pair.match == 'rounding_operation' and pair.source_clue and pair.rounding_helper_indices and pair.rounding_helper_indices[loop.index0] is not none -%}
 {% set helper = result.evidence[pair.rounding_helper_indices[loop.index0]] -%}
-{{ '    ' }}- 本地辅助函数 {{ md(helper.symbol) }} · {{ md(helper.file_path) }}:{{ helper.start_line }}–{{ helper.end_line }}
+{{ '    ' }}- {{ '子模块辅助函数' if helper.file_path != ref.file_path else '本地辅助函数' }} {{ md(helper.symbol) }} · {{ md(helper.file_path) }}:{{ helper.start_line }}–{{ helper.end_line }}
 {% endif -%}
 {% if pair.implementation_comparison -%}
 {% set detail = pair.implementation_comparison[loop.index0] -%}
@@ -93,7 +93,7 @@
 {{ '  ' }}- {{ '待比作品' if ref.project_id == report.new_project.project_id else '历史作品' }} · {{ md(ref.symbol) }} · {{ md(ref.file_path) }}:{{ ref.start_line }}–{{ ref.end_line }}
 {% if diff.rounding_helper_indices and diff.rounding_helper_indices[loop.index0] is not none -%}
 {% set helper = result.evidence[diff.rounding_helper_indices[loop.index0]] -%}
-{{ '    ' }}- 本地辅助函数 {{ md(helper.symbol) }} · {{ md(helper.file_path) }}:{{ helper.start_line }}–{{ helper.end_line }}
+{{ '    ' }}- {{ '子模块辅助函数' if helper.file_path != ref.file_path else '本地辅助函数' }} {{ md(helper.symbol) }} · {{ md(helper.file_path) }}:{{ helper.start_line }}–{{ helper.end_line }}
 {% endif -%}
 {% endfor %}
 {% endfor -%}

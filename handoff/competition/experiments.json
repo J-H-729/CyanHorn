@@ -1,0 +1,158 @@
+{
+  "source_ablation": {
+    "function_pairs": 8,
+    "references": 16,
+    "fixed_source": {
+      "index_statuses": {
+        "matched": 16
+      },
+      "source_statuses": {
+        "verified": 16
+      },
+      "claim_statuses": {
+        "verified": 16
+      },
+      "pair_statuses": {
+        "needs_review": 8
+      }
+    },
+    "index_only": {
+      "index_statuses": {
+        "matched": 16
+      },
+      "source_statuses": {
+        "unavailable": 16
+      },
+      "claim_statuses": {
+        "needs_review": 16
+      },
+      "pair_statuses": {
+        "needs_review": 8
+      }
+    }
+  },
+  "overview_runs": [
+    {
+      "model": "modelscope.cn/Qwen/Qwen3-4B-GGUF:latest",
+      "project_id": "2021_oskernel404",
+      "commit_sha": "8ffb4015950058f318d91c327789c05fb51fe02f",
+      "expected_architecture": {
+        "base_kernel": "unknown",
+        "target_architecture": "unknown",
+        "languages": []
+      },
+      "expected_counts": {
+        "file_count": 190,
+        "struct_count": 88,
+        "function_count": 545,
+        "module_categories": 14
+      },
+      "status": "ok",
+      "overview": "OSKernel2021-404项目包含190个源文件、88个结构体和545个函数，共划分14个模块类别。项目架构信息（基础内核、目标架构、语言支持）暂未明确。",
+      "elapsed_seconds": 20.48
+    },
+    {
+      "model": "modelscope.cn/Qwen/Qwen3-4B-GGUF:latest",
+      "project_id": "2022_ftlos",
+      "commit_sha": "f3f76b6b72001972834d429bd0f90cbc0e612a7e",
+      "expected_architecture": {
+        "base_kernel": "rCore",
+        "target_architecture": "RISC-V",
+        "languages": [
+          "Rust"
+        ]
+      },
+      "expected_counts": {
+        "file_count": 6880,
+        "struct_count": 2069,
+        "function_count": 19970,
+        "module_categories": 10
+      },
+      "status": "ok",
+      "overview": "FTL OS 是基于 RCore 内核的 RISC-V 架构操作系统，采用 Rust 语言开发。该项目包含 6880 个",
+      "elapsed_seconds": 20.9
+    },
+    {
+      "model": "modelscope.cn/Qwen/Qwen3-4B-GGUF:latest",
+      "project_id": "2025_nighthawkos",
+      "commit_sha": "db76d0767aaf6697364aab7508b4593bce2b345b",
+      "expected_architecture": {
+        "base_kernel": "unknown",
+        "target_architecture": "RISC-V / LoongArch",
+        "languages": [
+          "Rust"
+        ]
+      },
+      "expected_counts": {
+        "file_count": 141,
+        "struct_count": 89,
+        "function_count": 850,
+        "module_categories": 10
+      },
+      "status": "ok",
+      "overview": "NighthawkOS is an operating system targeting RISC-V and LoongArch architectures, with Rust as its primary language. It includes 141 source files, 89 structs, 850 functions, and 10 module categories in its indexed inventory.",
+      "elapsed_seconds": 17.09
+    },
+    {
+      "model": "modelscope.cn/Qwen/Qwen3-8B-GGUF:latest",
+      "project_id": "2021_oskernel404",
+      "commit_sha": "8ffb4015950058f318d91c327789c05fb51fe02f",
+      "expected_architecture": {
+        "base_kernel": "unknown",
+        "target_architecture": "unknown",
+        "languages": []
+      },
+      "expected_counts": {
+        "file_count": 190,
+        "struct_count": 88,
+        "function_count": 545,
+        "module_categories": 14
+      },
+      "status": "ok",
+      "overview": "OSKernel2021-404项目包含190个文件、88个结构体和545个函数，其架构基础内核和目标架构未知，编程语言未指定。该项目解析了14个模块类别",
+      "elapsed_seconds": 57.42
+    },
+    {
+      "model": "modelscope.cn/Qwen/Qwen3-8B-GGUF:latest",
+      "project_id": "2022_ftlos",
+      "commit_sha": "f3f76b6b72001972834d429bd0f90cbc0e612a7e",
+      "expected_architecture": {
+        "base_kernel": "rCore",
+        "target_architecture": "RISC-V",
+        "languages": [
+          "Rust"
+        ]
+      },
+      "expected_counts": {
+        "file_count": 6880,
+        "struct_count": 2069,
+        "function_count": 19970,
+        "module_categories": 10
+      },
+      "status": "failed",
+      "error": "RuntimeError",
+      "elapsed_seconds": 50.08
+    },
+    {
+      "model": "modelscope.cn/Qwen/Qwen3-8B-GGUF:latest",
+      "project_id": "2025_nighthawkos",
+      "commit_sha": "db76d0767aaf6697364aab7508b4593bce2b345b",
+      "expected_architecture": {
+        "base_kernel": "unknown",
+        "target_architecture": "RISC-V / LoongArch",
+        "languages": [
+          "Rust"
+        ]
+      },
+      "expected_counts": {
+        "file_count": 141,
+        "struct_count": 89,
+        "function_count": 850,
+        "module_categories": 10
+      },
+      "status": "ok",
+      "overview": "NighthawkOS 是一个基于 RISC-V / LoongArch 架构的项目，使用 Rust 语言开发，包含 141 个文件、89 个结构体和 850 个函数。其模块分类为 10 类，基础内核架构信息未明确。",
+      "elapsed_seconds": 38.49
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from hashlib import sha256
 from pathlib import Path, PurePosixPath
 import re
@@ -11,10 +11,12 @@ from typing import Literal
 from ..analysis.function_context import context_evidence, definition, generic_name_evidence
 from ..analysis.function_parts import local_helper_calls, part_evidence
 from ..analysis.integer_operations import integer_evidence
-from ..analysis.rounding import rounding_ambiguity, rounding_difference, rounding_evidence
+from ..analysis.rounding import rounding_ambiguity, rounding_callee, rounding_difference, rounding_evidence
+from ..analysis.time_writeback import time_writeback_pair
 from ..data import ProjectBundle
 from ..schemas import ComparisonReport, EvidenceRef, FunctionInfo
 from .source_comparison import describe_implementation
+from .rust_modules import RustModuleHelpers
 
 
 @dataclass(frozen=True)
@@ -47,6 +49,7 @@ class ReportEvidenceValidator:
         self._blobs: dict[str, bytes | None] = {}
         self._call_edges = bundle.call_edges
         self._local_helpers = None
+        self.module_helpers = RustModuleHelpers(self._blob, self.functions)
         self._verified_definitions: dict[tuple, tuple[FunctionInfo, bytes]] = {}
 
     def _blob(self, path: str) -> bytes | None:
@@ -146,6 +149,18 @@ class ReportEvidenceValidator:
             return entry[0].function_id if entry else None
         return entry_id(helper) in self._local_helpers.get(entry_id(caller), {})
 
+    def rounding_helper_definition(self, caller, helper):
+        spelling = rounding_callee(self.parsed_definition(caller))
+        parsed = self.parsed_definition(helper)
+        if not parsed or not spelling:
+            return None
+        if caller.file_path == helper.file_path:
+            return parsed if spelling == helper.symbol and self.cites_local_call(caller, helper) else None
+        entry = self._verified_definitions[(caller.file_path, caller.symbol, caller.start_line, caller.end_line)][0]
+        binding = self.module_helpers.resolve(entry, spelling)
+        expected = self._verified_definitions[(helper.file_path, helper.symbol, helper.start_line, helper.end_line)][0]
+        return replace(binding, target=parsed) if binding and binding.target == expected else None
+
 
 def _part_clue(pair, evidence, descriptions, new, historical):
     extracted = pair["match"] == "extracted_helper"
@@ -180,10 +195,9 @@ def _rounding_helpers(item, evidence, descriptions, validators):
             return None
         caller, helper = evidence[caller_index], evidence[index]
         local = validators[caller.project_id]
-        if (caller.project_id != helper.project_id or caller.file_path != helper.file_path
-                or not local.cites_local_call(caller, helper)):
+        if caller.project_id != helper.project_id:
             return None
-        parsed = local.parsed_definition(helper)
+        parsed = local.rounding_helper_definition(caller, helper)
         if not parsed:
             return None
         helpers.append(parsed)
@@ -305,6 +319,14 @@ def verify_comparison(
                         labels = [t + ("（指针）" if t.endswith("*") else "") for t in types]
                         claim = f"声明的返回类型不同。待比作品为 {labels[0]}，历史作品为 {labels[1]}。"
                         pair["observed_difference"] = claim + pair.get("observed_difference", "")
+                    if pair["new_symbol"] in {"gettimeofday", "sys_gettimeofday"}:
+                        flow = time_writeback_pair(new.parsed_definition(evidence[indices[0]]),
+                                                   historical.parsed_definition(evidence[indices[1]]))
+                        if flow and flow[0].boundary != flow[1].boundary:
+                            pair["observed_difference"] = (
+                                f"待比作品有 {flow[0].boundary}。历史作品有 {flow[1].boundary}。"
+                                + pair.get("observed_difference", "")
+                            )
         pairs.append({**pair, "verification_status": status})
     differences = []
     for difference in report.differences:

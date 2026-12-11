@@ -1,0 +1,182 @@
+{
+  "version": 1,
+  "description": "修复已知 s3 后、首次运行前标注。四个固定项目，含两组无配对对照。部分项目和接口重复。按系统调用职责计分，函数实现与边界可不同。",
+  "cases": [
+    {
+      "id": "f1",
+      "kind": "读取当前时间，两种异步写回接口",
+      "new": {
+        "repo": "2025_noaxiom",
+        "commit": "33dbada25c7b98ff184a647dd7fecc76e18fcf03",
+        "path": "NoAxiom/kernel/src/syscall/time.rs",
+        "blob": "d55dbe1146dd019bdc3920121e12bc93d2438e4f",
+        "lines": [
+          [
+            30,
+            38
+          ]
+        ]
+      },
+      "old": {
+        "repo": "2023_byteos",
+        "commit": "da30f1c5a277bf8f433e905c4d4d3f2ed5ed98cc",
+        "path": "kernel/src/syscall/time.rs",
+        "blob": "94875ad4669ca6f836435a0cf85297f0fdc2a29b",
+        "lines": [
+          [
+            19,
+            29
+          ]
+        ]
+      },
+      "pairs": [
+        [
+          "sys_gettimeofday",
+          "sys_gettimeofday"
+        ]
+      ]
+    },
+    {
+      "id": "f2",
+      "kind": "进程 CPU 时间接口，累计值与占位常量",
+      "new": {
+        "repo": "2022_ftlos",
+        "commit": "f3f76b6b72001972834d429bd0f90cbc0e612a7e",
+        "path": "code/kernel/src/syscall/time.rs",
+        "blob": "20e39a0748015515da85fcf7feb781fab3b14feb",
+        "lines": [
+          [
+            49,
+            64
+          ]
+        ]
+      },
+      "old": {
+        "repo": "2023_titanix",
+        "commit": "b7dfb82d58446e1f499a3fa51d6f118348d00f9c",
+        "path": "kernel/src/syscall/time.rs",
+        "blob": "6e57d4281b7b48ea58ff2e8d6e246ebd0e8f5468",
+        "lines": [
+          [
+            202,
+            213
+          ]
+        ]
+      },
+      "pairs": [
+        [
+          "sys_times",
+          "sys_times"
+        ]
+      ]
+    },
+    {
+      "id": "f3",
+      "kind": "同组区分进程、父进程和线程号",
+      "new": {
+        "repo": "2025_noaxiom",
+        "commit": "33dbada25c7b98ff184a647dd7fecc76e18fcf03",
+        "path": "NoAxiom/kernel/src/syscall/process.rs",
+        "blob": "28730afa3e45c6081ae3d897aefab1ed713f74c2",
+        "lines": [
+          [
+            199,
+            213
+          ]
+        ]
+      },
+      "old": {
+        "repo": "2023_byteos",
+        "commit": "da30f1c5a277bf8f433e905c4d4d3f2ed5ed98cc",
+        "path": "kernel/src/syscall/task.rs",
+        "blob": "ec1dd9f6eb8e32afe30420067f78400953a55949",
+        "lines": [
+          [
+            607,
+            609
+          ],
+          [
+            612,
+            620
+          ],
+          [
+            624,
+            627
+          ]
+        ]
+      },
+      "pairs": [
+        [
+          "sys_getpid",
+          "sys_getpid"
+        ],
+        [
+          "sys_getppid",
+          "sys_getppid"
+        ],
+        [
+          "sys_gettid",
+          "sys_gettid"
+        ]
+      ]
+    },
+    {
+      "id": "f4",
+      "kind": "当前时间与进程 CPU 时间（反例）",
+      "new": {
+        "repo": "2023_byteos",
+        "commit": "da30f1c5a277bf8f433e905c4d4d3f2ed5ed98cc",
+        "path": "kernel/src/syscall/time.rs",
+        "blob": "94875ad4669ca6f836435a0cf85297f0fdc2a29b",
+        "lines": [
+          [
+            19,
+            29
+          ]
+        ]
+      },
+      "old": {
+        "repo": "2022_ftlos",
+        "commit": "f3f76b6b72001972834d429bd0f90cbc0e612a7e",
+        "path": "code/kernel/src/syscall/time.rs",
+        "blob": "20e39a0748015515da85fcf7feb781fab3b14feb",
+        "lines": [
+          [
+            49,
+            64
+          ]
+        ]
+      },
+      "pairs": []
+    },
+    {
+      "id": "f5",
+      "kind": "当前进程号与父进程号（反例）",
+      "new": {
+        "repo": "2022_ftlos",
+        "commit": "f3f76b6b72001972834d429bd0f90cbc0e612a7e",
+        "path": "code/kernel/src/syscall/process.rs",
+        "blob": "e06a651262b575baa6bf1e0aee1837f95684e42f",
+        "lines": [
+          [
+            430,
+            436
+          ]
+        ]
+      },
+      "old": {
+        "repo": "2023_titanix",
+        "commit": "b7dfb82d58446e1f499a3fa51d6f118348d00f9c",
+        "path": "kernel/src/syscall/process.rs",
+        "blob": "579e40ca9c4791d8281d7e062358e4375e83201a",
+        "lines": [
+          [
+            65,
+            77
+          ]
+        ]
+      },
+      "pairs": []
+    }
+  ]
+}
