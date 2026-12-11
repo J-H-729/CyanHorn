@@ -1,0 +1,93 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "01", "kind": "跨项目 C", "reason": "两个固定项目分别实现字符串长度、字节填充、字节复制和字节比较。memset 的返回类型分别为指针和 void。",
+      "new": {"repo": "xv6", "commit": "fa2ddcb7ca87a77af579380a6eafd5aff163b44f", "path": "kernel/string.c", "blob": "adaa708d7e8b347ccced094b62f27c8a51af421b", "lines": [[3,12],[14,28],[54,58],[98,106]]},
+      "old": {"repo": "2021_oskernel404", "commit": "8ffb4015950058f318d91c327789c05fb51fe02f", "path": "libs/string.c", "blob": "83ca8a1b0c380139637e3d9fcaaca7e3cc70cbdc", "lines": [[4,10],[12,17],[19,27],[41,48]]},
+      "pairs": [["strlen","strlen"],["memset","memset"],["memcpy","memcpy"],["memcmp","memcmp"]],
+      "difference": {"pair": ["memset","memset"], "new_terms": ["指针"], "old_terms": ["void"]}
+    },
+    {
+      "id": "02", "kind": "跨项目 Rust", "reason": "ByteOS 与 Titanix 分别读取原始时钟、读取毫秒时间和安排下一次定时中断。比较固定片段的职责。",
+      "new": {"repo": "2023_byteos", "commit": "da30f1c5a277bf8f433e905c4d4d3f2ed5ed98cc", "path": "arch/src/riscv64/timer.rs", "blob": "3c831c066b9c0eafc731552ff6f2564048cb9683", "lines": [[13,15],[18,20],[34,37]]},
+      "old": {"repo": "2023_titanix", "commit": "b7dfb82d58446e1f499a3fa51d6f118348d00f9c", "path": "kernel/src/timer/mod.rs", "blob": "90e95b330e7721cd9a10e9fb543b63fe5b19e871", "lines": [[36,38],[40,42],[53,57]]},
+      "pairs": [["get_time","get_time"],["get_time_ms","current_time_ms"],["set_next_timeout","set_next_trigger"]]
+    },
+    {
+      "id": "03", "kind": "C 声明改名", "reason": "以相同的整数运算计算页内偏移，只有声明名改变。",
+      "new": {"path": "kernel/page.c", "source": "unsigned byte_in_page(unsigned addr) { return addr & 4095u; }"},
+      "old": {"path": "kernel/page.c", "source": "unsigned page_offset(unsigned addr) { return addr & 4095u; }"},
+      "pairs": [["byte_in_page","page_offset"]]
+    },
+    {
+      "id": "04", "kind": "Rust 声明改名", "reason": "相同的判定表达式，只改变声明名。",
+      "new": {"path": "kernel/queue.rs", "source": "fn has_room(used: usize, cap: usize) -> bool { used < cap }"},
+      "old": {"path": "kernel/queue.rs", "source": "fn can_push(used: usize, cap: usize) -> bool { used < cap }"},
+      "pairs": [["has_room","can_push"]]
+    },
+    {
+      "id": "05", "kind": "C 返回值改变", "reason": "同一默认时间片由 4 调整为 9。",
+      "new": {"path": "kernel/sched.c", "source": "int default_quantum(void) { return 9; }"},
+      "old": {"path": "kernel/sched.c", "source": "int default_quantum(void) { return 4; }"},
+      "pairs": [["default_quantum","default_quantum"]],
+      "difference": {"pair": ["default_quantum","default_quantum"], "new_terms": ["9"], "old_terms": ["4"]}
+    },
+    {
+      "id": "06", "kind": "Rust 返回值改变", "reason": "默认跟踪开关由关闭改为开启。",
+      "new": {"path": "kernel/log.rs", "source": "fn trace_enabled() -> bool { true }"},
+      "old": {"path": "kernel/log.rs", "source": "fn trace_enabled() -> bool { false }"},
+      "pairs": [["trace_enabled","trace_enabled"]],
+      "difference": {"pair": ["trace_enabled","trace_enabled"], "new_terms": ["true"], "old_terms": ["false"]}
+    },
+    {
+      "id": "07", "kind": "C 算法改写", "reason": "两者都统计一个无符号整数的置位数，一个逐位扫描，一个逐次清除最低置位。",
+      "new": {"path": "kernel/bits.c", "source": "unsigned population(unsigned bits) { unsigned count = 0; while (bits) { count++; bits &= bits - 1; } return count; }"},
+      "old": {"path": "kernel/bits.c", "source": "unsigned count_ones(unsigned word) { unsigned n = 0; for (; word; word >>= 1) n += word & 1u; return n; }"},
+      "pairs": [["population","count_ones"]]
+    },
+    {
+      "id": "08", "kind": "跨语言改写", "reason": "在无符号 32 位输入内，两者返回最多为 255 的值。",
+      "new": {"path": "kernel/value.rs", "source": "fn saturate_byte(n: u32) -> u32 { n.min(255) }"},
+      "old": {"path": "kernel/value.c", "source": "unsigned cap_to_octet(unsigned n) { return n > 255u ? 255u : n; }"},
+      "pairs": [["saturate_byte","cap_to_octet"]]
+    },
+    {
+      "id": "09", "kind": "C 函数拆分", "reason": "旧函数分别把 x、y 限制在 15、7 后编码。新实现分别提取列和行限制并保留编码入口，三个函数各承担旧实现的一部分。",
+      "new": {"path": "kernel/display.c", "source": "unsigned limit_col(unsigned x) { return x > 15u ? 15u : x; }\nunsigned limit_row(unsigned y) { return y > 7u ? 7u : y; }\nunsigned encode_cell(unsigned x, unsigned y) { return (limit_row(y) << 4) | limit_col(x); }"},
+      "old": {"path": "kernel/display.c", "source": "unsigned encode_cell(unsigned x, unsigned y) { if (x > 15u) x = 15u; if (y > 7u) y = 7u; return (y << 4) | x; }"},
+      "pairs": [["limit_col","encode_cell"],["limit_row","encode_cell"],["encode_cell","encode_cell"]]
+    },
+    {
+      "id": "10", "kind": "Rust 函数合并", "reason": "新实现把旧入口与计算分段索引、分段偏移的两个辅助函数内联。",
+      "new": {"path": "kernel/layout.rs", "source": "fn locate(x: u32) -> (u32, u32) { (x / 64, x % 64) }"},
+      "old": {"path": "kernel/layout.rs", "source": "fn group_of(x: u32) -> u32 { x / 64 }\nfn within_group(x: u32) -> u32 { x % 64 }\nfn locate(x: u32) -> (u32, u32) { (group_of(x), within_group(x)) }"},
+      "pairs": [["locate","group_of"],["locate","within_group"],["locate","locate"]]
+    },
+    {
+      "id": "11", "kind": "C 调用顺序改变", "reason": "两个入口都刷新显示，发布像素和记录帧的先后顺序交换。",
+      "new": {"path": "kernel/display.c", "source": "void finish_frame(void) { publish_pixels(); record_frame(); }"},
+      "old": {"path": "kernel/display.c", "source": "void complete_frame(void) { record_frame(); publish_pixels(); }"},
+      "pairs": [["finish_frame","complete_frame"]],
+      "difference": {"pair": ["finish_frame","complete_frame"], "new_terms": ["publish_pixels","record_frame"], "old_terms": ["record_frame","publish_pixels"]}
+    },
+    {
+      "id": "12", "kind": "同名无关", "reason": "同一个 update 名称，待比函数产生调色板的 RGB 灰度值，历史函数计算时钟节拍所在的秒数。",
+      "new": {"path": "kernel/table.c", "source": "unsigned update(unsigned shade) { unsigned c = shade & 255; return c | (c << 8) | (c << 16); }"},
+      "old": {"path": "kernel/table.c", "source": "unsigned update(unsigned ticks) { return ticks / 1000; }"},
+      "pairs": []
+    },
+    {
+      "id": "13", "kind": "共同辅助调用但职责无关", "reason": "两者采用相同的采样前后记录，核心计算分别是像素奇偶性和毫秒转秒。",
+      "new": {"path": "kernel/measure.rs", "source": "fn pixel_parity(n: u32) -> u32 { begin_sample(); let value = n & 1; end_sample(); value }"},
+      "old": {"path": "kernel/measure.rs", "source": "fn whole_seconds(n: u32) -> u32 { begin_sample(); let value = n / 1000; end_sample(); value }"},
+      "pairs": []
+    },
+    {
+      "id": "14", "kind": "异名无关", "reason": "一个取两个数的较大值，另一个测某个十进制数是否为偶数。",
+      "new": {"path": "kernel/math.c", "source": "unsigned larger(unsigned x, unsigned y) { return x < y ? y : x; }"},
+      "old": {"path": "kernel/math.c", "source": "int even_decimal(unsigned n) { return (n % 2u) == 0; }"},
+      "pairs": []
+    }
+  ]
+}

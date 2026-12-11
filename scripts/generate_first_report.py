@@ -21,6 +21,7 @@ def main() -> None:
     parser.add_argument("--output", type=Path, default=Path("data/reports"))
     parser.add_argument("--evidence-limit", type=int, default=20)
     parser.add_argument("--max-tokens", type=int, default=None)
+    parser.add_argument("--recovery-manifest", type=Path)
     sources = parser.add_mutually_exclusive_group()
     sources.add_argument("--source-repo", type=Path, help="Local Git repository with the project's fixed commit.")
     sources.add_argument("--historical-source-root", type=Path, help="Directory containing <project_id>.git snapshots.")
@@ -33,7 +34,8 @@ def main() -> None:
     if args.max_tokens is not None:
         llm = LLMClient(replace(LLMConfig.from_env(), max_tokens=args.max_tokens))
     report = describe_project(bundle, llm, args.evidence_limit, args.source_repo, indexed_details=True,
-                              source_root=args.historical_source_root or loader.default_source_root())
+                              source_root=args.historical_source_root or loader.default_source_root(),
+                              recovery_manifest=args.recovery_manifest)
 
     args.output.mkdir(parents=True, exist_ok=True)
     target = args.output / f"{entry['project_id']}_description.json"

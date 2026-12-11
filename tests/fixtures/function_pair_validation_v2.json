@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "description": "本轮预先固定的新样本。前两组分别来自串口驱动和随项目提供的 FAT 日期库；其余三组是命名空间变化与无关实现的对照。标签只描述职责。",
+  "cases": [
+    {
+      "id": "17", "kind": "真实 C · 串口收发", "reason": "每侧各选一个发送单字节、一个尝试接收单字节的入口。两侧访问设备的机制与返回类型有差异。",
+      "new": {"repo": "xv6", "commit": "fa2ddcb7ca87a77af579380a6eafd5aff163b44f", "path": "kernel/uart.c", "blob": "0ee16dc19a8599b8910ad6075f36acf0b12ef511", "lines": [[106,124],[128,137]]},
+      "old": {"repo": "2024_chcore", "commit": "ff0d5de7c5b01fe46340bf12f1592965f754a812", "path": "kernel/arch/riscv64/drivers/uart/uart.c", "blob": "7c69ef1bd513c8abce18f22a3fa45dbee0753975", "lines": [[16,24]]},
+      "pairs": [["uartputc_sync","uart_send"],["uartgetc","nb_uart_recv"]]
+    },
+    {
+      "id": "18", "kind": "真实 Rust · FAT 日期编解码", "reason": "两份随附日期库均以 DOS 日期布局在年月日和 16 位数值之间转换；库之间可能共享上游。",
+      "new": {"repo": "2023_umi", "commit": "da57a57c52d695348051e7306103f620ed6010bc", "path": "mizu/lib/afat32/src/time.rs", "blob": "a714498d734bbb6ea3eab9f989a838a0ed487d90", "lines": [[24,24],[45,57]]},
+      "old": {"repo": "2025_noaxiom", "commit": "33dbada25c7b98ff184a647dd7fecc76e18fcf03", "path": "NoAxiom/lib/fatfs/src/time.rs", "blob": "305e54773ae63bbca98c1e0c6bbf354b79c7c590", "lines": [[29,29],[47,55]]},
+      "pairs": [["encode","encode"],["decode","decode"]]
+    },
+    {
+      "id": "19", "kind": "C · 名称前缀与正文改写", "reason": "每侧一项计算缓冲区内校验和，一项判定是否有空槽；循环结构、形参命名或空槽边界写法变化。",
+      "new": {"path": "core/packet.c", "source": "unsigned sum_octets(const unsigned char *p, unsigned n) { unsigned s=0; while(n--) s += *p++; return s; }\nint has_slot(unsigned used, unsigned max) { return used < max; }"},
+      "old": {"path": "lib/frame.c", "source": "unsigned frame_sum_octets(const unsigned char *buf, unsigned len) { unsigned total=0; for(unsigned i=0;i<len;i++) total += buf[i]; return total; }\nint frame_has_slot(unsigned used, unsigned limit) { return limit > used; }"},
+      "pairs": [["sum_octets","frame_sum_octets"],["has_slot","frame_has_slot"]]
+    },
+    {
+      "id": "20", "kind": "仅有名称与签名相近", "reason": "sample_word 取灰度颜色的低八位，io_sample_word 把毫秒计数换算为秒。两者职责无关。",
+      "new": {"path": "core/display.c", "source": "unsigned sample_word(unsigned rgb) { return rgb & 255; }"},
+      "old": {"path": "time/units.c", "source": "unsigned io_sample_word(unsigned ms) { return ms / 1000; }"},
+      "pairs": []
+    },
+    {
+      "id": "21", "kind": "Rust · 共用记录调用", "reason": "两个函数采用相同的仪表记录流程，实际各自计算字符编码范围和页索引。",
+      "new": {"path": "kernel/codec.rs", "source": "fn small_ascii(c: u32) -> bool { mark_enter(); let result = c < 128; mark_exit(); result }"},
+      "old": {"path": "kernel/address.rs", "source": "fn folio_number(x: u32) -> u32 { mark_enter(); let index = x >> 12; mark_exit(); index }"},
+      "pairs": []
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "description": "修改规则前固定的专项样本。22 使用两个固定提交中的单字符接口。23 至 28 是收发方向、数据用途和通用同名函数的构造对照。29 检查真实驱动中多个接收入口的歧义。",
+  "cases": [
+    {
+      "id": "22", "kind": "真实 C · 控制台与固件串口",
+      "new": {"repo": "2022_oskernel-x", "commit": "6c6b40220728fa968997217992a4a63ce56474c7", "path": "kernel/driver/Console.c", "blob": "a4f16b34530336b4aa4fee5dee6d37eee051edcb", "lines": [[42,47],[60,70]]},
+      "old": {"repo": "2024_chcore", "commit": "ff0d5de7c5b01fe46340bf12f1592965f754a812", "path": "kernel/arch/riscv64/drivers/uart/uart.c", "blob": "7c69ef1bd513c8abce18f22a3fa45dbee0753975", "lines": [[16,24]]},
+      "pairs": [["putchar","uart_send"],["getchar","nb_uart_recv"]]
+    },
+    {
+      "id": "23", "kind": "C · 方向相反",
+      "new": {"path": "kernel/uart.c", "source": "int serial_getc(void) { return ReadReg(RHR); }"},
+      "old": {"path": "kernel/uart.c", "source": "void uart_send(char c) { sbi_console_putchar(c); }"},
+      "pairs": []
+    },
+    {
+      "id": "24", "kind": "C · 读取状态与配置中断",
+      "new": {"path": "board/serial.c", "source": "int serial_getc(void) { return ReadReg(LSR) & LSR_RX_READY; }\nvoid serial_putc(int flags) { WriteReg(IER, flags); }"},
+      "old": {"path": "dev/uart.c", "source": "int uart_recv(void) { return sbi_console_getchar(); }\nvoid uart_send(int c) { sbi_console_putchar(c); }"},
+      "pairs": []
+    },
+    {
+      "id": "25", "kind": "C · 发送固定字符与丢弃接收值",
+      "new": {"path": "board/serial.c", "source": "void uart_putc(int count) { if (count) sbi_console_putchar(7); }\nint uart_getc(void) { sbi_console_getchar(); return 1; }"},
+      "old": {"path": "dev/uart.c", "source": "void serial_send(int ch) { WriteReg(THR, ch); }\nint serial_recv(void) { return ReadReg(RHR); }"},
+      "pairs": []
+    },
+    {
+      "id": "26", "kind": "C · 同名缓存更新调整对齐掩码",
+      "new": {"path": "kernel/cache.c", "source": "unsigned update(unsigned address) { return address & 4095; }"},
+      "old": {"path": "kernel/cache.c", "source": "unsigned update(unsigned address) { return address & 1023; }"},
+      "pairs": [["update","update"]]
+    },
+    {
+      "id": "27", "kind": "Rust · 同名默认开关调整",
+      "new": {"path": "kernel/flags.rs", "source": "fn default() -> bool { true }"},
+      "old": {"path": "kernel/flags.rs", "source": "fn default() -> bool { false }"},
+      "pairs": [["default","default"]], "difference": {"pair":["default","default"], "new_terms":["true"], "old_terms":["false"]}
+    },
+    {
+      "id": "28", "kind": "Rust · 同名且都有审计调用",
+      "new": {"path": "kernel/policy.rs", "source": "fn get(level: u32) -> u32 { audit_enter(); let priority = level & 7; audit_exit(); priority }"},
+      "old": {"path": "kernel/policy.rs", "source": "fn get(bytes: u32) -> u32 { audit_enter(); let pages = bytes / 4096; audit_exit(); pages }"},
+      "pairs": []
+    },
+    {
+      "id": "29", "kind": "真实 C · 两个同体接收入口无法唯一配对",
+      "new": {"repo": "xv6", "commit": "fa2ddcb7ca87a77af579380a6eafd5aff163b44f", "path": "kernel/uart.c", "blob": "0ee16dc19a8599b8910ad6075f36acf0b12ef511", "lines": [[128,137]]},
+      "old": {"repo": "2024_chcore", "commit": "ff0d5de7c5b01fe46340bf12f1592965f754a812", "path": "kernel/arch/riscv64/drivers/uart/uart.c", "blob": "7c69ef1bd513c8abce18f22a3fa45dbee0753975", "lines": [[16,19],[26,29]]},
+      "reason": "两份候选都返回同一固件调用。此处标注的是可唯一定位的对应关系。", "pairs": []
+    }
+  ]
+}

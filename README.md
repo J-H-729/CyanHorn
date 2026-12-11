@@ -94,6 +94,8 @@ python .\scripts\run_app.py --data-root ..\CyanHorn-validation\kernprism_a7_2_da
 
 两边都选自同一历史数据目录时，程序会按各自的项目编号与提交核验两边的引用。独立导入的作品可通过 `--new-source-repo` 提供源码。NightHawkOS 的依赖清单和 Pantheon 的本地链接结果见[成员 B 复验记录](handoff/a7.2/04_evidence/local_source_and_link_review.md)。
 
+NightHawkOS 描述和比对报告中可查看比赛快照的依赖恢复记录，同时支持 HTML 和 Markdown 导出。核对开发仓库后，可通过 `--recovery-manifest` 传入新生成的 `recovery.json`。[候选开发版本核对方法](handoff/a7.2/04_evidence/local_source_and_link_review.md#核对候选开发仓库)
+
 比对和描述报告都会检查引用的项目、函数名、文件路径与行号。比对时传入 `--new-source-repo` 和 `--historical-source-repo`，或描述时传入 `--source-repo`，还会从本地 Git 仓库读取固定提交的源码，核对函数字节区间和 SHA-256。比对报告的 `evidence_checks` 保留每条引用的核对结果。同名候选和模型生成的技术判断保留待复核标记。
 
 ### 导入外部 C 或 Rust 作品

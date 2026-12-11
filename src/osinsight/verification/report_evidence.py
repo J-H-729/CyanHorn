@@ -8,6 +8,10 @@ import re
 import subprocess
 from typing import Literal
 
+from ..analysis.function_context import context_evidence, definition, generic_name_evidence
+from ..analysis.function_parts import local_helper_calls, part_evidence
+from ..analysis.integer_operations import integer_evidence
+from ..analysis.rounding import rounding_ambiguity, rounding_difference, rounding_evidence
 from ..data import ProjectBundle
 from ..schemas import ComparisonReport, EvidenceRef, FunctionInfo
 from .source_comparison import describe_implementation
@@ -42,6 +46,7 @@ class ReportEvidenceValidator:
                 self.functions[(function.file_path, function.function_name)].append(function)
         self._blobs: dict[str, bytes | None] = {}
         self._call_edges = bundle.call_edges
+        self._local_helpers = None
         self._verified_definitions: dict[tuple, tuple[FunctionInfo, bytes]] = {}
 
     def _blob(self, path: str) -> bytes | None:
@@ -128,6 +133,89 @@ class ReportEvidenceValidator:
             return self._verified_definitions[(ref.file_path, ref.symbol, ref.start_line, ref.end_line)][1]
         return None
 
+    def parsed_definition(self, ref):
+        entry = self._verified_definitions.get((ref.file_path, ref.symbol, ref.start_line, ref.end_line))
+        return definition(entry[1], ref.symbol, PurePosixPath(ref.file_path).suffix) if entry else None
+
+    def cites_local_call(self, caller, helper):
+        if self._local_helpers is None:
+            entries = (fn for group in self.functions.values() for fn in group)
+            self._local_helpers = local_helper_calls(entries, self._call_edges)
+        def entry_id(ref):
+            entry = self._verified_definitions.get((ref.file_path, ref.symbol, ref.start_line, ref.end_line))
+            return entry[0].function_id if entry else None
+        return entry_id(helper) in self._local_helpers.get(entry_id(caller), {})
+
+
+def _part_clue(pair, evidence, descriptions, new, historical):
+    extracted = pair["match"] == "extracted_helper"
+    index = pair.get("caller_evidence_index")
+    if type(index) is not int or index not in descriptions:
+        return None
+    caller = evidence[index]
+    left, right = (evidence[i] for i in pair["evidence_indices"])
+    helper, peer = (left, right) if extracted else (right, left)
+    local, other = (new, historical) if extracted else (historical, new)
+    if (caller.project_id != helper.project_id or caller.symbol != peer.symbol
+            or not caller.file_path == peer.file_path == helper.file_path
+            or (peer.file_path, helper.symbol) in other.functions or not local.cites_local_call(caller, helper)):
+        return None
+    return part_evidence(local.parsed_definition(caller), other.parsed_definition(peer),
+                         local.parsed_definition(helper), extracted=extracted)
+
+
+def _rounding_helpers(item, evidence, descriptions, validators):
+    callers = item["evidence_indices"]
+    if "rounding_helper_indices" not in item:
+        return [None] * len(callers)
+    indices = item["rounding_helper_indices"]
+    if not isinstance(indices, list) or len(indices) != len(callers):
+        return None
+    helpers = []
+    for caller_index, index in zip(callers, indices):
+        if index is None:
+            helpers.append(None)
+            continue
+        if type(index) is not int or index not in descriptions or index in callers:
+            return None
+        caller, helper = evidence[caller_index], evidence[index]
+        local = validators[caller.project_id]
+        if (caller.project_id != helper.project_id or caller.file_path != helper.file_path
+                or not local.cites_local_call(caller, helper)):
+            return None
+        parsed = local.parsed_definition(helper)
+        if not parsed:
+            return None
+        helpers.append(parsed)
+    return helpers
+
+
+def _verify_rounding_note(note, evidence, descriptions, new, historical):
+    indices = note.get("evidence_indices")
+    if (not isinstance(indices, list) or not 2 <= len(indices) <= 9
+            or not all(type(i) is int and i in descriptions for i in indices)):
+        return None
+    refs = [evidence[i] for i in indices]
+    unique = {(r.project_id, r.file_path, r.start_line, r.end_line, r.symbol) for r in refs}
+    if len(unique) != len(refs):
+        return None
+    left = [r for r in refs if r.project_id == new.project.project_id]
+    right = [r for r in refs if r.project_id == historical.project.project_id]
+    if not left or not right or refs != left + right:
+        return None
+    helpers = _rounding_helpers(note, evidence, descriptions, {new.project.project_id: new,
+                                                              historical.project.project_id: historical})
+    if helpers is None:
+        return None
+    if note["dimension"] == "rounding_conflict":
+        if len(refs) != 2 or left[0].symbol != right[0].symbol or left[0].symbol != note.get("symbol"):
+            return None
+        return rounding_difference(new.parsed_definition(left[0]), historical.parsed_definition(right[0]), helpers)
+    if min(len(left), len(right)) == 1 and len(refs) >= 3:
+        return rounding_ambiguity([new.parsed_definition(r) for r in left] +
+                                  [historical.parsed_definition(r) for r in right], helpers)
+    return None
+
 
 def verify_comparison(
     report: ComparisonReport, new: ReportEvidenceValidator, historical: ReportEvidenceValidator,
@@ -151,7 +239,8 @@ def verify_comparison(
         }))
     pairs = []
     for pair in report.function_comparison:
-        pair = {key: value for key, value in pair.items() if key not in {"implementation_comparison", "observed_difference"}}
+        pair = {key: value for key, value in pair.items()
+                if key not in {"implementation_comparison", "observed_difference", "source_clue"}}
         indices = pair.get("evidence_indices")
         status = "unsupported"
         if (
@@ -165,18 +254,64 @@ def verify_comparison(
             selected = [checks[index] for index in indices]
             if all(check.claim_status != "unsupported" for check in selected):
                 status = "needs_review"
-                if pair.get("match") == "same_code_hash" and all(
+                if pair.get("match") in {"extracted_helper", "inlined_helper"}:
+                    clue = None
+                    if all(i in descriptions for i in indices):
+                        clue = _part_clue(pair, evidence, descriptions, new, historical)
+                    if clue:
+                        pair["source_clue"] = clue
+                        pair["implementation_comparison"] = [descriptions[i] for i in indices]
+                    else:
+                        status = "unsupported"
+                elif pair.get("match") == "same_code_hash" and all(
                     check.claim_status == "verified" for check in selected
                 ):
                     expected = pair.get("code_hash")
                     status = "verified" if isinstance(expected, str) and all(
                         check.source_hash == expected.casefold() for check in selected
                     ) else "unsupported"
-                elif (pair.get("match") in {"same_name_and_module", "similar_calls", "renamed_definition"} and all(i in descriptions for i in indices)
+                elif (pair.get("match") in {"same_name_and_module", "same_name_return_shape", "similar_calls", "renamed_definition",
+                                            "same_name_relocated_file", "name_and_source_context", "integer_operation",
+                                            "rounding_operation"} and all(i in descriptions for i in indices)
                       and selected[0].source_hash != selected[1].source_hash):
+                    if pair["match"] in {"name_and_source_context", "same_name_return_shape", "integer_operation",
+                                         "rounding_operation"}:
+                        defs = [validators[ref.project_id].parsed_definition(ref) for ref in (evidence[i] for i in indices)]
+                        if pair["match"] == "same_name_return_shape":
+                            same_path = evidence[indices[0]].file_path == evidence[indices[1]].file_path
+                            clue = generic_name_evidence(*defs) if same_path else None
+                        elif pair["match"] == "integer_operation":
+                            paths = [PurePosixPath(evidence[i].file_path).with_suffix("") for i in indices]
+                            clue = integer_evidence(*defs) if paths[0] == paths[1] else None
+                        elif pair["match"] == "rounding_operation":
+                            helpers = _rounding_helpers(pair, evidence, descriptions, validators)
+                            clue = rounding_evidence(*defs, helpers) if helpers is not None else None
+                        else:
+                            clue = context_evidence(*defs)
+                        if not clue:
+                            pairs.append({**pair, "verification_status": "unsupported"})
+                            continue
+                        pair["source_clue"] = clue
                     pair["implementation_comparison"] = [descriptions[i] for i in indices]
                     left, right = (descriptions[i].get("return_literal") for i in indices)
                     if left is not None and right is not None and left != right:
                         pair["observed_difference"] = f"返回语句的字面量不同。待比作品为 {left}，历史作品为 {right}。"
+                    new_order, old_order = (descriptions[i].get("call_order") for i in indices)
+                    if new_order and old_order and new_order != old_order and sorted(new_order) == sorted(old_order):
+                        pair["observed_difference"] = (f"函数体中的调用顺序不同。待比作品为 {' → '.join(new_order)}，"
+                                                       f"历史作品为 {' → '.join(old_order)}。")
+                    types = [descriptions[i].get("declared_return") for i in indices]
+                    if all(types) and types[0] != types[1]:
+                        labels = [t + ("（指针）" if t.endswith("*") else "") for t in types]
+                        claim = f"声明的返回类型不同。待比作品为 {labels[0]}，历史作品为 {labels[1]}。"
+                        pair["observed_difference"] = claim + pair.get("observed_difference", "")
         pairs.append({**pair, "verification_status": status})
-    return report.model_copy(update={"evidence": evidence, "function_comparison": pairs}), checks
+    differences = []
+    for difference in report.differences:
+        if difference.get("dimension") not in {"rounding_conflict", "rounding_ambiguity"}:
+            differences.append(difference)
+            continue
+        clue = _verify_rounding_note(difference, evidence, descriptions, new, historical)
+        if clue:
+            differences.append({**difference, "source_clue": clue})
+    return report.model_copy(update={"evidence": evidence, "function_comparison": pairs, "differences": differences}), checks

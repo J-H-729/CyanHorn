@@ -117,8 +117,14 @@ def index_project(args, commit: str) -> tuple[list[dict], list[dict], list[dict]
         call["callee_id"] = targets[0] if len(targets) == 1 else None
     if rust_sources:
         for (filename, source), definitions in rust_definitions(rust_sources):
+            free_functions = defaultdict(list)
+            for fn in definitions:
+                if "free_scope" in fn:
+                    free_functions[fn["free_scope"], fn["name"]].append(
+                        f"{args.project_id}::{filename}::{fn['name']}::{fn['start_byte']}")
             for definition in definitions:
                 calls = definition.pop("calls")
+                scope = definition.pop("free_scope", None)
                 name = definition.pop("name")
                 start, end = definition["start_byte"], definition["end_byte"]
                 function_id = f"{args.project_id}::{filename}::{name}::{start}"
@@ -128,6 +134,10 @@ def index_project(args, commit: str) -> tuple[list[dict], list[dict], list[dict]
                 })
                 # Rust methods and names may depend on traits, imports and type inference.
                 # Keep the observed call site without guessing its resolved definition.
+                for call in calls:
+                    local = free_functions.get((scope, call["callee"]), [])
+                    if len(local) == 1:
+                        call.update(candidate_ids=local, reason="same_module_free_function")
                 candidates.extend({**metadata, **call, "file_path": filename, "caller_id": function_id,
                                    "resolution": "unresolved", "callee_id": None} for call in calls)
     return files, functions, candidates

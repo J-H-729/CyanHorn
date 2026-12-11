@@ -26,6 +26,104 @@ def upload(files):
 
 
 class SourceZipTests(unittest.TestCase):
+    def test_delegated_rounding_checks_each_helper_against_its_call_and_snapshot(self):
+        from osinsight.analysis import build_comparison_report
+        from osinsight.verification import ReportEvidenceValidator, verify_comparison
+
+        try:
+            rust_definitions({"probe.rs": b"fn probe() {}"})
+        except IndexerUnavailable as error:
+            self.skipTest(str(error))
+        with TemporaryDirectory(dir=Path.cwd()) as directory:
+            bundles, validators = [], []
+            for side, helper in (("allocator", "mask_low"), ("library", "clear_low")):
+                work = Path(directory) / side
+                work.mkdir()
+                source = (f"fn {helper}(x: u32, a: u32) -> u32 {{ x & !(a - 1) }}\n"
+                          f"fn align_up(x: u32, a: u32) -> u32 {{ {helper}(x + a - 1, a) }}")
+                loader, repo = prepare_uploaded_project(upload({side + "/math.rs": source.encode()}), work)
+                entry, = loader.catalog()
+                bundle = loader.load_bundle(entry["project_id"], entry["commit_sha"])
+                bundles.append(bundle)
+                validators.append(ReportEvidenceValidator(bundle, repo))
+            raw = build_comparison_report(*bundles, read_new_definition=validators[0].verified_fragment,
+                                          read_historical_definition=validators[1].verified_fragment)
+            report, checks = verify_comparison(raw, *validators)
+            pair, = [row for row in report.function_comparison if row["match"] == "rounding_operation"]
+            self.assertTrue(all(c.claim_status == "verified" for c in checks))
+            a, b = pair["rounding_helper_indices"]
+            self.assertEqual(len(set(pair["evidence_indices"] + [a, b])), 4)
+            self.assertEqual([report.evidence[i].symbol for i in (a, b)], ["mask_low", "clear_low"])
+            self.assertIn("clear_low", pair["source_clue"])
+            for indices in ([None, b], [b, a], [True, b], [999, b], [a], pair["evidence_indices"]):
+                invalid = raw.model_copy(update={"function_comparison": [dict(pair, rounding_helper_indices=indices)]})
+                result, _ = verify_comparison(invalid, *validators)
+                self.assertEqual(result.function_comparison[0]["verification_status"], "unsupported")
+                self.assertNotIn("source_clue", result.function_comparison[0])
+            bundles[0].call_edges.clear()
+            validators[0] = ReportEvidenceValidator(bundles[0], validators[0].source_repos[0])
+            result, _ = verify_comparison(raw.model_copy(update={"function_comparison": [pair]}), *validators)
+            self.assertNotIn("source_clue", result.function_comparison[0])
+
+    def test_partial_pair_needs_verified_caller_and_a_local_call_edge(self):
+        from osinsight.analysis import build_comparison_report
+        from osinsight.verification import ReportEvidenceValidator, verify_comparison
+
+        inline = b"unsigned page_id(unsigned x) { return (x >> 12) + 1; }"
+        factored = (b"unsigned frame(unsigned x) { return x >> 12; }\n"
+                    b"unsigned page_id(unsigned x) { return frame(x) + 1; }")
+        with TemporaryDirectory(dir=Path.cwd()) as directory:
+            validators, bundles = [], []
+            for folder, source in (("new", factored), ("old", inline)):
+                work = Path(directory) / folder
+                work.mkdir()
+                loader, repo = prepare_uploaded_project(upload({"kernel/page.c": source}), work)
+                entry, = loader.catalog()
+                bundle = loader.load_bundle(entry["project_id"], entry["commit_sha"])
+                bundles.append(bundle)
+                validators.append(ReportEvidenceValidator(bundle, repo))
+            def compare(limit):
+                return build_comparison_report(*bundles, pair_limit=limit,
+                                               read_new_definition=validators[0].verified_fragment,
+                                               read_historical_definition=validators[1].verified_fragment)
+
+            self.assertEqual(len(compare(1).function_comparison), 1)
+            report, checks = verify_comparison(compare(2), *validators)
+            anchor, part = report.function_comparison
+            self.assertEqual(part["match"], "extracted_helper")
+            self.assertEqual(part["caller_evidence_index"], anchor["evidence_indices"][0])
+            self.assertTrue(all(check.source_status == "verified" for check in checks))
+            self.assertIn("x >> 12", part["source_clue"])
+            for bad_index in (anchor["evidence_indices"][1], 99, True):
+                bad = report.model_copy(update={"function_comparison": [dict(part, caller_evidence_index=bad_index)]})
+                checked, _ = verify_comparison(bad, *validators)
+                row, = checked.function_comparison
+                self.assertNotIn("source_clue", row)
+                self.assertEqual(row["verification_status"], "unsupported")
+            bundles[0].call_edges.clear()
+            checked, _ = verify_comparison(report, ReportEvidenceValidator(bundles[0], validators[0].source_repos[0]),
+                                           validators[1])
+            self.assertNotIn("source_clue", checked.function_comparison[1])
+
+    def test_rust_helper_lookup_respects_free_function_scope(self):
+        try:
+            rust_definitions({"probe.rs": b"fn probe() {}"})
+        except IndexerUnavailable as error:
+            self.skipTest(str(error))
+        source = (b"mod other { pub fn page(x: u32) -> u32 { x >> 12 } }\n"
+                  b"use other::page;\n"
+                  b"fn local(x: u32) -> u32 { x + 1 }\n"
+                  b"fn encode(x: u32) -> u32 { page(x) | local(x) }")
+        with TemporaryDirectory(dir=Path.cwd()) as directory:
+            loader, _ = prepare_uploaded_project(upload({"kernel.rs": source}), Path(directory))
+            entry, = loader.catalog()
+            bundle = loader.load_bundle(entry["project_id"], entry["commit_sha"])
+            calls = {edge.callee: edge for edge in bundle.call_edges}
+            self.assertFalse(calls["page"].candidate_ids)
+            self.assertEqual(calls["local"].candidate_ids, [next(fn.function_id for fn in bundle.functions
+                                                                if fn.function_name == "local")])
+            self.assertEqual(calls["local"].resolution, "unresolved")
+
     def test_web_report_explains_renames_and_opposite_returns(self):
         old = {"kernel/unit.c": b"int previous(int x) { return x * 23 + 4; }\n"
                                 b"int gate(void) { return 0; }\n"
@@ -57,6 +155,7 @@ class SourceZipTests(unittest.TestCase):
             self.assertEqual(pairs["prepare_memory"]["shared_call_spellings"], ["flush_page_table", "map_frames"])
             self.assertEqual(pairs["gate"]["observed_difference"], "返回语句的字面量不同。待比作品为 1，历史作品为 0。")
             self.assertTrue(all(row["source_status"] == "verified" for row in report["evidence_checks"]))
+            self.assertNotIn("observed_difference", pairs["prepare_memory"])
             for exported in ctx["exports"].values():
                 self.assertIn("返回语句的字面量不同", exported)
                 self.assertIn("没有可用的 Git 提交历史", exported)

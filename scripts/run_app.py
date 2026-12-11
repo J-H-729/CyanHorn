@@ -49,7 +49,7 @@ def render_description_exports(description: dict, project: dict) -> dict[str, st
 def create_app(
     history: KernPrismLoader, incoming: KernPrismLoader,
     new_source_repo: Path | None = None, historical_source_repo: Path | None = None,
-    *, historical_source_root: Path | None = None,
+    *, historical_source_root: Path | None = None, recovery_manifest: Path | None = None,
 ) -> Flask:
     app = Flask(__name__, template_folder="web/templates", static_folder="web/static")
     app.request_class = AppRequest
@@ -101,6 +101,7 @@ def create_app(
             new_source_repo=source_repo, historical_source_repo=historical_source_repo,
             historical_source_root=historical_source_root,
             with_llm=request.form.get("with_llm") == "1",
+            recovery_manifest=recovery_manifest,
         )
 
     @app.errorhandler(RequestEntityTooLarge)
@@ -144,7 +145,7 @@ def create_app(
                 report = describe_project(
                     bundle, evidence_limit=8,
                     source_repo=historical_source_repo, indexed_details=True,
-                    source_root=historical_source_root,
+                    source_root=historical_source_root, recovery_manifest=recovery_manifest,
                 )
                 values.update(description=report.model_dump(), project=bundle.project.model_dump())
                 values["exports"] = render_description_exports(values["description"], values["project"])
@@ -190,11 +191,12 @@ def main() -> None:
     historical_source.add_argument("--historical-source-root", type=Path,
                                    help="Directory containing <project_id>.git source snapshots.")
     parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--recovery-manifest", type=Path, help="Use a newer local recovery.json for its exact snapshot.")
     args = parser.parse_args()
     history = KernPrismLoader(args.data_root)
     incoming = KernPrismLoader(args.new_data_root) if args.new_data_root else history
     app = create_app(history, incoming, args.new_source_repo, args.historical_source_repo,
-                     historical_source_root=args.historical_source_root)
+                     historical_source_root=args.historical_source_root, recovery_manifest=args.recovery_manifest)
     app.run(host="127.0.0.1", port=args.port, debug=False)
 
 

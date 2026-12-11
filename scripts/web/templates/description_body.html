@@ -4,6 +4,7 @@
   <h2>{{ project.project_name }} · 项目描述</h2>
   <p>目标架构 · {{ description.architecture if description.architecture != 'unknown' else '未知' }}　固定提交 · <code>{{ project.commit_sha }}</code></p>
   <p>{{ description.overview }}</p><small>{{ description.overview_source }}</small>
+  {% if description.dependency_recovery %}{% with recovery=description.dependency_recovery, title='构建依赖恢复记录' %}{% include 'dependency_recovery.html' %}{% endwith %}{% endif %}
   <h3>内核结构</h3>
   <table><thead><tr><th>模块（按路径归类）</th><th>索引函数数</th><th>涉及文件数</th></tr></thead><tbody>
   {% for item in description.modules %}<tr><th>{{ module_names.get(item.name, item.name) }}</th><td>{{ item.function_count }}</td><td>{{ item.file_count }}</td></tr>{% endfor %}

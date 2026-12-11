@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "description": "独立复核选取另外四个固定提交。两组均使用真实项目片段，其中 ChCore 的 C 片段取自随附的 OpenSBI。此批只做评估。",
+  "cases": [
+    {
+      "id": "15", "kind": "跨项目 C · 字符串函数", "reason": "OSKernel-X 与 ChCore 随附的 OpenSBI 分别实现字符串长度、首次字符查找及有长度上限的字符串比较。函数名带有不同前缀，使用职责标注，未断言所有边界输入等价。",
+      "new": {"repo": "2022_oskernel-x", "commit": "6c6b40220728fa968997217992a4a63ce56474c7", "path": "kernel/utility/String.c", "blob": "8b70a53d2171824f6a677b1a78b33b4bf7df8484", "lines": [[52,58],[84,90],[92,97]]},
+      "old": {"repo": "2024_chcore", "commit": "ff0d5de7c5b01fe46340bf12f1592965f754a812", "path": "kernel/arch/riscv64/boot/opensbi/lib/sbi/sbi_string.c", "blob": "c67c02e5d517c3fa853cd51a0f86913c05fbaae5", "lines": [[30,41],[43,53],[90,99]]},
+      "pairs": [["strlen","sbi_strlen"],["strchr","sbi_strchr"],["strncmp","sbi_strncmp"]]
+    },
+    {
+      "id": "16", "kind": "跨项目 Rust · 时钟", "reason": "FTL OS 与 NPUcore 都提供读取当前节拍和设置下一次周期触发的入口。FTL OS 读取后包装成 TimeTicks。",
+      "new": {"repo": "2022_ftlos", "commit": "f3f76b6b72001972834d429bd0f90cbc0e612a7e", "path": "code/kernel/src/timer/mod.rs", "blob": "04b3d2553b8fb6d9c5e511b093115d9b2c3fe0ef", "lines": [[181,183],[189,191]]},
+      "old": {"repo": "2022_npucore", "commit": "fd7310cecc9d472870e06e5874b7e2b4c9a344f5", "path": "os/src/timer.rs", "blob": "e9f51f32c486a3bc868143a378e61d08d6f957e7", "lines": [[21,23],[50,52]]},
+      "pairs": [["get_time_ticks","get_time"],["set_next_trigger","set_next_trigger"]]
+    }
+  ]
+}

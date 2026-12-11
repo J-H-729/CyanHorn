@@ -12,6 +12,32 @@ from osinsight.verification import EvidenceValidator, ReportEvidenceValidator, v
 
 
 class MemberBFoundationTests(unittest.TestCase):
+    def test_declared_return_uses_the_c_declarator_before_the_name(self):
+        from osinsight.verification.source_comparison import describe_implementation
+
+        fn = FunctionInfo(project_id="p", commit_sha="sha", function_id="paint", function_name="paint",
+                          file_path="kernel/image.c", start_line=1, end_line=1)
+        for source, expected in ((b"void *paint(void *dst) { return dst; }", "void *"),
+                                 (b"static void paint(void *dst) {}", "void"),
+                                 (b"static int (*paint(void))(void) { return 0; }", None),
+                                 (b"callback paint(void *dst) { return 0; }", None)):
+            with self.subTest(source=source):
+                self.assertEqual(describe_implementation(fn, source, []).get("declared_return"), expected)
+
+    def test_call_order_requires_straight_line_code_and_matching_index(self):
+        from osinsight.verification.source_comparison import describe_implementation
+
+        def order(body, spellings):
+            fn = FunctionInfo(project_id="proj", commit_sha="sha", function_id="work", function_name="work",
+                              file_path="device.c", start_line=1, end_line=1)
+            edges = [CallEdge(project_id="proj", commit_sha="sha", caller_id="work", callee=name,
+                              resolution="unresolved", start_line=1) for name in spellings]
+            return describe_implementation(fn, b"void work(void) {" + body + b"}", edges).get("call_order")
+
+        self.assertEqual(order(b"prefetch(); release();", ["release", "prefetch"]), ["prefetch", "release"])
+        self.assertIsNone(order(b"if (ready) prefetch(); release();", ["prefetch", "release"]))
+        self.assertIsNone(order(b"prefetch(); release();", ["prefetch"]))
+
     def test_implementation_findings_require_both_fixed_sources(self):
         def sample(project, path, source, callee):
             commit = "1" * 40

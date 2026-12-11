@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "description": "修改前固定的整数运算专项。包含方向相反的 C/Rust 对照、不同位操作与阈值的反例，以及一个来自 UMI 固定提交的局部计数调用。",
+  "cases": [
+    {"id":"36","kind":"C/Rust · 统计掩码中的置位","new":{"path":"kernel/mask.c","source":"uint32_t enabled(uint32_t flags) { unsigned int total = 0; while (flags != 0u) { total += flags & 1U; flags >>= 1; } return total; }"},"old":{"path":"kernel/mask.rs","source":"fn weight(bits: u32) -> u32 { bits.count_ones() }"},"pairs":[["enabled","weight"]]},
+    {"id":"37","kind":"C/Rust · 条件赋值与显式类型的下限","new":{"path":"kernel/quota.c","source":"uint16_t reserve(uint16_t slots) { if (slots < 12U) { slots = 12U; } return slots; }"},"old":{"path":"kernel/quota.rs","source":"fn ensure_room(n: u16) -> u16 { n.max(12u16) }"},"pairs":[["reserve","ensure_room"]]},
+    {"id":"38","kind":"Rust/C · 不同上限","new":{"path":"kernel/rate.rs","source":"fn allowed(n: u32) -> u32 { n.min(30) }"},"old":{"path":"kernel/rate.c","source":"unsigned budget(unsigned n) { return n > 31u ? 31u : n; }"},"pairs":[]},
+    {"id":"39","kind":"C · 扫描位数与统计置位数","new":{"path":"kernel/mask.c","source":"unsigned significant(unsigned x) { unsigned cnt=0; while(x){ cnt++; x >>= 1; } return cnt; }"},"old":{"path":"kernel/mask.c","source":"unsigned active(unsigned x) { unsigned c=0; while(x){ c++; x &= x - 1; } return c; }"},"pairs":[]},
+    {"id":"40","kind":"Rust/C · 算式相似但有额外副作用","new":{"path":"kernel/rate.rs","source":"fn choose(n: u32) -> u32 { record_sample(n); n.min(63) }"},"old":{"path":"kernel/rate.c","source":"unsigned bound(unsigned x) { return x > 63u ? 63u : x; }"},"pairs":[]},
+    {"id":"41","kind":"Rust/C · 有符号输入与无符号输入","new":{"path":"kernel/level.rs","source":"fn clipped(n: i32) -> i32 { n.min(127) }"},"old":{"path":"kernel/level.c","source":"unsigned level_word(unsigned v) { return v > 127u ? 127u : v; }"},"pairs":[]},
+    {"id":"42","kind":"Rust/C · 相同运算的两个候选","new":{"path":"kernel/limit.rs","source":"fn max_shade(n: u32) -> u32 { n.min(51) }"},"old":{"path":"kernel/limit.c","source":"unsigned trim_a(unsigned x) { return x > 51u ? 51u : x; }\nunsigned trim_b(unsigned v) { if (v > 51u) v = 51u; return v; }"},"pairs":[]},
+    {"id":"43","kind":"Rust/C · 独立模块使用相同阈值","new":{"path":"net/quota.rs","source":"fn retry_budget(n: u32) -> u32 { n.min(5) }"},"old":{"path":"display/quota.c","source":"unsigned palette_index(unsigned n) { return n > 5u ? 5u : n; }"},"pairs":[]},
+    {"id":"44","kind":"真实 Rust 反例 · 置位计数仅用于发送 IPI","new":{"repo":"2023_umi","commit":"da57a57c52d695348051e7306103f620ed6010bc","blob":"522ef085fa945b1d7cf93f7f528b140eb3a85156","path":"mizu/kernel/src/cpu.rs","lines":[[10,10],[25,38],[47,47]]},"old":{"path":"mizu/kernel/src/cpu.c","source":"unsigned mask_weight(unsigned x) { unsigned n=0; while(x) { ++n; x &= x - 1; } return n; }"},"pairs":[]},
+    {"id":"45","kind":"C · 清除最低置位与逐位扫描","new":{"path":"src/bitmap.c","source":"uint64_t occupied(uint64_t map) { unsigned total=0u; while(map != 0){ map = map & (map - 1u); ++total; } return total; }"},"old":{"path":"src/bitmap.c","source":"uint64_t tally(uint64_t remaining) { unsigned int n=0; for(;remaining;remaining >>= 1u) { n += remaining & 1; } return n; }"},"pairs":[["occupied","tally"]]}
+  ]
+}

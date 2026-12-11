@@ -1,5 +1,6 @@
 {% set architecture_labels = {'same':'一致', 'different':'存在差异', 'same_families_width_unspecified':'架构家族一致，位宽信息待确认', 'insufficient_evidence':'证据不足'} %}
-{% set match_labels = {'same_code_hash':'相同哈希', 'same_name_and_module':'同模块同名', 'similar_calls':'异名函数 · 调用特征相近', 'renamed_definition':'替换声明名后与历史函数哈希一致'} %}
+{% set match_labels = {'same_code_hash':'相同哈希', 'same_name_and_module':'同模块同名', 'same_name_return_shape':'同文件同名 · 返回表达式对照', 'same_name_relocated_file':'跨模块同名 · 两个同名文件包含多组同名函数', 'similar_calls':'异名函数 · 调用特征相近', 'renamed_definition':'替换声明名后与历史函数哈希一致', 'name_and_source_context':'名称线索 · 参数与函数体对照', 'extracted_helper':'局部职责 · 待比作品提取辅助函数', 'inlined_helper':'局部职责 · 待比作品内联辅助函数'} %}
+{% set match_labels = dict(match_labels, integer_operation='整数运算对照', rounding_operation='取整运算与适用条件') %}
 {% set reference_labels = {'verified':'定义已核验','needs_review':'定义待核验','unsupported':'索引与源码不符或证据不足'} %}
 {% set pair_labels = {'verified':'相同源码已核验', 'needs_review':'配对依据待核实', 'unsupported':'配对证据不足'} %}
 {% set source_labels = {'verified':'源码已核验', 'unavailable':'未读取到该提交的源码', 'mismatch':'源码与索引不符', 'unchecked':'源码待核验'} %}

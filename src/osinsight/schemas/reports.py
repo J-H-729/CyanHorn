@@ -25,6 +25,7 @@ class DescriptionReport(BaseModel):
     development_history: list[dict[str, Any]] = Field(default_factory=list)
     technical_features: list[str] = Field(default_factory=list)
     source_details: list[dict[str, Any]] = Field(default_factory=list)
+    dependency_recovery: dict[str, Any] | None = None
     evidence: list[EvidenceRef] = Field(default_factory=list)
 
 

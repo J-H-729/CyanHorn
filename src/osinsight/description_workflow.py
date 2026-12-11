@@ -6,6 +6,7 @@ from .agents.description_agent import select_indexed_facts
 from .analysis import summarize_bundle
 from .analysis.project_analysis import auxiliary_source, module_name
 from .data import KernPrismLoader, ProjectBundle
+from .data.recovery_evidence import dependency_evidence
 from .schemas import DescriptionReport, EvidenceRef
 from .verification import ReportEvidenceValidator
 
@@ -40,7 +41,7 @@ def _source_examples(bundle, limit):
 
 def describe_project(
     bundle: ProjectBundle, llm: LLMClient | None = None, evidence_limit: int = 20, source_repo: Path | None = None,
-    *, indexed_details: bool = False, source_root: Path | None = None,
+    *, indexed_details: bool = False, source_root: Path | None = None, recovery_manifest: Path | None = None,
 ) -> DescriptionReport:
     if evidence_limit < 0:
         raise ValueError("evidence_limit must be nonnegative")
@@ -104,4 +105,5 @@ def describe_project(
         architecture=project.architecture or "unknown", modules=summary["modules"],
         key_functions=key_functions, development_history=[summary["technical_evolution"]],
         source_details=[{"evidence_index": i, **detail} for i, detail in details.items()], evidence=refs,
+        dependency_recovery=dependency_evidence(project.project_id, project.commit_sha, recovery_manifest),
     )

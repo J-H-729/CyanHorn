@@ -9,7 +9,12 @@ from typing import Any
 
 from ..data import ProjectBundle
 from ..schemas import ComparisonReport, EvidenceRef, FunctionInfo
+from .function_context import definition, generic_name, generic_name_evidence, source_context_pairs
+from .function_parts import local_helper_calls, part_evidence
+from .integer_operations import integer_pairs
 from .project_analysis import auxiliary_source, compare_bundles, module_name
+from .rounding import rounding_files, rounding_groups, rounding_index
+from .serial_io import serial_direction
 
 
 def _normalized_values(value: str | list[str] | None) -> set[str]:
@@ -167,6 +172,14 @@ def _call_signatures(bundle, functions):
     return calls
 
 
+def retrieval_symbols(bundle: ProjectBundle) -> set[str]:
+    functions = {fn.function_id: fn for fn in _indexed_functions(bundle) if not auxiliary_source(fn.file_path)}
+    terms = {fn.function_name for fn in functions.values()}
+    for calls in _call_signatures(bundle, functions).values():
+        terms.update(calls)
+    return {name.lower() for name in terms if len(name) >= 4 and name.lower() not in _GENERIC_CALLS}
+
+
 def _rename_candidates(new, old, left, right):
     left_calls = _call_signatures(new, left)
     right_calls = _call_signatures(old, right)
@@ -188,9 +201,13 @@ def _rename_candidates(new, old, left, right):
         for other, rare_count in counts.items():
             if rare_count < 2 or left[key].function_name == right[other].function_name:
                 continue
+            if serial_direction(left[key].function_name) and serial_direction(right[other].function_name):
+                continue  # Character I/O aliases need direction and data-transfer evidence.
             common = calls & right_calls[other]
             overlap = len(common) / len(calls | right_calls[other])
-            if overlap >= 0.6:
+            # A matching enter/exit pair around work is a single protocol, even when both
+            # endpoints have rare names. It cannot by itself identify what happened between them.
+            if overlap >= 0.6 and not _only_boundary_calls(common):
                 scored.append(((overlap, rare_count), key, other, sorted(common)))
 
     # A tie in either direction is ambiguous, even if it occurs in another file.
@@ -207,6 +224,17 @@ def _rename_candidates(new, old, left, right):
             if score == left_best[key] == right_best[other]]
 
 
+def _only_boundary_calls(common):
+    if len(common) != 2:
+        return False
+    first, second = sorted(common)
+    a, b = first.split("_"), second.split("_")
+    if len(a) != len(b) or len(a) < 2:
+        return False
+    differences = [(x, y) for x, y in zip(a, b) if x != y]
+    return len(differences) == 1 and differences[0] in {("begin", "end"), ("enter", "exit"), ("start", "stop")}
+
+
 def _indexed_functions(bundle: ProjectBundle) -> list[FunctionInfo]:
     return [
         function for function in bundle.functions
@@ -214,9 +242,68 @@ def _indexed_functions(bundle: ProjectBundle) -> list[FunctionInfo]:
     ]
 
 
+def _relocated_file_pairs(new_functions, historical_functions):
+    def files_by_name(functions):
+        paths = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
+        for fn in functions:
+            path = PurePosixPath(fn.file_path)
+            if (path.suffix in {".c", ".rs"} and path.stem not in {"mod", "lib", "main"}
+                    and not auxiliary_source(fn.file_path)):
+                paths[path.name][fn.file_path][fn.function_name].append(fn)
+        return paths
+
+    new_files = files_by_name(new_functions)
+    old_files = files_by_name(historical_functions)
+    matches = []
+    for filename in sorted(new_files.keys() & old_files.keys()):
+        if len(new_files[filename]) != 1 or len(old_files[filename]) != 1:
+            continue
+        left, = new_files[filename].values()
+        right, = old_files[filename].values()
+        names = sorted(name for name in left.keys() & right.keys() if len(left[name]) == len(right[name]) == 1)
+        if len(names) >= 2:
+            matches.extend((left[name][0], right[name][0]) for name in names
+                           if _function_module(left[name][0]) != _function_module(right[name][0]))
+    return matches
+
+
+def _function_parts(anchors, bundle, other_bundle, available, read, read_peer, *, extracted):
+    if not available:
+        return {}
+    calls = local_helper_calls(bundle.functions, bundle.call_edges)
+    peer_symbols = {(fn.file_path, fn.function_name) for fn in other_bundle.functions}
+    matches = defaultdict(list)
+    examined = 0
+    for left, right, *_ in anchors[:32]:
+        caller, peer = (left, right) if extracted else (right, left)
+        if caller.file_path != peer.file_path or auxiliary_source(caller.file_path):
+            continue
+        helpers = calls.get(caller.function_id, {})
+        helpers = [fn for key, fn in helpers.items() if key in available
+                   and (peer.file_path, fn.function_name) not in peer_symbols]
+        if not helpers or len(helpers) > 8:
+            continue
+        suffix = PurePosixPath(caller.file_path).suffix
+        if suffix not in {".c", ".rs"}:
+            continue
+        outer = definition(read(_source_reference(caller)), caller.function_name, suffix)
+        inline = definition(read_peer(_source_reference(peer)), peer.function_name, suffix)
+        if not outer or not inline:
+            continue
+        for fn in sorted(helpers, key=_function_order):
+            if examined >= 64:
+                return matches
+            examined += 1
+            helper = definition(read(_source_reference(fn)), fn.function_name, suffix)
+            if part_evidence(outer, inline, helper, extracted=extracted):
+                matches[caller.function_id].append(fn)
+    return matches
+
+
 def build_comparison_report(
     new: ProjectBundle, historical: ProjectBundle, *, pair_limit: int = 8,
     read_new_definition: Callable[[EvidenceRef], bytes | None] | None = None,
+    read_historical_definition: Callable[[EvidenceRef], bytes | None] | None = None,
 ) -> ComparisonReport:
     """Report observable differences and retain the indexed locations of sampled matches."""
     if pair_limit < 1:
@@ -256,20 +343,56 @@ def build_comparison_report(
     ]
     new_calls = _resolved_calls(new, {left.function_id for left, _ in name_pairs})
     historical_calls = _resolved_calls(historical, {right.function_id for _, right in name_pairs})
-    same_name = [
-        (left, right, sorted(new_calls.get(left.function_id, set()) & historical_calls.get(right.function_id, set())))
-        for left, right in name_pairs
-    ]
+    left_rounding, right_rounding = {}, {}
+    if read_new_definition and read_historical_definition:
+        left_files, right_files = rounding_files(new_functions), rounding_files(historical_functions)
+        if left_files and right_files:
+            left_rounding = rounding_index(new_functions, left_files, lambda fn: read_new_definition(_source_reference(fn)),
+                                           new.call_edges)
+            right_rounding = rounding_index(historical_functions, right_files,
+                                            lambda fn: read_historical_definition(_source_reference(fn)), historical.call_edges)
+    rounding_options = list(rounding_groups(left_rounding, right_rounding))
+    rounding_matches = [(a[0], b[0]) for a, b in rounding_options if len(a) == len(b) == 1]
+
+    def different_rounding(left, right):
+        a, b = left_rounding.get(left.function_id), right_rounding.get(right.function_id)
+        return a is not None and b is not None and a.kind != b.kind
+
+    same_name = []
+    generic_examined = 0
+    rounding_conflicts = []
+    for left, right in name_pairs:
+        common = new_calls.get(left.function_id, set()) & historical_calls.get(right.function_id, set())
+        match = "same_name_and_module"
+        if different_rounding(left, right):
+            rounding_conflicts.append((left, right))
+            continue
+        if (left, right) in rounding_matches:
+            match = "rounding_operation"
+        if generic_name(left.function_name):
+            distinctive = common - _GENERIC_CALLS
+            if len(distinctive) < 2 or _only_boundary_calls(distinctive):
+                if (not read_new_definition or not read_historical_definition or generic_examined >= 64
+                        or left.file_path != right.file_path):
+                    continue
+                generic_examined += 1
+                suffix = PurePosixPath(left.file_path).suffix
+                first = definition(read_new_definition(_source_reference(left)), left.function_name, suffix)
+                second = definition(read_historical_definition(_source_reference(right)), right.function_name, suffix)
+                if not generic_name_evidence(first, second):
+                    continue
+                match = "same_name_return_shape"
+        same_name.append((left, right, sorted(common), match))
     same_name.sort(key=lambda pair: (-len(pair[2]), _function_order(pair[0])))
-    paired_left = {fn.function_id for fn, _ in name_pairs}
-    paired_right = {fn.function_id for _, fn in name_pairs}
-    left = {fn.function_id: fn for fn in new_functions if fn.code_hash not in shared_hashes and fn.function_id not in paired_left}
-    right = {fn.function_id: fn for fn in historical_functions if fn.code_hash not in shared_hashes and fn.function_id not in paired_right}
-    exact_renames = _declaration_renames(left, right, read_new_definition)
+    paired_left = {pair[0].function_id for pair in same_name}
+    paired_right = {pair[1].function_id for pair in same_name}
+    unmatched_new = {fn.function_id: fn for fn in new_functions if fn.code_hash not in shared_hashes and fn.function_id not in paired_left}
+    unmatched_old = {fn.function_id: fn for fn in historical_functions if fn.code_hash not in shared_hashes and fn.function_id not in paired_right}
+    exact_renames = _declaration_renames(unmatched_new, unmatched_old, read_new_definition)
     for l_fn, r_fn in exact_renames:
-        left.pop(l_fn.function_id)
-        right.pop(r_fn.function_id)
-    call_renames = _rename_candidates(new, historical, left, right)
+        unmatched_new.pop(l_fn.function_id)
+        unmatched_old.pop(r_fn.function_id)
+    call_renames = _rename_candidates(new, historical, unmatched_new, unmatched_old)
     renamed = [(l_fn, r_fn, {"match": "renamed_definition"}) for l_fn, r_fn in exact_renames]
     renamed.extend((l_fn, r_fn, {"match": "similar_calls", "shared_call_spellings": common})
                    for l_fn, r_fn, common in call_renames)
@@ -277,9 +400,24 @@ def build_comparison_report(
     evidence: list[EvidenceRef] = []
     functions: list[dict[str, Any]] = []
 
+    def cite_rounding(left, right):
+        entries = [left_rounding[fn.function_id] for fn in left] + [right_rounding[fn.function_id] for fn in right]
+        if not any(entry.helper for entry in entries):
+            return {}
+        helpers = []
+        for entry in entries:
+            helpers.append(len(evidence) if entry.helper else None)
+            if entry.helper:
+                evidence.append(_source_reference(entry.helper))
+        return {"rounding_helper_indices": helpers}
+
     def add_pair(left: FunctionInfo, right: FunctionInfo, finding: dict[str, Any]) -> None:
+        if different_rounding(left, right):
+            return
         indices = [len(evidence), len(evidence) + 1]
         evidence.extend((_source_reference(left), _source_reference(right)))
+        if finding["match"] == "rounding_operation":
+            finding = {**finding, **cite_rounding([left], [right])}
         functions.append({
             "new_symbol": left.function_name,
             "historical_symbol": right.function_name,
@@ -287,6 +425,44 @@ def build_comparison_report(
             **finding,
         })
 
+    relocated = []
+    contextual = []
+    taken_left = paired_left | {fn.function_id for fn, _, _ in renamed}
+    taken_right = paired_right | {fn.function_id for _, fn, _ in renamed}
+    if len(hash_examples) + len(same_name) + len(renamed) < pair_limit:
+        for new_fn, old_fn in _relocated_file_pairs(new_functions, historical_functions):
+            if (new_fn.function_id in taken_left or old_fn.function_id in taken_right
+                    or new_fn.code_hash in shared_hashes or old_fn.code_hash in shared_hashes):
+                continue
+            relocated.append((new_fn, old_fn))
+            taken_left.add(new_fn.function_id)
+            taken_right.add(old_fn.function_id)
+    for left, right in rounding_matches:
+        if (left.function_id in unmatched_new and right.function_id in unmatched_old
+                and left.function_id not in taken_left and right.function_id not in taken_right):
+            renamed.append((left, right, {"match": "rounding_operation"}))
+            taken_left.add(left.function_id)
+            taken_right.add(right.function_id)
+    if read_new_definition and read_historical_definition and len(hash_examples) + len(renamed) < pair_limit:
+        contextual = list(source_context_pairs(
+            (fn for key, fn in unmatched_new.items() if key not in taken_left),
+            (fn for key, fn in unmatched_old.items() if key not in taken_right),
+            lambda fn: read_new_definition(_source_reference(fn)),
+            lambda fn: read_historical_definition(_source_reference(fn)), pair_limit,
+        ))
+    # Include these candidates in the same sampling budget as the other rename evidence.
+    renamed.extend((a, b, {"match": "name_and_source_context"}) for a, b in contextual)
+    taken_left.update(a.function_id for a, _ in contextual)
+    taken_right.update(b.function_id for _, b in contextual)
+    if read_new_definition and read_historical_definition and len(renamed) + len(hash_examples) < pair_limit:
+        for left, right in integer_pairs(
+            new_functions, historical_functions, unmatched_new.keys() - taken_left, unmatched_old.keys() - taken_right,
+            lambda fn: read_new_definition(_source_reference(fn)),
+            lambda fn: read_historical_definition(_source_reference(fn)), pair_limit - len(renamed),
+        ):
+            renamed.append((left, right, {"match": "integer_operation"}))
+            taken_left.add(left.function_id)
+            taken_right.add(right.function_id)
     rename_limit = min(len(renamed), max(1, pair_limit // 3), pair_limit - int(bool(hash_examples or same_name)))
     remaining = pair_limit - rename_limit
     hash_limit = max((remaining + 1) // 2, remaining - len(same_name))
@@ -294,13 +470,57 @@ def build_comparison_report(
         add_pair(new_hashes[key], historical_hashes[key], {
             "match": "same_code_hash", "status": "hash_match", "code_hash": key,
         })
-    for left, right, common_calls in same_name[:remaining - len(functions)]:
+    name_slots = remaining - len(functions)
+    anchors = same_name[:name_slots]
+    extracted_parts, inlined_parts = {}, {}
+    if read_new_definition and read_historical_definition and anchors and name_slots > 1:
+        extracted_parts = _function_parts(
+            anchors, new, historical, unmatched_new.keys() - taken_left,
+            read_new_definition, read_historical_definition, extracted=True)
+        inlined_parts = _function_parts(
+            anchors, historical, new, unmatched_old.keys() - taken_right,
+            read_historical_definition, read_new_definition, extracted=False)
+    part_slots = max(name_slots - len(anchors), name_slots // 3, int(name_slots > 1))
+    for left, right, common_calls, match in anchors:
+        if len(functions) >= remaining:
+            break
+        caller_index = len(evidence)
         add_pair(left, right, {
-            "match": "same_name_and_module", "status": "needs_review",
+            "match": match, "status": "needs_review",
             "module": _function_module(left), "shared_resolved_callee_names": common_calls,
         })
+        for kind, parts in (("extracted_helper", extracted_parts.get(left.function_id, [])),
+                            ("inlined_helper", inlined_parts.get(right.function_id, []))):
+            for helper in parts:
+                if not part_slots or len(functions) >= remaining:
+                    break
+                extracted = kind == "extracted_helper"
+                add_pair(helper if extracted else left, right if extracted else helper, {
+                    "match": kind, "status": "needs_review", "caller_evidence_index": caller_index + (0 if extracted else 1),
+                })
+                part_slots -= 1
     for left, right, finding in renamed[:pair_limit - len(functions)]:
         add_pair(left, right, {**finding, "status": "needs_review"})
+
+    for new_fn, old_fn in relocated[:pair_limit - len(functions)]:
+        add_pair(new_fn, old_fn, {"match": "same_name_relocated_file", "status": "needs_review"})
+
+    # Cite alternatives separately so they do not inflate the function-pair count.
+    rounding_notes = []
+    for left, right in rounding_conflicts[:pair_limit]:
+        indices = [len(evidence), len(evidence) + 1]
+        evidence.extend((_source_reference(left), _source_reference(right)))
+        rounding_notes.append({"dimension": "rounding_conflict", "symbol": left.function_name, "evidence_indices": indices,
+                               **cite_rounding([left], [right])})
+    for a, b in rounding_options:
+        if min(len(a), len(b)) != 1 or not 2 <= max(len(a), len(b)) <= 8:
+            continue
+        if (any(fn.function_id not in unmatched_new or fn.function_id in taken_left for fn in a)
+                or any(fn.function_id not in unmatched_old or fn.function_id in taken_right for fn in b)):
+            continue
+        indices = list(range(len(evidence), len(evidence) + len(a) + len(b)))
+        evidence.extend(_source_reference(fn) for fn in [*a, *b])
+        rounding_notes.append({"dimension": "rounding_ambiguity", "evidence_indices": indices, **cite_rounding(a, b)})
 
     return ComparisonReport(
         new_project_id=new.project.project_id,
@@ -312,7 +532,8 @@ def build_comparison_report(
             "shared_function_hash_count": len(shared_hashes),
             "new_function_hash_count": len(new_hashes),
             "historical_function_hash_count": len(historical_hashes),
-            "unique_same_name_and_module_candidates": len(same_name),
+            "unique_same_name_and_module_candidates": len(name_pairs),
+            "uncorroborated_generic_name_pairs": len(name_pairs) - len(same_name) - len(rounding_conflicts),
             "renamed_call_candidates": len(call_renames),
             "renamed_definition_candidates": len(exact_renames),
         },
@@ -322,6 +543,6 @@ def build_comparison_report(
         },
         differences=[{"dimension": "architecture", "field": field, **row}
                      for field, row in architecture.items() if row["status"] == "different"]
-        + [{"dimension": "module", **row} for row in modules if row["status"] != "shared"],
+        + [{"dimension": "module", **row} for row in modules if row["status"] != "shared"] + rounding_notes,
         evidence=evidence,
     )

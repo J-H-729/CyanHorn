@@ -70,6 +70,19 @@ def describe_implementation(function: FunctionInfo, fragment: bytes, calls: list
         choices = dict.fromkeys([*anchors, *resolved_lines[:1], first, last, *samples])
         samples = {number: samples[number] for number in sorted(list(choices)[:3])}
     result = {"summary": summary, "examples": list(samples.values())}
+    if function.file_path.endswith(".c"):
+        # Recognize direct C declarations only. Complex declarators and typedefs need more context.
+        declared = re.fullmatch(r"\s*(?:(?:static|inline|extern)\s+)*(void|char|short|int|long|float|double)"
+                                r"\b\s*(\*)?\s*" + re.escape(function.function_name) +
+                                r"\s*\([^(){};]*\)\s*", signature)
+        if declared:
+            result["declared_return"] = declared[1] + (" *" if declared[2] else "")
     if constant:
         result["return_literal"] = constant[1]
+    # Require the entire body to consist of simple, indexed call statements.
+    # A branch, nested expression, macro wrapper or extra statement falls outside this comparison.
+    if re.fullmatch(r"(?:\s*[A-Za-z_]\w*\s*\(\s*\)\s*;){2,}\s*}\s*", body):
+        order = re.findall(r"([A-Za-z_]\w*)\s*\(", body)
+        if len(order) <= 8 and sorted(order) == sorted(edge.callee or "" for edge in calls):
+            result["call_order"] = order
     return result

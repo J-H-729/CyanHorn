@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "description": "本轮代码定稿后标注的三组检验，只计能定位的跨项目函数职责对应。均为项目随附库，其中两个页数实现来自同一驱动的不同版本。",
+  "cases": [
+    {
+      "id": "54", "kind": "对齐 · 委托本地辅助函数",
+      "reason": "NoAxiom 随附分配器先增加偏移，再调用 align_down；FTL OS 随附 flate2 直接按掩码计算。粒度为二次幂且中间运算可表示时，均向上对齐。",
+      "new": {"repo":"2025_noaxiom","commit":"33dbada25c7b98ff184a647dd7fecc76e18fcf03","path":"user/vendor/linked_list_allocator/src/lib.rs","blob":"b9c1a288a97012d9e85c42cb00985ee0cd7bdc25","lines":[[275,283],[287,289]]},
+      "old": {"repo":"2022_ftlos","commit":"f3f76b6b72001972834d429bd0f90cbc0e612a7e","path":"code/dependencies/vendor/flate2/src/ffi/c.rs","blob":"59e20118fb8e073b3f899aab1bb548a64c833418","lines":[[64,66]]},
+      "pairs": [["align_up","align_up"]]
+    },
+    {
+      "id": "55", "kind": "同名反例 · 固定跨页与可变粒度",
+      "new": {"repo":"2022_npucore","commit":"fd7310cecc9d472870e06e5874b7e2b4c9a344f5","path":"dependency/virtio-drivers/src/lib.rs","blob":"36daf1ba93ad0b45856cec6a9340c6315c3cd22c","lines":[[60,62]]},
+      "old": {"repo":"2025_noaxiom","commit":"33dbada25c7b98ff184a647dd7fecc76e18fcf03","path":"NoAxiom/vendor/memory_addr/src/lib.rs","blob":"1ede0ed85f4b67cb987c00c34a9b9435535e7a7c","lines":[[34,36]]},
+      "pairs": []
+    },
+    {
+      "id": "56", "kind": "页数 · 直接算式与整数 div_ceil",
+      "new": {"repo":"2022_npucore","commit":"fd7310cecc9d472870e06e5874b7e2b4c9a344f5","path":"dependency/virtio-drivers/src/lib.rs","blob":"36daf1ba93ad0b45856cec6a9340c6315c3cd22c","lines":[[65,67]]},
+      "old": {"repo":"2025_noaxiom","commit":"33dbada25c7b98ff184a647dd7fecc76e18fcf03","path":"NoAxiom/vendor/virtio-drivers/src/lib.rs","blob":"5dcfb074e44d4f58165915a93c6ac7b54b95e003","lines":[[125,127]]},
+      "pairs": [["pages","pages"]]
+    }
+  ]
+}
