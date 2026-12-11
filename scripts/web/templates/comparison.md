@@ -50,17 +50,32 @@
 
 {% endif -%}
 两个索引共有 {{ result.code_similarity.shared_function_hash_count }} 个不同的函数哈希值。模块按路径归类。
+{% if result.code_similarity.uncorroborated_generic_name_pairs %}
+另有 {{ result.code_similarity.uncorroborated_generic_name_pairs }} 组通用同名函数缺少佐证，已从同名候选中排除。
+{% endif %}
 
 {% for pair in result.function_comparison -%}
 - {{ md(pair.new_symbol) }}{% if pair.historical_symbol != pair.new_symbol %} / {{ md(pair.historical_symbol) }}{% endif %} · {{ labels.match_labels[pair.match] }} · {{ '源码实现对照完成' if pair.implementation_comparison else labels.pair_labels[pair.verification_status] }}
 {% for index in pair.evidence_indices -%}
 {% if loop.first and pair.observed_difference %}  - {{ md(pair.observed_difference) }}
 {% endif -%}
+{% if loop.first and pair.source_clue %}  - {{ md(pair.source_clue) }}
+{% endif -%}
+{% if loop.first and pair.source_clue and pair.match in ['extracted_helper', 'inlined_helper'] %}{% set caller = result.evidence[pair.caller_evidence_index] %}  - {{ '待比作品' if pair.match == 'extracted_helper' else '历史作品' }}调用入口 · {{ md(caller.symbol) }} · {{ md(caller.file_path) }}:{{ caller.start_line }}–{{ caller.end_line }}
+{% endif -%}
+{% if loop.first and pair.match == 'same_name_and_module' and not pair.shared_resolved_callee_names %}  - 候选依据为同模块同名。两侧是否承担相同职责仍需核对。
+{% endif -%}
+{% if loop.first and pair.shared_resolved_callee_names %}  - 两侧均调用了索引中可定位的函数 {{ md(pair.shared_resolved_callee_names|join('、')) }}。
+{% endif -%}
 {% if loop.first and pair.shared_call_spellings %}  - 两侧共同出现的调用名称 · {{ md(pair.shared_call_spellings|join('、')) }}。该线索用于定位候选，运行行为仍需测试。
 {% endif -%}
 {% set ref = result.evidence[index] -%}
 {% set state = report.evidence_checks[index].source_status -%}
 {{ '  ' }}- {{ '待比作品' if loop.first else '历史作品' }} · {{ md(ref.project_id) }} · {{ md(ref.file_path) }}:{{ ref.start_line }}–{{ ref.end_line }} · {{ labels.source_labels[state] }}
+{% if pair.match == 'rounding_operation' and pair.source_clue and pair.rounding_helper_indices and pair.rounding_helper_indices[loop.index0] is not none -%}
+{% set helper = result.evidence[pair.rounding_helper_indices[loop.index0]] -%}
+{{ '    ' }}- 本地辅助函数 {{ md(helper.symbol) }} · {{ md(helper.file_path) }}:{{ helper.start_line }}–{{ helper.end_line }}
+{% endif -%}
 {% if pair.implementation_comparison -%}
 {% set detail = pair.implementation_comparison[loop.index0] -%}
 {{ '    ' }}{{ md(detail.summary) }}
@@ -72,6 +87,16 @@
 {% else -%}
 当前数据中未找到可列出的函数配对。
 {% endfor %}
+{% for diff in result.differences if diff.dimension in ['rounding_conflict', 'rounding_ambiguity'] and diff.source_clue %}
+- {{ '同名函数的边界差异' if diff.dimension == 'rounding_conflict' else '多个函数具有相同取整行为' }} · {{ md(diff.source_clue) }}
+{% for i in diff.evidence_indices -%}{% set ref = result.evidence[i] -%}
+{{ '  ' }}- {{ '待比作品' if ref.project_id == report.new_project.project_id else '历史作品' }} · {{ md(ref.symbol) }} · {{ md(ref.file_path) }}:{{ ref.start_line }}–{{ ref.end_line }}
+{% if diff.rounding_helper_indices and diff.rounding_helper_indices[loop.index0] is not none -%}
+{% set helper = result.evidence[diff.rounding_helper_indices[loop.index0]] -%}
+{{ '    ' }}- 本地辅助函数 {{ md(helper.symbol) }} · {{ md(helper.file_path) }}:{{ helper.start_line }}–{{ helper.end_line }}
+{% endif -%}
+{% endfor %}
+{% endfor -%}
 ## 架构
 
 | 维度 | 待比作品 | 历史作品 | 状态 |

@@ -47,6 +47,19 @@ class BM25Index:
                 values.append(str(value))
         return " ".join(values)
 
+    def distinctive_function_names(self, names: set[str], *, limit: int = 12) -> list[str]:
+        """Select source terms defined by relatively few distinct historical projects."""
+        projects: dict[str, set[str]] = {}
+        for document in self.documents:
+            project = document["project_id"]
+            for name in document.get("function_names", ()):
+                term = name.lower()
+                if term in names:
+                    projects.setdefault(term, set()).add(project)
+        project_count = len({doc["project_id"] for doc in self.documents})
+        eligible = [term for term, matches in projects.items() if len(matches) <= max(1, project_count // 2)]
+        return sorted(eligible, key=lambda term: (len(projects[term]), -len(term), term))[:limit]
+
     def search(self, query: str, *, limit: int = 5) -> list[SearchResult]:
         query_terms = tokenize(query)
         if not query_terms:

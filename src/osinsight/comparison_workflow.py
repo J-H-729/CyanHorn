@@ -6,19 +6,21 @@ from typing import Any
 
 from .agents import ComparisonAgent, LLMClient, LLMConfig
 from .analysis import build_comparison_report, summarize_bundle
+from .analysis.project_comparison import retrieval_symbols
 from .data import KernPrismLoader, ProjectBundle
 from .data.recovery_evidence import dependency_evidence
 from .retrieval import BM25Index
 from .verification import ReportEvidenceValidator, verify_comparison
 
 
-def _comparison_query(bundle: ProjectBundle) -> str:
+def _comparison_query(bundle: ProjectBundle, index: BM25Index | None = None) -> str:
     summary = summarize_bundle(bundle)
     metadata = [bundle.project.base_kernel, bundle.project.architecture, *bundle.project.language]
     modules = sorted(summary["modules"], key=lambda row: -row["function_count"])
     return " ".join(
         [value for value in metadata if value and value.strip().casefold() != "unknown"]
         + [row["name"] for row in modules[:6]]
+        + (index.distinctive_function_names(retrieval_symbols(bundle)) if index is not None else [])
     )
 
 
@@ -48,9 +50,10 @@ def compare_projects(
     if len(entries) != 1:
         raise ValueError("select exactly one input snapshot using --project-id and, if needed, --commit-sha")
     new = incoming.load_bundle(project_id, entries[0]["commit_sha"])
-    query = query if query is not None else _comparison_query(new)
     documents = history.project_documents(exclude_project_id=new.project.project_id)
-    ranked = BM25Index(documents).search(query, limit=len(documents))
+    index = BM25Index(documents)
+    query = query if query is not None else _comparison_query(new, index)
+    ranked = index.search(query, limit=len(documents))
     best_per_project = {}
     for result in ranked:
         best_per_project.setdefault(result.document_id, result)
@@ -71,13 +74,13 @@ def compare_projects(
     known_input = any(row["project_id"] == project_id and row["commit_sha"] == new.project.commit_sha
                       for row in history.catalog())
     new_validator = ReportEvidenceValidator(new, new_source_repo, source_root=historical_source_root if known_input else None)
-    comparison = build_comparison_report(new, old, pair_limit=pair_limit,
-                                         read_new_definition=new_validator.verified_fragment if new_validator.source_repos else None)
-    comparison, checks = verify_comparison(
-        comparison,
-        new_validator,
-        ReportEvidenceValidator(old, historical_source_repo, source_root=historical_source_root),
+    old_validator = ReportEvidenceValidator(old, historical_source_repo, source_root=historical_source_root)
+    comparison = build_comparison_report(
+        new, old, pair_limit=pair_limit,
+        read_new_definition=new_validator.verified_fragment if new_validator.source_repos else None,
+        read_historical_definition=old_validator.verified_fragment if old_validator.source_repos else None,
     )
+    comparison, checks = verify_comparison(comparison, new_validator, old_validator)
     output = {
         "new_project": new.project.model_dump(),
         "historical_project": old.project.model_dump(),

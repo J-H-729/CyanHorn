@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "description": "修改前固定的四组追加检验。保留项目随附库的原始路径，单独统计结果。",
+  "cases": [
+    {
+      "id": "50", "kind": "Rust · 随附库与 PCI 地址分配",
+      "reason": "两侧以掩码将地址向上对齐，参数宽度依具体平台或声明。FTL OS 片段来自随附的 flate2。",
+      "new": {"repo":"2022_ftlos","commit":"f3f76b6b72001972834d429bd0f90cbc0e612a7e","path":"code/dependencies/vendor/flate2/src/ffi/c.rs","blob":"59e20118fb8e073b3f899aab1bb548a64c833418","lines":[[64,66]]},
+      "old": {"repo":"2025_noaxiom","commit":"33dbada25c7b98ff184a647dd7fecc76e18fcf03","path":"NoAxiom/lib/driver/src/probe/pci.rs","blob":"fe0e8a7805bb7209d30fb0f2375d5e4b5a4cf77a","lines":[[65,67]]},
+      "pairs": [["align_up","align_up"]]
+    },
+    {
+      "id": "51", "kind": "Rust/C · 两种余数判定",
+      "reason": "NoAxiom 随附 regex-automata 与 ChCore 随附 BusyBox 均先求商，再根据是否整除修正。",
+      "new": {"repo":"2025_noaxiom","commit":"33dbada25c7b98ff184a647dd7fecc76e18fcf03","path":"NoAxiom/vendor/regex-automata/src/nfa/thompson/backtrack.rs","blob":"df99e456df746ff62ad1c4010d41bac4c5c2cde5","lines":[[1881,1887]]},
+      "old": {"repo":"2024_chcore","commit":"ff0d5de7c5b01fe46340bf12f1592965f754a812","path":"chcore-busybox/util-linux/mkfs_ext2.c","blob":"fcf374b2d1fc8f5669040257bd5063db94cec3e3","lines":[[108,115]]},
+      "pairs": [["div_ceil","div_roundup"]]
+    },
+    {
+      "id": "52", "kind": "真实反例 · 固定跨到下一页",
+      "reason": "Titanix 随附驱动传入已对齐的页地址时仍前进一页，且使用固定页大小。NightHawkOS 接受调用方指定的对齐粒度。",
+      "new": {"repo":"2023_titanix","commit":"b7dfb82d58446e1f499a3fa51d6f118348d00f9c","path":"dependencies/virtio-drivers/src/lib.rs","blob":"dbd2c27f4ef70a56cb1934b95bfa5596c4d2ed54","lines":[[54,56]]},
+      "old": {"repo":"2025_nighthawkos","commit":"db76d0767aaf6697364aab7508b4593bce2b345b","path":"kernel/src/osdriver/pci.rs","blob":"8743156f3c68677a3adf4f0822fec33bb6e221d1","lines":[[85,87]]},
+      "pairs": []
+    },
+    {
+      "id": "53", "kind": "Rust · 显式检查的地址向上对齐",
+      "reason": "ByteOS 随附 x86_64 检查对齐粒度及溢出，NoAxiom 用直接算式。仅在双方有效输入范围内标注职责。",
+      "new": {"repo":"2023_byteos","commit":"da30f1c5a277bf8f433e905c4d4d3f2ed5ed98cc","path":"vendor/x86_64-0.14.10/src/addr.rs","blob":"d3bec6a8b1b9b15ab0ad32204ec37e5ee768bfc4","lines":[[641,644],[652,665]]},
+      "old": {"repo":"2025_noaxiom","commit":"33dbada25c7b98ff184a647dd7fecc76e18fcf03","path":"NoAxiom/kernel/src/utils/utils.rs","blob":"fe85d579872fb353829d6d99f475f42b8d3af7fe","lines":[[2,4]]},
+      "pairs": [["align_up","align_ceil"]]
+    }
+  ]
+}

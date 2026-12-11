@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "description": "修改前标注的构造样本，覆盖独立的 C 与 Rust 局部提取、内联，以及相同算符出现在错误输入、结果位置或未调用的辅助函数中的情况。",
+  "cases": [
+    {
+      "id":"30","kind":"C · 页号辅助函数提取","new":{"path":"kernel/page.c","source":"unsigned page_number(unsigned addr) { return addr >> 12; }\nunsigned encode_page(unsigned addr) { return (page_number(addr) << 1) | 1; }"},
+      "old":{"path":"kernel/page.c","source":"unsigned encode_page(unsigned addr) { return ((addr >> 12) << 1) | 1; }"},
+      "pairs":[["encode_page","encode_page"],["page_number","encode_page"]]
+    },
+    {
+      "id":"31","kind":"Rust · 标志位计算内联与形参改名","new":{"path":"kernel/flags.rs","source":"fn decode_flags(word: u32) -> (u32, u32) { (word >> 4, word & 15) }"},
+      "old":{"path":"kernel/flags.rs","source":"fn low_tag(value: u32) -> u32 { value & 15 }\nfn decode_flags(bits: u32) -> (u32, u32) { (bits >> 4, low_tag(bits)) }"},
+      "pairs":[["decode_flags","decode_flags"],["decode_flags","low_tag"]]
+    },
+    {
+      "id":"32","kind":"Rust · 相同算式作用于另一个形参","new":{"path":"kernel/record.rs","source":"fn epoch(t: u32) -> u32 { t / 60 }\nfn summarize(time: u32, size: u32) -> (u32, u32) { (epoch(time), size) }"},
+      "old":{"path":"kernel/record.rs","source":"fn summarize(time: u32, size: u32) -> (u32, u32) { (size / 60, time) }"},
+      "pairs":[["summarize","summarize"]]
+    },
+    {
+      "id":"33","kind":"Rust · 相同表达式在元组的另一位置","new":{"path":"kernel/range.rs","source":"fn group(x: u32) -> u32 { x / 16 }\nfn split_range(x: u32) -> (u32, u32) { (group(x), x / 16) }"},
+      "old":{"path":"kernel/range.rs","source":"fn split_range(x: u32) -> (u32, u32) { (x % 16, x / 16) }"},
+      "pairs":[["split_range","split_range"]]
+    },
+    {
+      "id":"34","kind":"C · 未被入口调用的同算式函数","new":{"path":"kernel/color.c","source":"unsigned low_bits(unsigned v) { return v & 3; }\nunsigned pack_color(unsigned v) { /* low_bits(v) */ return v & 3; }"},
+      "old":{"path":"kernel/color.c","source":"unsigned pack_color(unsigned v) { return v & 3; }"},
+      "pairs":[["pack_color","pack_color"]]
+    },
+    {
+      "id":"35","kind":"C · 仅限幅阈值相似","new":{"path":"kernel/level.c","source":"unsigned ceiling(unsigned x) { return x > 9 ? 9 : x; }\nunsigned encode_level(unsigned x) { return ceiling(x) + 1; }"},
+      "old":{"path":"kernel/level.c","source":"unsigned encode_level(unsigned x) { if (x > 9) x = 0; return x + 1; }"},
+      "pairs":[["encode_level","encode_level"]]
+    }
+  ]
+}

@@ -60,6 +60,7 @@
   {% if compared %}<p class="report-note">以下实现差异来自已核验的函数定义与调用位置。运行时是否对相同输入产生相同结果，仍需有针对性的测试。</p>{% endif %}
   {% if report.evidence_checks | selectattr('source_status','equalto','unavailable') | list %}<p class="report-note">部分引用未能读取固定提交。请检查源码快照是否已解压，以及启动参数 <code>--historical-source-root</code> 或 <code>KERNPRISM_SOURCE_ROOT</code> 是否指向其 repos 目录；外部作品可用 <code>--new-source-repo</code> 指定仓库。</p>{% endif %}
   <p class="report-note">两个索引共有 {{ result.code_similarity.shared_function_hash_count }} 个不同的函数哈希值。模块按路径归类。</p>
+  {% if result.code_similarity.uncorroborated_generic_name_pairs %}<p class="report-note">另有 {{ result.code_similarity.uncorroborated_generic_name_pairs }} 组通用同名函数缺少佐证，已从同名候选中排除。</p>{% endif %}
   {% for item in result.function_comparison %}
     <div class="evidence">
       <div class="evidence-heading">
@@ -69,6 +70,12 @@
       </div>
       <ul class="evidence-references">
       {% if item.observed_difference %}<li>{{ item.observed_difference }}</li>{% endif %}
+      {% if item.source_clue %}<li>{{ item.source_clue }}</li>{% endif %}
+      {% if item.source_clue and item.match in ['extracted_helper', 'inlined_helper'] %}{% set caller = result.evidence[item.caller_evidence_index] %}
+      <li><small>{{ '待比作品' if item.match == 'extracted_helper' else '历史作品' }}调用入口</small>
+        <code>{{ caller.symbol }} · {{ caller.file_path }}:{{ caller.start_line }}–{{ caller.end_line }}</code></li>{% endif %}
+      {% if item.match == 'same_name_and_module' and not item.shared_resolved_callee_names %}<li>候选依据为同模块同名。两侧是否承担相同职责仍需核对。</li>{% endif %}
+      {% if item.shared_resolved_callee_names %}<li>两侧均调用了索引中可定位的函数 <code>{{ item.shared_resolved_callee_names|join('、') }}</code>。</li>{% endif %}
       {% if item.shared_call_spellings %}<li>两侧共同出现的调用名称 · <code>{{ item.shared_call_spellings|join('、') }}</code>。该线索用于定位候选，运行行为仍需测试。</li>{% endif %}
       {% for index in item.evidence_indices %}
         {% set ref = result.evidence[index] %}
@@ -76,6 +83,10 @@
         <li><small>{{ '待比作品' if loop.first else '历史作品' }}</small>
           <code>{{ ref.project_id }} · {{ ref.file_path }}:{{ ref.start_line }}–{{ ref.end_line }}</code>
           <span class="status" data-state="{{ state }}">{{ labels.source_labels[state] }}</span>
+          {% if item.match == 'rounding_operation' and item.source_clue and item.rounding_helper_indices and item.rounding_helper_indices[loop.index0] is not none %}
+          {% set helper = result.evidence[item.rounding_helper_indices[loop.index0]] %}
+          <div>本地辅助函数 <code>{{ helper.symbol }} · {{ helper.file_path }}:{{ helper.start_line }}–{{ helper.end_line }}</code></div>
+          {% endif %}
           {% if item.implementation_comparison %}{% set detail = item.implementation_comparison[loop.index0] %}
           <p>{{ detail.summary }}</p>
           {% for example in detail.examples %}<div>第 {{ example.line }} 行 · <code>{{ example.text }}</code></div>{% endfor %}
@@ -85,6 +96,15 @@
       </ul>
     </div>
   {% else %}<p>当前数据中未找到可列出的函数配对。</p>{% endfor %}
+  {% for diff in result.differences if diff.dimension in ['rounding_conflict', 'rounding_ambiguity'] and diff.source_clue %}
+  <div class="evidence"><strong>{{ '同名函数的边界差异' if diff.dimension == 'rounding_conflict' else '多个函数具有相同取整行为' }}</strong>
+    <p>{{ diff.source_clue }}</p>
+    <ul>{% for i in diff.evidence_indices %}{% set ref = result.evidence[i] %}
+      <li>{{ '待比作品' if ref.project_id == report.new_project.project_id else '历史作品' }} · <code>{{ ref.symbol }}</code> · <code>{{ ref.file_path }}:{{ ref.start_line }}–{{ ref.end_line }}</code>
+        {% if diff.rounding_helper_indices and diff.rounding_helper_indices[loop.index0] is not none %}{% set helper = result.evidence[diff.rounding_helper_indices[loop.index0]] %}
+        <div>本地辅助函数 <code>{{ helper.symbol }} · {{ helper.file_path }}:{{ helper.start_line }}–{{ helper.end_line }}</code></div>{% endif %}</li>
+    {% endfor %}</ul>
+  </div>{% endfor %}
   <h3>架构</h3>
   <table><thead><tr><th>维度</th><th>待比作品</th><th>历史作品</th><th>结果</th></tr></thead><tbody>
     {% for name, label in [('architecture','目标架构'), ('base_kernel','基础内核'), ('language','语言')] %}

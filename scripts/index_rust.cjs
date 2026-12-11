@@ -41,6 +41,16 @@ function definitions(parser, text) {
           start_line: item.startPosition.row + 1, end_line: item.endPosition.row + Number(item.endPosition.column > 0),
           parse_status: item.hasError ? "partial" : "ok", calls: [],
         };
+        // Only free functions directly in a file or module share this lexical scope.
+        const scope = item.parent;
+        let preceding = item.previousNamedSibling;
+        while (preceding && ["line_comment", "block_comment"].includes(preceding.type)) {
+          preceding = preceding.previousNamedSibling;
+        }
+        if ((scope.type === "source_file" || scope.parent?.type === "mod_item") &&
+            preceding?.type !== "attribute_item") {
+          record.free_scope = offsets[scope.startIndex];
+        }
         functions.push(record);
         scopes.push({start: body.startIndex, end: body.endIndex, record});
       } else {
