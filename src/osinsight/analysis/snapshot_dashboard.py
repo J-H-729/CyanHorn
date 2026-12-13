@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections import Counter, defaultdict
 
 from ..data import KernPrismLoader
-from .project_analysis import module_name
+from .project_analysis import auxiliary_source, module_name
 
 
 class SnapshotDashboard:
@@ -17,8 +17,11 @@ class SnapshotDashboard:
         ids = {}
         modules = Counter()
         files_with_functions = set()
+        auxiliary = 0
         for row in records("functions"):
-            module = module_name(row.get("module_path") or row["file_path"])
+            extra = auxiliary_source(row["file_path"])
+            auxiliary += extra
+            module = module_name(row["file_path"] if extra else row.get("module_path") or row["file_path"])
             ids[row["function_id"]] = len(self.nodes)
             self.nodes.append(dict(id=len(self.nodes), name=row["function_name"], module=module,
                                    path=row["file_path"], start=row["start_line"], end=row["end_line"]))
@@ -54,7 +57,7 @@ class SnapshotDashboard:
 
         commit_dates = [str(row.get("commit_date") or "")[:10] for row in records("commits")]
         self.stats = dict(files=sum(1 for _ in records("files")), functions=len(self.nodes),
-                          modules=len(modules), calls=call_count, internal=sum(pairs.values()),
+                          modules=len(modules), auxiliary=auxiliary, calls=call_count, internal=sum(pairs.values()),
                           source_files=len(files_with_functions), commits=len(commit_dates),
                           last_commit=max(commit_dates, default=""))
         self.groups = groups

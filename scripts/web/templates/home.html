@@ -39,7 +39,16 @@
   <header class="topbar">
     <button type="button" class="icon-button menu-button" aria-label="打开导航" aria-controls="sidebar" aria-expanded="false">{{ icon('menu') }}</button>
     <div class="crumb">{{ icon('stack',16) }}<span>工作空间</span><span class="slash">/</span><strong>{{ pages[mode] }}</strong></div>
-    <span class="local-status"><i></i>本地数据集</span>
+    {% if runtime_checks %}
+    <details class="runtime">
+      <summary class="local-status {{ 'pending' if not runtime_ready }}"><i></i>{{ '本机环境就绪' if runtime_ready else '检查本机环境' }}</summary>
+      <div class="panel" aria-label="启动时的环境检查">
+        <strong>启动检查</strong>
+        {% for ok, name, info in runtime_checks %}<div><span>{{ name }}</span><span class="{{ 'pending' if not ok }}">{{ info }}</span></div>{% endfor %}
+        <small>本机模型仅检查安装状态。更改配置后请重启服务。</small>
+      </div>
+    </details>
+    {% else %}<span class="local-status"><i></i>本地数据集</span>{% endif %}
   </header>
   <main id="workspace" class="workspace" tabindex="-1">
     {% if error %}<p role="alert" class="error">{{ error }}</p>{% endif %}

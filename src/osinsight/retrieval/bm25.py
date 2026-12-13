@@ -38,7 +38,9 @@ class BM25Index:
     @staticmethod
     def _document_text(document: dict[str, Any]) -> str:
         values = []
-        for value in document.values():
+        for key, value in document.items():
+            if key == "function_hashes":
+                continue
             if isinstance(value, (list, tuple, set)):
                 values.extend(str(item) for item in value)
             elif isinstance(value, dict):
@@ -60,9 +62,9 @@ class BM25Index:
         eligible = [term for term, matches in projects.items() if len(matches) <= max(1, project_count // 2)]
         return sorted(eligible, key=lambda term: (len(projects[term]), -len(term), term))[:limit]
 
-    def search(self, query: str, *, limit: int = 5) -> list[SearchResult]:
+    def search(self, query: str, *, limit: int = 5, include_zero: bool = False) -> list[SearchResult]:
         query_terms = tokenize(query)
-        if not query_terms:
+        if not query_terms and not include_zero:
             return []
         document_count = len(self.documents)
         scored = []
@@ -86,6 +88,6 @@ class BM25Index:
                 document=self.documents[index],
             )
             for score, index in scored[:limit]
-            if score > 0
+            if score > 0 or include_zero
         ]
 

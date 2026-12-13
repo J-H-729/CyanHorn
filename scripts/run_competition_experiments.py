@@ -10,7 +10,7 @@ from time import perf_counter
 from osinsight.agents import LLMClient, LLMConfig
 from osinsight.analysis import summarize_bundle
 from osinsight.data import KernPrismLoader
-from osinsight.description_workflow import describe_project
+from osinsight.description_workflow import MODEL_OVERVIEW_SOURCE, describe_project
 from osinsight.schemas import ComparisonReport
 from osinsight.verification import ReportEvidenceValidator, verify_comparison
 
@@ -42,8 +42,10 @@ def model_runs(history: KernPrismLoader) -> list[dict]:
                 "expected_counts": counts,
             }
             try:
-                report = describe_project(bundle, client, evidence_limit=8, indexed_details=True)
-                result.update(status="ok", overview=report.overview)
+                report = describe_project(bundle, client, evidence_limit=8, indexed_details=True,
+                                          source_root=history.default_source_root())
+                result.update(status="ok" if report.overview_source == MODEL_OVERVIEW_SOURCE else "fallback",
+                              overview=report.overview, overview_source=report.overview_source)
             except (OSError, RuntimeError, ValueError) as error:
                 result.update(status="failed", error=type(error).__name__)
             result["elapsed_seconds"] = round(perf_counter() - started, 2)
@@ -88,7 +90,9 @@ def main() -> None:
         parser.error("select a new experiment output file")
     history = KernPrismLoader(args.data_root)
     ablation = source_ablation(args, history)
-    result = {"source_ablation": ablation, "overview_runs": model_runs(history)}
+    runs = model_runs(history)
+    result = {"source_ablation": ablation, "overview_runs": runs,
+              "overview_status_counts": dict(Counter(row["status"] for row in runs))}
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open("x", encoding="utf-8") as stream:
         json.dump(result, stream, ensure_ascii=False, indent=2)

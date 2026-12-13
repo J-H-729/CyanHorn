@@ -4,10 +4,12 @@ import argparse
 from functools import lru_cache
 from html import escape
 import re
+import subprocess
 from pathlib import Path
 from subprocess import SubprocessError
 from tempfile import TemporaryDirectory
 
+from dotenv import load_dotenv
 from flask import Flask, Request, abort, render_template, request
 from werkzeug.exceptions import RequestEntityTooLarge
 
@@ -16,6 +18,7 @@ from osinsight.comparison_workflow import compare_projects
 from osinsight.data import KernPrismLoader
 from osinsight.description_workflow import describe_project
 from zip_project import MAX_ZIP_BYTES, UploadError, prepare_uploaded_project
+from local_runtime import ROOT, asset_dirs, find_dataset, inspect_runtime
 
 
 class AppRequest(Request):
@@ -183,7 +186,10 @@ def create_app(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run the local CyanHorn interface.")
-    parser.add_argument("--data-root", type=Path, default=Path("kernprism_a7_2_data"))
+    parser.add_argument("--data-root", type=Path)
+    parser.add_argument("--assets", type=Path, help="Directory containing local A7.2 data and fixed source snapshots.")
+    parser.add_argument("--check", action="store_true", help="Verify local files and services, then exit.")
+    parser.add_argument("--strict", action="store_true", help="Require all local checks to pass.")
     parser.add_argument("--new-data-root", type=Path)
     parser.add_argument("--new-source-repo", type=Path)
     historical_source = parser.add_mutually_exclusive_group()
@@ -193,10 +199,23 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--recovery-manifest", type=Path, help="Use a newer local recovery.json for its exact snapshot.")
     args = parser.parse_args()
-    history = KernPrismLoader(args.data_root)
-    incoming = KernPrismLoader(args.new_data_root) if args.new_data_root else history
+    load_dotenv(ROOT / ".env")
+    roots = asset_dirs(ROOT, args.assets)
+    try:
+        history = KernPrismLoader(args.data_root or find_dataset(roots))
+        incoming = KernPrismLoader(args.new_data_root) if args.new_data_root else history
+        state = inspect_runtime(args, history, roots)
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
+        parser.error(str(error))
+    for ok, name, message in state:
+        print(f"[{'OK' if ok else '--'}] {name} · {message}", flush=True)
+    if args.strict and not all(ok for ok, _, _ in state):
+        parser.exit(1, "本地资源检查未全部通过。\n")
+    if args.check:
+        return
     app = create_app(history, incoming, args.new_source_repo, args.historical_source_repo,
                      historical_source_root=args.historical_source_root, recovery_manifest=args.recovery_manifest)
+    app.jinja_env.globals.update(runtime_checks=state, runtime_ready=all(ok for ok, _, _ in state))
     app.run(host="127.0.0.1", port=args.port, debug=False)
 
 

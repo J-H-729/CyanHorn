@@ -2,7 +2,7 @@
 
 固定提交 `8ffb4015950058f318d91c327789c05fb51fe02f`　目标架构 RISC\-V64
 
-项目记录的目标架构为 RISC\-V64。项目元数据记录的语言有C。
+项目记录的目标架构为 RISC\-V64。静态索引显示，kernel/fat32/file\.c 中的 fat32\_renameat2 调用了第 16 行的 handle\_windows\_switch\_line、第 20 行的 parse\_filepath\_init。
 
 模型从已核实的中文事实中选取
 
@@ -12,16 +12,16 @@
 | --- | ---: | ---: |
 | 体系架构 | 88 | 6 |
 | 设备驱动 | 74 | 9 |
-| 文件系统 | 4 | 2 |
-| 头文件 | 37 | 8 |
+| 文件系统 | 96 | 16 |
+| 头文件 | 31 | 9 |
 | init | 3 | 1 |
 | 中断处理 | 19 | 3 |
-| 内核 | 127 | 26 |
+| 内核 | 52 | 15 |
 | 基础库 | 21 | 2 |
-| 内存管理 | 59 | 7 |
+| 内存管理 | 55 | 5 |
 | 进程调度 | 68 | 7 |
-| 测试 | 1 | 1 |
-| tiny\_libc | 22 | 4 |
+| 测试与示例 | 1 | 1 |
+| tiny\_libc | 15 | 2 |
 | tools | 11 | 2 |
 | 用户空间 | 11 | 2 |
 
@@ -77,18 +77,18 @@ kernel/irq/irq\.c:107–212 · 定义已核验 · 索引关联调用 46 次（�
 - 静态索引 · 第 113 行 → do\_rt\_sigreturn（kernel/sched/signal\.c:38）
 - 静态索引 · 第 116 行 → handle\_other（kernel/irq/irq\.c:221）
 
-### fat32\_openat
+### do\_pselect6
 
-kernel/fat32/fat32\.c:82–221 · 定义已核验 · 索引关联调用 40 次（含调用和被调用）。
+kernel/io/select\.c:59–114 · 定义已核验 · 索引关联调用 19 次（含调用和被调用）。
 
-函数定义覆盖 140 行。
+函数定义覆盖 56 行。
 
-- 第 85 行 · log\(0, "fd:%d path:%s, len:%d, flags:%lx %d", fd, path\_const, strlen\(path\_const\), flags, flags &amp; O\_CREAT\);
-- 第 96 行 · handle\_windows\_switch\_line\(path\);
-- 第 217 行 · kfree\(buf\);
+- 第 72 行 · uint64\_t timeout\_ticks = timespec\_to\_tick\(timeout\);
+- 第 78 行 · if \(readfds &amp;&amp; FD\_ISSET\(fd, readfds\)\)\{
+- 第 111 行 · FD\_CLR\(fd, exceptfds\);
 
-- 静态索引 · 第 96 行 → handle\_windows\_switch\_line（kernel/fat32/utils\.c:1052）
-- 静态索引 · 第 133 行 → parse\_filepath\_init（kernel/fat32/utils\.c:1065）
+- 静态索引 · 第 72 行 → timespec\_to\_tick（kernel/time/utils\.c:64）
+- 静态索引 · 第 80 行 → handle\_select（kernel/io/select\.c:8）
 
 ### map\_page
 

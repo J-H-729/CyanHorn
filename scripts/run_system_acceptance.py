@@ -57,6 +57,8 @@ def check_upload(app, xv6_repo: Path, references: int) -> dict:
         require(len(rendered) == 2 and rendered[0]["report"] == rendered[1]["report"],
                 "Re-uploading the same C source changed the report.")
         report = rendered[0]["report"]
+        require(sum("behavior_example" in pair for pair in report["comparison"]["function_comparison"]) == 2,
+                "Both host measurements should survive ZIP line-ending conversion.")
         require(report["new_project"]["commit_sha"] != XV6_COMMIT
                 and report["comparison"]["history_comparison"]["new"]["commit_count"] == 0,
                 "The uploaded snapshot must have its own identifier and no inferred Git history.")
@@ -66,13 +68,31 @@ def check_upload(app, xv6_repo: Path, references: int) -> dict:
                 and len(report["evidence_checks"]) == references
                 and all(check["source_status"] == "verified" for check in report["evidence_checks"]),
                 "The uploaded case must reach the same candidate, verify its fixed sources and render both exports.")
+        wrapped = git_read(xv6_repo, "archive", "--format=zip", "--prefix=xv6-riscv-main/", XV6_COMMIT, "kernel")
+        response = client.post("/?view=comparison", data={
+            "source_zip": (BytesIO(wrapped), "wrapped.zip"), "query": QUERY,
+        })
+        require(response.status_code == 200 and len(rendered) == 3, "The wrapped upload failed.")
+        other = rendered[2]["report"]
+
+        def matches(result):
+            return [(p["new_symbol"], p["historical_symbol"], p["match"], p["verification_status"])
+                    for p in result["comparison"]["function_comparison"]]
+
+        require(other["historical_project"] == report["historical_project"]
+                and other["comparison"]["module_comparison"] == report["comparison"]["module_comparison"]
+                and matches(other) == matches(report)
+                and len(other["evidence_checks"]) == references
+                and all(check["source_status"] == "verified" for check in other["evidence_checks"]),
+                "An archive wrapper changed the selected project, module counts, function pairs or source checks.")
         invalid = BytesIO()
         with ZipFile(invalid, "w") as invalid_zip:
             invalid_zip.writestr("../outside.c", "int example(void) { return 0; }")
         invalid.seek(0)
         rejected = client.post("/?view=comparison", data={"source_zip": (invalid, "invalid.zip")})
         require(rejected.status_code == 422, "The ZIP importer did not reject an invalid source path.")
-    return {"source_verified": references, "repeatable_report": True, "invalid_path_rejected": True}
+    return {"source_verified": references, "repeatable_report": True, "wrapper_invariant": True,
+            "invalid_path_rejected": True}
 
 
 def run_case(history: KernPrismLoader, xv6_repo: Path, oskernel_repo: Path, staging: Path, *, require_model=False) -> None:
@@ -114,8 +134,13 @@ def run_case(history: KernPrismLoader, xv6_repo: Path, oskernel_repo: Path, stag
                     [(XV6, pair["new_symbol"]), (OSKERNEL, pair["historical_symbol"])],
                 "A function pair is missing its two source coordinates.")
     require(source_counts == {"verified": len(report.evidence)}, "Every source reference must be verified.")
+    measured = {p["new_symbol"]: p["behavior_example"] for p in report.function_comparison if p.get("behavior_example")}
+    require({k: (len(v["cases"]), v["different"]) for k, v in measured.items()}
+            == {"memcmp": (12, 2), "memmove": (8, 6)}, "Expected both pinned host test records.")
 
     index_only, index_checks = verify_comparison(report, ReportEvidenceValidator(new), ReportEvidenceValidator(old))
+    require(not any("behavior_example" in p for p in index_only.function_comparison),
+            "Unverified source cannot inherit host test results.")
     require(all(check.index_status == "matched" and check.source_status == "unavailable" for check in index_checks)
             and all(item.evidence_status == "needs_review" for item in index_only.evidence),
             "Index-only evidence must remain pending when fixed source blobs are unavailable.")
@@ -156,8 +181,12 @@ def run_case(history: KernPrismLoader, xv6_repo: Path, oskernel_repo: Path, stag
         content = unescape(body)
         if extension == "md":
             content = content.replace("\\", "")  # Markdown escapes punctuation in source paths.
+        if any(pair["verification_status"] == "needs_review" for pair in report.function_comparison):
+            require("职责配对待复核" in content, f"The {extension} export dropped the pairing review status.")
         require(XV6_COMMIT in content and OSKERNEL_COMMIT in content,
                 f"The {extension} export dropped a fixed commit.")
+        require("AABCDF" in content and "固定样本实测" in content,
+                f"The {extension} export dropped a host test result.")
         for ref in report.evidence:
             coordinates = f"{ref.project_id} · {ref.file_path}:{ref.start_line}–{ref.end_line}"
             require(coordinates in content, f"The {extension} export dropped {coordinates}.")
@@ -186,6 +215,7 @@ def run_case(history: KernPrismLoader, xv6_repo: Path, oskernel_repo: Path, stag
             "query": QUERY, "ranked_candidates": candidates, "module_categories": len(report.module_comparison),
             "function_pairs": len(report.function_comparison), "source_verified": source_counts["verified"],
             "pair_statuses": dict(Counter(item["verification_status"] for item in report.function_comparison)),
+            "fixed_host_cases": {k: {"cases": len(v["cases"]), "different": v["different"]} for k, v in measured.items()},
         },
         "verification_controls": {
             "index_only_pending_references": sum(ref.evidence_status == "needs_review" for ref in index_only.evidence),

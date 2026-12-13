@@ -22,9 +22,18 @@
     .candidate-score meter { min-width: 0; max-width: 7rem; flex: 1; }
     .evidence { padding: .75rem 0; border-bottom: 1px solid var(--line); }
     .evidence-references { margin-block: .4rem 0; padding-left: 1.3rem; }
+    .behavior-example { margin: 1rem 0; padding: .7rem; border: 1px solid var(--line); border-radius: 8px; }
+    .behavior-example summary { color: var(--accent); cursor: pointer; font-weight: 600; }
+    .behavior-example :is(td,th) { padding-inline: .25rem; }
     .status { display: inline-block; margin-inline: .15rem; padding-inline: .3rem; border-radius: .25rem; background: var(--warn); }
     .status[data-state=verified] { background: var(--soft); color: var(--accent); }
     .status[data-state=mismatch], .status[data-state=unsupported] { background: var(--error); }
+    @media screen and (max-width: 680px) {
+      article { overflow-wrap: anywhere; }
+      .candidate-ranking :is(th,td) { padding-inline: .25rem; }
+      .candidate-ranking thead th:first-child { white-space: nowrap; }
+      .candidate-score meter { display: none; }
+    }
     @media print {
       :root { color-scheme: light; --page: white; --panel: white; --ink: #172633; --line: #ccd7db; --soft: #e6f1ea; --accent: #11654d; --warn: #f8efd9; --error: #fcebea; }
       body, article { padding: 0; margin: 0; border: 0; }
@@ -36,6 +45,7 @@
 
 
 
+
 <article>
   <h2>submission 与 history</h2>
   
@@ -43,7 +53,7 @@
     <div><dt>历史候选</dt><dd><a href="#comparison-candidates">1</a></dd></div>
     <div><dt>函数配对</dt><dd><a href="#comparison-evidence">1</a></dd>
       <small>1 组已对照固定源码</small>
-      
+      <small>1 组职责配对待复核</small>
     </div>
     <div><dt>源码引用已核验</dt><dd><a href="#comparison-evidence">2 / 2</a></dd></div>
   </dl>
@@ -58,11 +68,12 @@
   
   <h3 id="comparison-candidates">历史候选排名</h3>
   
-  <p class="report-note">检索词 <strong>Rust interrupts sys_gettimeofday</strong>。BM25 得分越高，作品与本次检索词越相关。</p>
+  <p class="report-note">检索词 <strong>Rust interrupts sys_gettimeofday</strong>。先比较重合的函数哈希数，再看 BM25 得分。待比作品有多个哈希时，单个重合不提高排名。
+    本次对照由用户指定。</p>
   
   
   <table class="candidate-ranking" aria-labelledby="comparison-candidates">
-    <thead><tr><th scope="col">排名</th><th scope="col">历史作品</th><th scope="col">BM25 得分</th></tr></thead>
+    <thead><tr><th scope="col">排名</th><th scope="col">历史作品</th><th scope="col">项目函数哈希重合</th><th scope="col">BM25 得分</th></tr></thead>
     <tbody>
     
       
@@ -73,6 +84,7 @@
           <span class="status" data-state="verified">本次对照</span>
           <small class="candidate-commit"><code>64132b64e73e</code></small>
         </th>
+        <td>0 / 1</td>
         <td><div class="candidate-score"><meter min="0" max="0.5753641449035617" value="0.5753641449035617" aria-hidden="true"></meter><span>0.58</span></div></td>
       </tr>
     
@@ -81,16 +93,16 @@
   
   
   <h3 id="comparison-evidence">函数与源码证据</h3>
-  <p class="report-note">以下实现差异来自已核验的函数定义与调用位置。运行时是否对相同输入产生相同结果，仍需有针对性的测试。</p>
+  <p class="report-note">源码核验确认函数定义的位置和内容。调用关系来自静态索引，函数职责需要复核，运行行为还需测试。</p>
   
-  <p class="report-note">两个索引共有 0 个不同的函数哈希值。模块按路径归类。</p>
+  <p class="report-note">项目源码共有 0 个相同的函数哈希。计入依赖、测试和构建目录后共有 0 个。配对样例已排除辅助目录。相同哈希仅表示函数定义字节相同。</p>
   
   
     <div class="evidence">
       <div class="evidence-heading">
         <strong><code>sys_gettimeofday</code></strong>
         <span>名称线索 · 参数与函数体对照</span>
-        <span class="status" data-state="verified">源码实现对照完成</span>
+        <span class="status" data-state="needs_review">职责配对待复核</span>
       </div>
       <ul class="evidence-references">
       <li>待比作品有 1 个形参，用 buf 创建 UserBufferWriter，构造失败时通过 ? 提前返回。历史作品有 2 个形参，仅在 tv 非空时写回，为空时跳过写回，时区参数 tz 在函数体中未使用。</li>
@@ -143,7 +155,7 @@
   </tbody></table>
   <h3>模块</h3>
   <table><thead><tr><th>类别</th><th>待比作品函数</th><th>历史作品函数</th></tr></thead><tbody>
-    <tr><th>interrupts</th><td>1</td><td>—</td></tr><tr><th>process</th><td>—</td><td>1</td></tr>
+    <tr><th>中断处理</th><td>1</td><td>—</td></tr><tr><th>进程调度</th><td>—</td><td>1</td></tr>
   </tbody></table>
   <h3>开发历史</h3>
   <table><thead><tr><th>统计</th><th>待比作品</th><th>历史作品</th></tr></thead><tbody>

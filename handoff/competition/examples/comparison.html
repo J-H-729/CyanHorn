@@ -22,9 +22,18 @@
     .candidate-score meter { min-width: 0; max-width: 7rem; flex: 1; }
     .evidence { padding: .75rem 0; border-bottom: 1px solid var(--line); }
     .evidence-references { margin-block: .4rem 0; padding-left: 1.3rem; }
+    .behavior-example { margin: 1rem 0; padding: .7rem; border: 1px solid var(--line); border-radius: 8px; }
+    .behavior-example summary { color: var(--accent); cursor: pointer; font-weight: 600; }
+    .behavior-example :is(td,th) { padding-inline: .25rem; }
     .status { display: inline-block; margin-inline: .15rem; padding-inline: .3rem; border-radius: .25rem; background: var(--warn); }
     .status[data-state=verified] { background: var(--soft); color: var(--accent); }
     .status[data-state=mismatch], .status[data-state=unsupported] { background: var(--error); }
+    @media screen and (max-width: 680px) {
+      article { overflow-wrap: anywhere; }
+      .candidate-ranking :is(th,td) { padding-inline: .25rem; }
+      .candidate-ranking thead th:first-child { white-space: nowrap; }
+      .candidate-score meter { display: none; }
+    }
     @media print {
       :root { color-scheme: light; --page: white; --panel: white; --ink: #172633; --line: #ccd7db; --soft: #e6f1ea; --accent: #11654d; --warn: #f8efd9; --error: #fcebea; }
       body, article { padding: 0; margin: 0; border: 0; }
@@ -36,6 +45,7 @@
 
 
 
+
 <article>
   <h2>MIT xv6 RISC-V 与 OSKernel2021-404</h2>
   
@@ -43,7 +53,7 @@
     <div><dt>历史候选</dt><dd><a href="#comparison-candidates">5</a></dd></div>
     <div><dt>函数配对</dt><dd><a href="#comparison-evidence">8</a></dd>
       <small>8 组已对照固定源码</small>
-      
+      <small>8 组职责配对待复核</small>
     </div>
     <div><dt>源码引用已核验</dt><dd><a href="#comparison-evidence">16 / 16</a></dd></div>
   </dl>
@@ -58,11 +68,12 @@
   
   <h3 id="comparison-candidates">历史候选排名</h3>
   
-  <p class="report-note">检索词 <strong>C RISC-V memory kalloc scheduler filesystem</strong>。BM25 得分越高，作品与本次检索词越相关。</p>
+  <p class="report-note">检索词 <strong>C RISC-V memory kalloc scheduler filesystem</strong>。已指定检索词，按 BM25 相关性排序。
+    </p>
   
   
   <table class="candidate-ranking" aria-labelledby="comparison-candidates">
-    <thead><tr><th scope="col">排名</th><th scope="col">历史作品</th><th scope="col">BM25 得分</th></tr></thead>
+    <thead><tr><th scope="col">排名</th><th scope="col">历史作品</th><th scope="col">项目函数哈希重合</th><th scope="col">BM25 得分</th></tr></thead>
     <tbody>
     
       
@@ -73,40 +84,44 @@
           <span class="status" data-state="verified">本次对照</span>
           <small class="candidate-commit"><code>8ffb40159500</code></small>
         </th>
-        <td><div class="candidate-score"><meter min="0" max="4.3643583874098235" value="4.3643583874098235" aria-hidden="true"></meter><span>4.36</span></div></td>
+        <td>0 / 198</td>
+        <td><div class="candidate-score"><meter min="0" max="4.8876580055117556" value="4.8876580055117556" aria-hidden="true"></meter><span>4.89</span></div></td>
       </tr>
     
       
       
       <tr>
         <td>2</td>
-        <th scope="row">OSKernel2022-X
+        <th scope="row">FTL OS
           
-          <small class="candidate-commit"><code>6c6b40220728</code></small>
+          <small class="candidate-commit"><code>f3f76b6b7200</code></small>
         </th>
-        <td><div class="candidate-score"><meter min="0" max="4.3643583874098235" value="2.0286963451282083" aria-hidden="true"></meter><span>2.03</span></div></td>
+        <td>0 / 198</td>
+        <td><div class="candidate-score"><meter min="0" max="4.8876580055117556" value="2.801166273917557" aria-hidden="true"></meter><span>2.80</span></div></td>
       </tr>
     
       
       
       <tr>
         <td>3</td>
-        <th scope="row">ByteOS
+        <th scope="row">OSKernel2022-X
           
-          <small class="candidate-commit"><code>da30f1c5a277</code></small>
+          <small class="candidate-commit"><code>6c6b40220728</code></small>
         </th>
-        <td><div class="candidate-score"><meter min="0" max="4.3643583874098235" value="1.6055551283831793" aria-hidden="true"></meter><span>1.61</span></div></td>
+        <td>0 / 198</td>
+        <td><div class="candidate-score"><meter min="0" max="4.8876580055117556" value="2.61580428278683" aria-hidden="true"></meter><span>2.62</span></div></td>
       </tr>
     
       
       
       <tr>
         <td>4</td>
-        <th scope="row">FTL OS
+        <th scope="row">ChCore
           
-          <small class="candidate-commit"><code>f3f76b6b7200</code></small>
+          <small class="candidate-commit"><code>ff0d5de7c5b0</code></small>
         </th>
-        <td><div class="candidate-score"><meter min="0" max="4.3643583874098235" value="1.577314436696825" aria-hidden="true"></meter><span>1.58</span></div></td>
+        <td>0 / 198</td>
+        <td><div class="candidate-score"><meter min="0" max="4.8876580055117556" value="1.982936013968468" aria-hidden="true"></meter><span>1.98</span></div></td>
       </tr>
     
       
@@ -117,7 +132,8 @@
           
           <small class="candidate-commit"><code>db76d0767aaf</code></small>
         </th>
-        <td><div class="candidate-score"><meter min="0" max="4.3643583874098235" value="1.4354341695030972" aria-hidden="true"></meter><span>1.44</span></div></td>
+        <td>0 / 198</td>
+        <td><div class="candidate-score"><meter min="0" max="4.8876580055117556" value="1.2066433150700417" aria-hidden="true"></meter><span>1.21</span></div></td>
       </tr>
     
     </tbody>
@@ -125,16 +141,16 @@
   
   
   <h3 id="comparison-evidence">函数与源码证据</h3>
-  <p class="report-note">以下实现差异来自已核验的函数定义与调用位置。运行时是否对相同输入产生相同结果，仍需有针对性的测试。</p>
+  <p class="report-note">源码核验确认函数定义的位置和内容。调用关系来自静态索引，函数职责需要复核，运行行为还需测试。</p>
   
-  <p class="report-note">两个索引共有 0 个不同的函数哈希值。模块按路径归类。</p>
+  <p class="report-note">项目源码共有 0 个相同的函数哈希。计入依赖、测试和构建目录后共有 0 个。配对样例已排除辅助目录。相同哈希仅表示函数定义字节相同。</p>
   
   
     <div class="evidence">
       <div class="evidence-heading">
         <strong><code>virtio_disk_rw</code></strong>
         <span>同模块同名</span>
-        <span class="status" data-state="verified">源码实现对照完成</span>
+        <span class="status" data-state="needs_review">职责配对待复核</span>
       </div>
       <ul class="evidence-references">
       
@@ -175,7 +191,7 @@
       <div class="evidence-heading">
         <strong><code>alloc3_desc</code></strong>
         <span>同模块同名</span>
-        <span class="status" data-state="verified">源码实现对照完成</span>
+        <span class="status" data-state="needs_review">职责配对待复核</span>
       </div>
       <ul class="evidence-references">
       
@@ -216,7 +232,7 @@
       <div class="evidence-heading">
         <strong><code>free_chain</code></strong>
         <span>同模块同名</span>
-        <span class="status" data-state="verified">源码实现对照完成</span>
+        <span class="status" data-state="needs_review">职责配对待复核</span>
       </div>
       <ul class="evidence-references">
       
@@ -257,7 +273,7 @@
       <div class="evidence-heading">
         <strong><code>virtio_disk_init</code></strong>
         <span>同模块同名</span>
-        <span class="status" data-state="verified">源码实现对照完成</span>
+        <span class="status" data-state="needs_review">职责配对待复核</span>
       </div>
       <ul class="evidence-references">
       
@@ -298,7 +314,7 @@
       <div class="evidence-heading">
         <strong><code>virtio_disk_intr</code></strong>
         <span>同模块同名</span>
-        <span class="status" data-state="verified">源码实现对照完成</span>
+        <span class="status" data-state="needs_review">职责配对待复核</span>
       </div>
       <ul class="evidence-references">
       
@@ -339,7 +355,7 @@
       <div class="evidence-heading">
         <strong><code>kfree</code></strong>
         <span>同模块同名</span>
-        <span class="status" data-state="verified">源码实现对照完成</span>
+        <span class="status" data-state="needs_review">职责配对待复核</span>
       </div>
       <ul class="evidence-references">
       
@@ -380,7 +396,7 @@
       <div class="evidence-heading">
         <strong><code>memcmp</code></strong>
         <span>名称线索 · 参数与函数体对照</span>
-        <span class="status" data-state="verified">源码实现对照完成</span>
+        <span class="status" data-state="needs_review">职责配对待复核</span>
       </div>
       <ul class="evidence-references">
       
@@ -415,16 +431,51 @@
         </li>
       
       </ul>
+      <details class="behavior-example">
+        <summary>固定样本实测 · 12 组中有 2 组输出不同</summary>
+        <p>输入按十六进制列出。char 有符号时，两组高位字节的返回值正负相反。改用无符号 char 后，本组输入的返回值一致。</p>
+        <p>两侧函数定义的哈希与固定样本一致。下表来自独立编译的主机测试，未运行上传代码或完整内核。结果只适用于所列输入、类型和编译选项。</p>
+        <p><code>gcc.EXE (Rev6, Built by MSYS2 project) 16.2.0 · x86_64-w64-mingw32 · -std=c11 -O0 -fno-builtin</code></p>
+        <p>待比侧样本 <code>fa2ddcb7ca87</code> · 历史侧样本 <code>8ffb40159500</code></p>
+        <table>
+          <thead><tr><th>char 类型</th><th>输入条件</th><th>待比侧</th><th>历史侧</th></tr></thead>
+          <tbody>
+          <tr><td>有符号</td><td>4142 与 4143，比较 0 字节</td>
+            <td><code>0</code></td><td><code>0</code></td></tr>
+          <tr><td>有符号</td><td>4142 与 4142，比较 2 字节</td>
+            <td><code>0</code></td><td><code>0</code></td></tr>
+          <tr><td>有符号</td><td>4142 与 4143，比较 2 字节</td>
+            <td><code>-1</code></td><td><code>-1</code></td></tr>
+          <tr><td>有符号</td><td>4143 与 4142，比较 2 字节</td>
+            <td><code>1</code></td><td><code>1</code></td></tr>
+          <tr><td>有符号</td><td>80 与 00，比较 1 字节</td>
+            <td><code>128</code></td><td><code>-128</code> <strong>不同</strong></td></tr>
+          <tr><td>有符号</td><td>00 与 FF，比较 1 字节</td>
+            <td><code>-255</code></td><td><code>1</code> <strong>不同</strong></td></tr>
+          <tr><td>无符号</td><td>4142 与 4143，比较 0 字节</td>
+            <td><code>0</code></td><td><code>0</code></td></tr>
+          <tr><td>无符号</td><td>4142 与 4142，比较 2 字节</td>
+            <td><code>0</code></td><td><code>0</code></td></tr>
+          <tr><td>无符号</td><td>4142 与 4143，比较 2 字节</td>
+            <td><code>-1</code></td><td><code>-1</code></td></tr>
+          <tr><td>无符号</td><td>4143 与 4142，比较 2 字节</td>
+            <td><code>1</code></td><td><code>1</code></td></tr>
+          <tr><td>无符号</td><td>80 与 00，比较 1 字节</td>
+            <td><code>128</code></td><td><code>128</code></td></tr>
+          <tr><td>无符号</td><td>00 与 FF，比较 1 字节</td>
+            <td><code>-255</code></td><td><code>-255</code></td></tr></tbody>
+        </table>
+      </details>
     </div>
   
     <div class="evidence">
       <div class="evidence-heading">
         <strong><code>memmove</code></strong>
         <span>名称线索 · 参数与函数体对照</span>
-        <span class="status" data-state="verified">源码实现对照完成</span>
+        <span class="status" data-state="needs_review">职责配对待复核</span>
       </div>
       <ul class="evidence-references">
-      <li>声明的返回类型不同。待比作品为 void *（指针），历史作品为 void。</li>
+      <li>待比作品中，同时出现递增和递减指针的复制语句。历史作品中，第一个循环正常退出时 len 已为 0，紧接着的第二个循环仍要求 len != 0，因此跳过对 dest 的写入。声明的返回类型不同。待比作品为 void *（指针），历史作品为 void。</li>
       <li>两侧均有 3 个形参。函数体均包含循环及递增、递减或累加操作。</li>
       
       
@@ -438,7 +489,7 @@
           <span class="status" data-state="verified">源码已核验</span>
           
           
-          <p>函数定义覆盖 22 行。</p>
+          <p>函数定义覆盖 22 行。同时出现递增和递减指针的复制语句。</p>
           
           
         </li>
@@ -450,12 +501,39 @@
           <span class="status" data-state="verified">源码已核验</span>
           
           
-          <p>函数定义覆盖 11 行。</p>
+          <p>函数定义覆盖 11 行。第一个循环正常退出时 len 已为 0，紧接着的第二个循环仍要求 len != 0，因此跳过对 dest 的写入。</p>
           
           
         </li>
       
       </ul>
+      <details class="behavior-example">
+        <summary>固定样本实测 · 8 组中有 6 组输出不同</summary>
+        <p>表中输出为复制后的整个缓冲区。两侧对同址复制的结果一致，其余样本中只有一侧改变了目标字节。</p>
+        <p>两侧函数定义的哈希与固定样本一致。下表来自独立编译的主机测试，未运行上传代码或完整内核。结果只适用于所列输入、类型和编译选项。</p>
+        <p><code>gcc.EXE (Rev6, Built by MSYS2 project) 16.2.0 · x86_64-w64-mingw32 · -std=c11 -O0 -fno-builtin</code></p>
+        <p>待比侧样本 <code>fa2ddcb7ca87</code> · 历史侧样本 <code>8ffb40159500</code></p>
+        <table>
+          <thead><tr><th>char 类型</th><th>输入条件</th><th>待比侧</th><th>历史侧</th></tr></thead>
+          <tbody>
+          <tr><td>有符号</td><td>ABCDEF，偏移 0 → 4，复制 2 字节</td>
+            <td><code>ABCDAB</code></td><td><code>ABCDEF</code> <strong>不同</strong></td></tr>
+          <tr><td>有符号</td><td>ABCDEF，偏移 0 → 1，复制 4 字节</td>
+            <td><code>AABCDF</code></td><td><code>ABCDEF</code> <strong>不同</strong></td></tr>
+          <tr><td>有符号</td><td>ABCDEF，偏移 1 → 0，复制 4 字节</td>
+            <td><code>BCDEEF</code></td><td><code>ABCDEF</code> <strong>不同</strong></td></tr>
+          <tr><td>有符号</td><td>ABCDEF，偏移 1 → 1，复制 3 字节</td>
+            <td><code>ABCDEF</code></td><td><code>ABCDEF</code></td></tr>
+          <tr><td>无符号</td><td>ABCDEF，偏移 0 → 4，复制 2 字节</td>
+            <td><code>ABCDAB</code></td><td><code>ABCDEF</code> <strong>不同</strong></td></tr>
+          <tr><td>无符号</td><td>ABCDEF，偏移 0 → 1，复制 4 字节</td>
+            <td><code>AABCDF</code></td><td><code>ABCDEF</code> <strong>不同</strong></td></tr>
+          <tr><td>无符号</td><td>ABCDEF，偏移 1 → 0，复制 4 字节</td>
+            <td><code>BCDEEF</code></td><td><code>ABCDEF</code> <strong>不同</strong></td></tr>
+          <tr><td>无符号</td><td>ABCDEF，偏移 1 → 1，复制 3 字节</td>
+            <td><code>ABCDEF</code></td><td><code>ABCDEF</code></td></tr></tbody>
+        </table>
+      </details>
     </div>
   
   
@@ -474,7 +552,7 @@
   </tbody></table>
   <h3>模块</h3>
   <table><thead><tr><th>类别</th><th>待比作品函数</th><th>历史作品函数</th></tr></thead><tbody>
-    <tr><th>architecture</th><td>—</td><td>88</td></tr><tr><th>drivers</th><td>16</td><td>74</td></tr><tr><th>filesystem</th><td>52</td><td>4</td></tr><tr><th>include</th><td>—</td><td>37</td></tr><tr><th>init</th><td>—</td><td>3</td></tr><tr><th>interrupts</th><td>14</td><td>19</td></tr><tr><th>kernel</th><td>56</td><td>127</td></tr><tr><th>libs</th><td>—</td><td>21</td></tr><tr><th>memory</th><td>24</td><td>59</td></tr><tr><th>process</th><td>37</td><td>68</td></tr><tr><th>tests</th><td>—</td><td>1</td></tr><tr><th>tiny_libc</th><td>—</td><td>22</td></tr><tr><th>tools</th><td>—</td><td>11</td></tr><tr><th>user</th><td>—</td><td>11</td></tr>
+    <tr><th>体系架构</th><td>—</td><td>88</td></tr><tr><th>设备驱动</th><td>16</td><td>74</td></tr><tr><th>文件系统</th><td>52</td><td>96</td></tr><tr><th>头文件</th><td>—</td><td>31</td></tr><tr><th>init</th><td>—</td><td>3</td></tr><tr><th>中断处理</th><td>14</td><td>19</td></tr><tr><th>内核</th><td>56</td><td>52</td></tr><tr><th>基础库</th><td>—</td><td>21</td></tr><tr><th>内存管理</th><td>24</td><td>55</td></tr><tr><th>进程调度</th><td>37</td><td>68</td></tr><tr><th>测试与示例</th><td>—</td><td>1</td></tr><tr><th>tiny_libc</th><td>—</td><td>15</td></tr><tr><th>tools</th><td>—</td><td>11</td></tr><tr><th>用户空间</th><td>—</td><td>11</td></tr>
   </tbody></table>
   <h3>开发历史</h3>
   <table><thead><tr><th>统计</th><th>待比作品</th><th>历史作品</th></tr></thead><tbody>

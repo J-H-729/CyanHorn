@@ -26,6 +26,29 @@ def upload(files):
 
 
 class SourceZipTests(unittest.TestCase):
+    def test_callback_and_nested_local_do_not_resolve_to_same_file_function(self):
+        source = b"""
+            static int tick(void) { return 1; }
+            static int other(void) { return 2; }
+            int run(int (*tick)(void)) { return tick(); }
+            int local(void) {
+                int result = tick();
+                { int (*tick)(void) = other; result += tick(); }
+                return result + tick();
+            }
+        """
+        with TemporaryDirectory() as temp:
+            loader, _ = prepare_uploaded_project(upload({"kernel/f.c": source}), Path(temp))
+            entry, = loader.catalog()
+            bundle = loader.load_bundle(entry["project_id"], entry["commit_sha"])
+            calls = sorted(bundle.call_edges, key=lambda edge: edge.start_line)
+            self.assertEqual([edge.resolution for edge in calls],
+                             ["unresolved", "resolved", "unresolved", "resolved"])
+            for edge in calls[::2]:
+                self.assertIsNone(edge.callee_id)
+                self.assertEqual(edge.reason, "local_binding")
+            self.assertEqual(calls[1].callee_id, calls[3].callee_id)
+
     def test_child_module_resolution_requires_the_unique_visible_definition(self):
         from osinsight.verification.rust_modules import RustModuleHelpers
 

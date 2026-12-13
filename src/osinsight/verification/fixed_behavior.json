@@ -1,0 +1,193 @@
+{
+  "compiler": "gcc.EXE (Rev6, Built by MSYS2 project) 16.2.0",
+  "target": "x86_64-w64-mingw32",
+  "flags": [
+    "-std=c11",
+    "-O0",
+    "-fno-builtin"
+  ],
+  "sources": [
+    {
+      "commit": "fa2ddcb7ca87a77af579380a6eafd5aff163b44f",
+      "file": "kernel/string.c",
+      "hashes": {
+        "memcmp": "f52e3de52b8177d7a63266b8bd71cde5ca17337008be8742e612c24ab8392ba9",
+        "memmove": "7951ff3e77b5860c9121406323b029a009c01b8c281a76a8eb13a9e5cb3bef11"
+      }
+    },
+    {
+      "commit": "8ffb4015950058f318d91c327789c05fb51fe02f",
+      "file": "libs/string.c",
+      "hashes": {
+        "memcmp": "0950f2c8d6277cedfb7ed266649831ef06a67284f84e18909b1a3f918aa38c54",
+        "memmove": "b08d470fc14b6d81b69c0bac2a608e5cea3a80d965235f10d4f02fb680544238"
+      }
+    }
+  ],
+  "cases": {
+    "memcmp": [
+      {
+        "mode": "signed",
+        "case": "4142 与 4143，比较 0 字节",
+        "values": [
+          0,
+          0
+        ]
+      },
+      {
+        "mode": "signed",
+        "case": "4142 与 4142，比较 2 字节",
+        "values": [
+          0,
+          0
+        ]
+      },
+      {
+        "mode": "signed",
+        "case": "4142 与 4143，比较 2 字节",
+        "values": [
+          -1,
+          -1
+        ]
+      },
+      {
+        "mode": "signed",
+        "case": "4143 与 4142，比较 2 字节",
+        "values": [
+          1,
+          1
+        ]
+      },
+      {
+        "mode": "signed",
+        "case": "80 与 00，比较 1 字节",
+        "values": [
+          128,
+          -128
+        ]
+      },
+      {
+        "mode": "signed",
+        "case": "00 与 FF，比较 1 字节",
+        "values": [
+          -255,
+          1
+        ]
+      },
+      {
+        "mode": "unsigned",
+        "case": "4142 与 4143，比较 0 字节",
+        "values": [
+          0,
+          0
+        ]
+      },
+      {
+        "mode": "unsigned",
+        "case": "4142 与 4142，比较 2 字节",
+        "values": [
+          0,
+          0
+        ]
+      },
+      {
+        "mode": "unsigned",
+        "case": "4142 与 4143，比较 2 字节",
+        "values": [
+          -1,
+          -1
+        ]
+      },
+      {
+        "mode": "unsigned",
+        "case": "4143 与 4142，比较 2 字节",
+        "values": [
+          1,
+          1
+        ]
+      },
+      {
+        "mode": "unsigned",
+        "case": "80 与 00，比较 1 字节",
+        "values": [
+          128,
+          128
+        ]
+      },
+      {
+        "mode": "unsigned",
+        "case": "00 与 FF，比较 1 字节",
+        "values": [
+          -255,
+          -255
+        ]
+      }
+    ],
+    "memmove": [
+      {
+        "mode": "signed",
+        "case": "ABCDEF，偏移 0 → 4，复制 2 字节",
+        "values": [
+          "ABCDAB",
+          "ABCDEF"
+        ]
+      },
+      {
+        "mode": "signed",
+        "case": "ABCDEF，偏移 0 → 1，复制 4 字节",
+        "values": [
+          "AABCDF",
+          "ABCDEF"
+        ]
+      },
+      {
+        "mode": "signed",
+        "case": "ABCDEF，偏移 1 → 0，复制 4 字节",
+        "values": [
+          "BCDEEF",
+          "ABCDEF"
+        ]
+      },
+      {
+        "mode": "signed",
+        "case": "ABCDEF，偏移 1 → 1，复制 3 字节",
+        "values": [
+          "ABCDEF",
+          "ABCDEF"
+        ]
+      },
+      {
+        "mode": "unsigned",
+        "case": "ABCDEF，偏移 0 → 4，复制 2 字节",
+        "values": [
+          "ABCDAB",
+          "ABCDEF"
+        ]
+      },
+      {
+        "mode": "unsigned",
+        "case": "ABCDEF，偏移 0 → 1，复制 4 字节",
+        "values": [
+          "AABCDF",
+          "ABCDEF"
+        ]
+      },
+      {
+        "mode": "unsigned",
+        "case": "ABCDEF，偏移 1 → 0，复制 4 字节",
+        "values": [
+          "BCDEEF",
+          "ABCDEF"
+        ]
+      },
+      {
+        "mode": "unsigned",
+        "case": "ABCDEF，偏移 1 → 1，复制 3 字节",
+        "values": [
+          "ABCDEF",
+          "ABCDEF"
+        ]
+      }
+    ]
+  }
+}

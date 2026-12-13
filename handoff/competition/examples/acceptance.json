@@ -31,9 +31,9 @@
     "query": "C RISC-V memory kalloc scheduler filesystem",
     "ranked_candidates": [
       "2021_oskernel404",
-      "2022_oskernel-x",
-      "2023_byteos",
       "2022_ftlos",
+      "2022_oskernel-x",
+      "2024_chcore",
       "2025_nighthawkos"
     ],
     "module_categories": 14,
@@ -41,6 +41,16 @@
     "source_verified": 16,
     "pair_statuses": {
       "needs_review": 8
+    },
+    "fixed_host_cases": {
+      "memcmp": {
+        "cases": 12,
+        "different": 2
+      },
+      "memmove": {
+        "cases": 8,
+        "different": 6
+      }
     }
   },
   "verification_controls": {
@@ -54,6 +64,7 @@
   "web_upload": {
     "source_verified": 16,
     "repeatable_report": true,
+    "wrapper_invariant": true,
     "invalid_path_rejected": true
   }
 }

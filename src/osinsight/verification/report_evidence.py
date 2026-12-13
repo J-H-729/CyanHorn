@@ -2,7 +2,10 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass, replace
+from functools import lru_cache
 from hashlib import sha256
+from importlib.resources import files
+import json
 from pathlib import Path, PurePosixPath
 import re
 import subprocess
@@ -17,6 +20,44 @@ from ..data import ProjectBundle
 from ..schemas import ComparisonReport, EvidenceRef, FunctionInfo
 from .source_comparison import describe_implementation
 from .rust_modules import RustModuleHelpers
+
+
+@lru_cache(maxsize=1)
+def _measurements():
+    return json.loads(files(__package__).joinpath("fixed_behavior.json").read_bytes())
+
+
+def behavior_example(symbol, hashes, fragments=None):
+    """Look up recorded host tests by both verified definitions, in either order."""
+    data = _measurements()
+    if symbol not in data["cases"]:
+        return None
+    expected = [item["hashes"][symbol] for item in data["sources"]]
+    normalized = False
+    if fragments and hashes != expected and hashes != expected[::-1]:
+        # Git archive may convert the verified LF blob to CRLF or vice versa.
+        # Keep the raw evidence hashes and try only a line-ending conversion here.
+        converted = []
+        for raw, digest in zip(fragments, hashes, strict=True):
+            if not raw or sha256(raw).hexdigest() != digest:
+                return None
+            lf = raw.replace(b"\r\n", b"\n")
+            alternate = sha256(lf if lf != raw else lf.replace(b"\n", b"\r\n")).hexdigest()
+            converted.append(digest if digest in expected else alternate)
+        hashes = converted
+        normalized = True
+    if hashes != expected and hashes != expected[::-1]:
+        return None
+    cases = []
+    for case in data["cases"][symbol]:
+        x, y = case["values"] if hashes == expected else reversed(case["values"])
+        cases.append({"mode": case["mode"], "case": case["case"], "new": x, "historical": y})
+    return {
+        "compiler": data["compiler"], "target": data["target"], "flags": data["flags"],
+        "line_endings_normalized": normalized,
+        "cases": cases, "different": sum(row["new"] != row["historical"] for row in cases),
+        "commits": [item["commit"] for item in (data["sources"] if hashes == expected else data["sources"][::-1])],
+    }
 
 
 @dataclass(frozen=True)
@@ -254,7 +295,7 @@ def verify_comparison(
     pairs = []
     for pair in report.function_comparison:
         pair = {key: value for key, value in pair.items()
-                if key not in {"implementation_comparison", "observed_difference", "source_clue"}}
+                if key not in {"implementation_comparison", "observed_difference", "source_clue", "behavior_example"}}
         indices = pair.get("evidence_indices")
         status = "unsupported"
         if (
@@ -307,6 +348,12 @@ def verify_comparison(
                             continue
                         pair["source_clue"] = clue
                     pair["implementation_comparison"] = [descriptions[i] for i in indices]
+                    if pair["new_symbol"] == pair["historical_symbol"] and pair["new_symbol"] in _measurements()["cases"]:
+                        fragments = [validator.verified_fragment(evidence[i])
+                                     for validator, i in zip((new, historical), indices)]
+                        measured = behavior_example(pair["new_symbol"], [check.source_hash for check in selected], fragments)
+                        if measured:
+                            pair["behavior_example"] = measured
                     left, right = (descriptions[i].get("return_literal") for i in indices)
                     if left is not None and right is not None and left != right:
                         pair["observed_difference"] = f"返回语句的字面量不同。待比作品为 {left}，历史作品为 {right}。"
@@ -319,6 +366,10 @@ def verify_comparison(
                         labels = [t + ("（指针）" if t.endswith("*") else "") for t in types]
                         claim = f"声明的返回类型不同。待比作品为 {labels[0]}，历史作品为 {labels[1]}。"
                         pair["observed_difference"] = claim + pair.get("observed_difference", "")
+                    copies = [descriptions[i].get("copy_observation") for i in indices]
+                    if all(copies) and copies[0] != copies[1]:
+                        pair["observed_difference"] = (f"待比作品中，{copies[0]}。历史作品中，{copies[1]}。"
+                                                       + pair.get("observed_difference", ""))
                     if pair["new_symbol"] in {"gettimeofday", "sys_gettimeofday"}:
                         flow = time_writeback_pair(new.parsed_definition(evidence[indices[0]]),
                                                    historical.parsed_definition(evidence[indices[1]]))

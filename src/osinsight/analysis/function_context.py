@@ -15,15 +15,30 @@ _GENERIC = set("get set init new update run start stop make from into read write
 _TRIVIA = re.compile(r"""//[^\n]*|/\*[\s\S]*?\*/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\\n])+'""")
 
 
+def _name_words(name):
+    return re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", name).lower().strip("_").split("_")
+
+
+def opposite_actions(a, b):
+    first, second = set(_name_words(a)), set(_name_words(b))
+    left, right = first - second, second - first
+    return any((x in left and y in right) or (y in left and x in right)
+               for x, y in (("read", "write"), ("claim", "complete"), ("send", "recv"), ("send", "receive"),
+                            ("get", "set"), ("lock", "unlock"), ("alloc", "free"), ("enable", "disable"),
+                            ("acquire", "release")))
+
+
 def _name_keys(name):
     if direction := serial_direction(name):
         return {"#serial_" + direction}
-    words = re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", name).lower().strip("_").split("_")
+    words = _name_words(name)
     return {key for key in ("_".join(words), "_".join(words[1:]), "_".join(words[:-1]))
             if len(key) >= 4 and key not in _GENERIC}
 
 
 def _related_names(first, second):
+    if opposite_actions(first, second):
+        return False
     if direction := serial_direction(first):
         return direction == serial_direction(second)
     keys = _name_keys(first) & _name_keys(second)

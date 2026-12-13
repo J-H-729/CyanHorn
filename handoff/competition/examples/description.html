@@ -22,9 +22,18 @@
     .candidate-score meter { min-width: 0; max-width: 7rem; flex: 1; }
     .evidence { padding: .75rem 0; border-bottom: 1px solid var(--line); }
     .evidence-references { margin-block: .4rem 0; padding-left: 1.3rem; }
+    .behavior-example { margin: 1rem 0; padding: .7rem; border: 1px solid var(--line); border-radius: 8px; }
+    .behavior-example summary { color: var(--accent); cursor: pointer; font-weight: 600; }
+    .behavior-example :is(td,th) { padding-inline: .25rem; }
     .status { display: inline-block; margin-inline: .15rem; padding-inline: .3rem; border-radius: .25rem; background: var(--warn); }
     .status[data-state=verified] { background: var(--soft); color: var(--accent); }
     .status[data-state=mismatch], .status[data-state=unsupported] { background: var(--error); }
+    @media screen and (max-width: 680px) {
+      article { overflow-wrap: anywhere; }
+      .candidate-ranking :is(th,td) { padding-inline: .25rem; }
+      .candidate-ranking thead th:first-child { white-space: nowrap; }
+      .candidate-score meter { display: none; }
+    }
     @media print {
       :root { color-scheme: light; --page: white; --panel: white; --ink: #172633; --line: #ccd7db; --soft: #e6f1ea; --accent: #11654d; --warn: #f8efd9; --error: #fcebea; }
       body, article { padding: 0; margin: 0; border: 0; }
@@ -36,11 +45,11 @@
 <article class="description-report">
   <h2>OSKernel2021-404 · 项目描述</h2>
   <p>目标架构 · RISC-V64　固定提交 · <code>8ffb4015950058f318d91c327789c05fb51fe02f</code></p>
-  <p>项目记录的目标架构为 RISC-V64。项目元数据记录的语言有C。</p><small>模型从已核实的中文事实中选取</small>
+  <p>项目记录的目标架构为 RISC-V64。静态索引显示，kernel/fat32/file.c 中的 fat32_renameat2 调用了第 16 行的 handle_windows_switch_line、第 20 行的 parse_filepath_init。</p><small>模型从已核实的中文事实中选取</small>
   
   <h3>内核结构</h3>
   <table><thead><tr><th>模块（按路径归类）</th><th>索引函数数</th><th>涉及文件数</th></tr></thead><tbody>
-  <tr><th>体系架构</th><td>88</td><td>6</td></tr><tr><th>设备驱动</th><td>74</td><td>9</td></tr><tr><th>文件系统</th><td>4</td><td>2</td></tr><tr><th>头文件</th><td>37</td><td>8</td></tr><tr><th>init</th><td>3</td><td>1</td></tr><tr><th>中断处理</th><td>19</td><td>3</td></tr><tr><th>内核</th><td>127</td><td>26</td></tr><tr><th>基础库</th><td>21</td><td>2</td></tr><tr><th>内存管理</th><td>59</td><td>7</td></tr><tr><th>进程调度</th><td>68</td><td>7</td></tr><tr><th>测试</th><td>1</td><td>1</td></tr><tr><th>tiny_libc</th><td>22</td><td>4</td></tr><tr><th>tools</th><td>11</td><td>2</td></tr><tr><th>用户空间</th><td>11</td><td>2</td></tr>
+  <tr><th>体系架构</th><td>88</td><td>6</td></tr><tr><th>设备驱动</th><td>74</td><td>9</td></tr><tr><th>文件系统</th><td>96</td><td>16</td></tr><tr><th>头文件</th><td>31</td><td>9</td></tr><tr><th>init</th><td>3</td><td>1</td></tr><tr><th>中断处理</th><td>19</td><td>3</td></tr><tr><th>内核</th><td>52</td><td>15</td></tr><tr><th>基础库</th><td>21</td><td>2</td></tr><tr><th>内存管理</th><td>55</td><td>5</td></tr><tr><th>进程调度</th><td>68</td><td>7</td></tr><tr><th>测试与示例</th><td>1</td><td>1</td></tr><tr><th>tiny_libc</th><td>15</td><td>2</td></tr><tr><th>tools</th><td>11</td><td>2</td></tr><tr><th>用户空间</th><td>11</td><td>2</td></tr>
   </tbody></table>
   <h3>关键函数与调用</h3>
   
@@ -77,12 +86,12 @@
     <div>静态索引 · 第 113 行 → do_rt_sigreturn（<code>kernel/sched/signal.c:38</code>）</div><div>静态索引 · 第 116 行 → handle_other（<code>kernel/irq/irq.c:221</code>）</div>
   </section>
   
-  <section class="evidence"><strong>fat32_openat</strong> · <code>kernel/fat32/fat32.c:82–221</code>
+  <section class="evidence"><strong>do_pselect6</strong> · <code>kernel/io/select.c:59–114</code>
     <span class="status" data-state="verified">定义已核验</span>
-    <p>索引关联调用 40 次（含调用和被调用）。</p>
-    <p>函数定义覆盖 140 行。</p>
-    <div>第 85 行 · <code>log(0, &#34;fd:%d path:%s, len:%d, flags:%lx %d&#34;, fd, path_const, strlen(path_const), flags, flags &amp; O_CREAT);</code></div><div>第 96 行 · <code>handle_windows_switch_line(path);</code></div><div>第 217 行 · <code>kfree(buf);</code></div>
-    <div>静态索引 · 第 96 行 → handle_windows_switch_line（<code>kernel/fat32/utils.c:1052</code>）</div><div>静态索引 · 第 133 行 → parse_filepath_init（<code>kernel/fat32/utils.c:1065</code>）</div>
+    <p>索引关联调用 19 次（含调用和被调用）。</p>
+    <p>函数定义覆盖 56 行。</p>
+    <div>第 72 行 · <code>uint64_t timeout_ticks = timespec_to_tick(timeout);</code></div><div>第 78 行 · <code>if (readfds &amp;&amp; FD_ISSET(fd, readfds)){</code></div><div>第 111 行 · <code>FD_CLR(fd, exceptfds);</code></div>
+    <div>静态索引 · 第 72 行 → timespec_to_tick（<code>kernel/time/utils.c:64</code>）</div><div>静态索引 · 第 80 行 → handle_select（<code>kernel/io/select.c:8</code>）</div>
   </section>
   
   <section class="evidence"><strong>map_page</strong> · <code>arch/riscv/kernel/boot.c:35–60</code>

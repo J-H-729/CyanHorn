@@ -2,7 +2,35 @@
 
 import re
 
+from ..analysis.function_context import definition
 from ..schemas import CallEdge, FunctionInfo
+
+
+def _copy_observation(fn):
+    """Conservative observations on pointer assignments and adjacent counted loops."""
+    if not fn or fn.language != ".c" or "#" in fn.body:
+        return None
+    body = fn.body
+    forward = re.search(r"\*\s*(\w+)\s*\+\+\s*=\s*\*\s*(\w+)\s*\+\+\s*;", body)
+    if forward:
+        dst, src = map(re.escape, forward.groups())
+        if re.search(rf"\*\s*--\s*{dst}\s*=\s*\*\s*--\s*{src}\s*;", body):
+            return "同时出现递增和递减指针的复制语句"
+    # The first loop must consume the same scalar tested by the second. Do not
+    # generalize to branches, aliases, intervening resets or arbitrary loop bodies.
+    match = re.fullmatch(
+        r"\s*\w+\s+(?P<buf>\w+)\s*\[\s*(?P<n>\w+)\s*\]\s*;\s*\w+\s+(?P<i>\w+)\s*;"
+        r"\s*for\s*\(\s*(?P=i)\s*=\s*0\s*;\s*(?P=n)\s*!=\s*0\s*;\s*(?P=n)\s*--\s*\)"
+        r"\s*\{\s*(?P=buf)\s*\[\s*(?P=i)\s*\]\s*=\s*\*\s*(?P<src>\w+)\s*\+\+\s*;\s*\}"
+        r"\s*for\s*\(\s*;\s*(?P=n)\s*!=\s*0\s*;\s*(?P=n)\s*--\s*\)"
+        r"\s*\{\s*\*\s*(?P<dst>\w+)\s*\+\+\s*=\s*(?P=buf)\s*\[\s*(?P=i)\s*\]\s*;\s*\}\s*\}\s*",
+        body,
+    )
+    if (match and len(set(match.groups())) == 5 and (match["n"], False) in fn.parameters
+            and all((match[k], True) in fn.parameters for k in ("src", "dst"))):
+        return (f"第一个循环正常退出时 {match['n']} 已为 0，紧接着的第二个循环仍要求 "
+                f"{match['n']} != 0，因此跳过对 {match['dst']} 的写入")
+    return None
 
 
 def describe_implementation(function: FunctionInfo, fragment: bytes, calls: list[CallEdge]) -> dict:
@@ -71,6 +99,10 @@ def describe_implementation(function: FunctionInfo, fragment: bytes, calls: list
         samples = {number: samples[number] for number in sorted(list(choices)[:3])}
     result = {"summary": summary, "examples": list(samples.values())}
     if function.file_path.endswith(".c"):
+        observation = _copy_observation(definition(fragment, function.function_name, ".c"))
+        if observation:
+            result["copy_observation"] = observation
+            result["summary"] += observation + "。"
         # Recognize direct C declarations only. Complex declarators and typedefs need more context.
         declared = re.fullmatch(r"\s*(?:(?:static|inline|extern)\s+)*(void|char|short|int|long|float|double)"
                                 r"\b\s*(\*)?\s*" + re.escape(function.function_name) +
