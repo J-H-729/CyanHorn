@@ -43,16 +43,18 @@ class ComparisonAgent:
         stats = report.code_similarity
         verified = sum(ref.evidence_status == "verified" for ref in report.evidence)
         facts = [
-            f"两个项目共用 {stats['shared_function_hash_count']} 个不同的函数哈希值。",
+            f"排除依赖和测试等辅助目录后，双方有 {stats['shared_function_hash_count']} 个相同函数哈希。",
             f"本报告列出了 {len(report.function_comparison)} 组函数对照，"
             f"其中 {verified} 处函数定义通过固定源码核验。",
         ]
         if stats.get("renamed_call_candidates"):
             facts.append(f"静态调用名称检索发现 {stats['renamed_call_candidates']} 组异名候选。")
-        for pair in report.function_comparison:
-            impl = pair.get("implementation_comparison")
-            if impl:
-                facts.append(f"待比作品的 {pair['new_symbol']}：{impl[0]['summary']}"
-                             f"历史作品的 {pair['historical_symbol']}：{impl[1]['summary']}")
-                break
-        return select_indexed_facts(self.llm, facts)
+        difference = next((p for p in report.function_comparison
+                           if p.get("observed_difference") and p.get("implementation_comparison")), None)
+        if difference:
+            symbol = difference["new_symbol"]
+            if symbol != difference["historical_symbol"]:
+                symbol += " 和 " + difference["historical_symbol"]
+            facts.append(f"{symbol} 的实现有差异。" + difference["observed_difference"])
+        overview = select_indexed_facts(self.llm, facts)
+        return overview + facts[-1] if difference and facts[-1] not in overview else overview

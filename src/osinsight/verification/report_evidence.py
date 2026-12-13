@@ -1,8 +1,11 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from functools import lru_cache
 from hashlib import sha256
+from importlib.resources import files
+import json
 from pathlib import Path, PurePosixPath
 import re
 import subprocess
@@ -11,10 +14,50 @@ from typing import Literal
 from ..analysis.function_context import context_evidence, definition, generic_name_evidence
 from ..analysis.function_parts import local_helper_calls, part_evidence
 from ..analysis.integer_operations import integer_evidence
-from ..analysis.rounding import rounding_ambiguity, rounding_difference, rounding_evidence
+from ..analysis.rounding import rounding_ambiguity, rounding_callee, rounding_difference, rounding_evidence
+from ..analysis.time_writeback import time_writeback_pair
 from ..data import ProjectBundle
 from ..schemas import ComparisonReport, EvidenceRef, FunctionInfo
 from .source_comparison import describe_implementation
+from .rust_modules import RustModuleHelpers
+
+
+@lru_cache(maxsize=1)
+def _measurements():
+    return json.loads(files(__package__).joinpath("fixed_behavior.json").read_bytes())
+
+
+def behavior_example(symbol, hashes, fragments=None):
+    """Look up recorded host tests by both verified definitions, in either order."""
+    data = _measurements()
+    if symbol not in data["cases"]:
+        return None
+    expected = [item["hashes"][symbol] for item in data["sources"]]
+    normalized = False
+    if fragments and hashes != expected and hashes != expected[::-1]:
+        # Git archive may convert the verified LF blob to CRLF or vice versa.
+        # Keep the raw evidence hashes and try only a line-ending conversion here.
+        converted = []
+        for raw, digest in zip(fragments, hashes, strict=True):
+            if not raw or sha256(raw).hexdigest() != digest:
+                return None
+            lf = raw.replace(b"\r\n", b"\n")
+            alternate = sha256(lf if lf != raw else lf.replace(b"\n", b"\r\n")).hexdigest()
+            converted.append(digest if digest in expected else alternate)
+        hashes = converted
+        normalized = True
+    if hashes != expected and hashes != expected[::-1]:
+        return None
+    cases = []
+    for case in data["cases"][symbol]:
+        x, y = case["values"] if hashes == expected else reversed(case["values"])
+        cases.append({"mode": case["mode"], "case": case["case"], "new": x, "historical": y})
+    return {
+        "compiler": data["compiler"], "target": data["target"], "flags": data["flags"],
+        "line_endings_normalized": normalized,
+        "cases": cases, "different": sum(row["new"] != row["historical"] for row in cases),
+        "commits": [item["commit"] for item in (data["sources"] if hashes == expected else data["sources"][::-1])],
+    }
 
 
 @dataclass(frozen=True)
@@ -47,6 +90,7 @@ class ReportEvidenceValidator:
         self._blobs: dict[str, bytes | None] = {}
         self._call_edges = bundle.call_edges
         self._local_helpers = None
+        self.module_helpers = RustModuleHelpers(self._blob, self.functions)
         self._verified_definitions: dict[tuple, tuple[FunctionInfo, bytes]] = {}
 
     def _blob(self, path: str) -> bytes | None:
@@ -146,6 +190,18 @@ class ReportEvidenceValidator:
             return entry[0].function_id if entry else None
         return entry_id(helper) in self._local_helpers.get(entry_id(caller), {})
 
+    def rounding_helper_definition(self, caller, helper):
+        spelling = rounding_callee(self.parsed_definition(caller))
+        parsed = self.parsed_definition(helper)
+        if not parsed or not spelling:
+            return None
+        if caller.file_path == helper.file_path:
+            return parsed if spelling == helper.symbol and self.cites_local_call(caller, helper) else None
+        entry = self._verified_definitions[(caller.file_path, caller.symbol, caller.start_line, caller.end_line)][0]
+        binding = self.module_helpers.resolve(entry, spelling)
+        expected = self._verified_definitions[(helper.file_path, helper.symbol, helper.start_line, helper.end_line)][0]
+        return replace(binding, target=parsed) if binding and binding.target == expected else None
+
 
 def _part_clue(pair, evidence, descriptions, new, historical):
     extracted = pair["match"] == "extracted_helper"
@@ -180,10 +236,9 @@ def _rounding_helpers(item, evidence, descriptions, validators):
             return None
         caller, helper = evidence[caller_index], evidence[index]
         local = validators[caller.project_id]
-        if (caller.project_id != helper.project_id or caller.file_path != helper.file_path
-                or not local.cites_local_call(caller, helper)):
+        if caller.project_id != helper.project_id:
             return None
-        parsed = local.parsed_definition(helper)
+        parsed = local.rounding_helper_definition(caller, helper)
         if not parsed:
             return None
         helpers.append(parsed)
@@ -240,7 +295,7 @@ def verify_comparison(
     pairs = []
     for pair in report.function_comparison:
         pair = {key: value for key, value in pair.items()
-                if key not in {"implementation_comparison", "observed_difference", "source_clue"}}
+                if key not in {"implementation_comparison", "observed_difference", "source_clue", "behavior_example"}}
         indices = pair.get("evidence_indices")
         status = "unsupported"
         if (
@@ -293,6 +348,12 @@ def verify_comparison(
                             continue
                         pair["source_clue"] = clue
                     pair["implementation_comparison"] = [descriptions[i] for i in indices]
+                    if pair["new_symbol"] == pair["historical_symbol"] and pair["new_symbol"] in _measurements()["cases"]:
+                        fragments = [validator.verified_fragment(evidence[i])
+                                     for validator, i in zip((new, historical), indices)]
+                        measured = behavior_example(pair["new_symbol"], [check.source_hash for check in selected], fragments)
+                        if measured:
+                            pair["behavior_example"] = measured
                     left, right = (descriptions[i].get("return_literal") for i in indices)
                     if left is not None and right is not None and left != right:
                         pair["observed_difference"] = f"返回语句的字面量不同。待比作品为 {left}，历史作品为 {right}。"
@@ -305,6 +366,18 @@ def verify_comparison(
                         labels = [t + ("（指针）" if t.endswith("*") else "") for t in types]
                         claim = f"声明的返回类型不同。待比作品为 {labels[0]}，历史作品为 {labels[1]}。"
                         pair["observed_difference"] = claim + pair.get("observed_difference", "")
+                    copies = [descriptions[i].get("copy_observation") for i in indices]
+                    if all(copies) and copies[0] != copies[1]:
+                        pair["observed_difference"] = (f"待比作品中，{copies[0]}。历史作品中，{copies[1]}。"
+                                                       + pair.get("observed_difference", ""))
+                    if pair["new_symbol"] in {"gettimeofday", "sys_gettimeofday"}:
+                        flow = time_writeback_pair(new.parsed_definition(evidence[indices[0]]),
+                                                   historical.parsed_definition(evidence[indices[1]]))
+                        if flow and flow[0].boundary != flow[1].boundary:
+                            pair["observed_difference"] = (
+                                f"待比作品有 {flow[0].boundary}。历史作品有 {flow[1].boundary}。"
+                                + pair.get("observed_difference", "")
+                            )
         pairs.append({**pair, "verification_status": status})
     differences = []
     for difference in report.differences:

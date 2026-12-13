@@ -1,9 +1,10 @@
 """Recognize address rounding and ceiling division in complete unsigned integer helpers."""
 
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import PurePosixPath
 import re
+from typing import Generic, TypeVar
 
 from ..schemas import FunctionInfo
 from .function_context import definition
@@ -59,16 +60,51 @@ def _parameter_body(fn):
 def _biased_call(fn):
     if not fn or fn.language != ".rs" or len(fn.parameters) != 2 or not _unsigned_signature(fn):
         return None
+    qualified = re.match(r"\s*(?:return\s+)?(?P<path>(?:[A-Za-z_]\w*\s*::\s*)+(?P<leaf>[A-Za-z_]\w*))\s*(?=\()", fn.body)
+    if qualified:
+        start, end = qualified.span("path")
+        fn = replace(fn, body=fn.body[:start] + qualified["leaf"] + fn.body[end:])
     expr = returned_expression(fn)
     if (isinstance(expr, tuple) and len(expr) == 3 and expr[0].startswith("call ")
             and expr[1] in (_BIASED, ("+", _VALUE, _MASK)) and expr[2] == _STEP):
+        if qualified:
+            return ("call " + re.sub(r"\s+", "", qualified["path"]), *expr[1:])
         return expr
     return None
 
 
+def rounding_callee(fn):
+    call = _biased_call(fn)
+    return call[0][5:] if call else None
+
+
+_Target = TypeVar("_Target")
+
+
+@dataclass(frozen=True)
+class RustHelperCall(Generic[_Target]):
+    target: _Target
+    spelling: str
+    path: str
+    caller_file: str
+    import_line: int | None
+
+
 def _delegated_operation(fn, helper):
     call = _biased_call(fn)
-    if (not helper or not call or call[0] != "call " + helper.name or helper.language != fn.language
+    if not call or not helper:
+        return None
+    spelling = call[0][5:]
+    name = spelling.split("::")[-1]
+    target_description = spelling
+    if isinstance(helper, RustHelperCall):
+        if helper.spelling != spelling:
+            return None
+        name = helper.path.split("::")[-1]
+        if helper.import_line is not None:
+            target_description = f"{spelling}（由 {helper.caller_file}:{helper.import_line} 导入，对应 {helper.path}）"
+        helper = helper.target
+    if (not helper or name != helper.name or helper.language != fn.language
             or _unsigned_signature(fn) != _unsigned_signature(helper)):
         return None
     body = _parameter_body(helper)
@@ -82,7 +118,7 @@ def _delegated_operation(fn, helper):
     else:
         return None
     bias = "先将地址与粒度相加，再减一" if call[1] == _BIASED else "先将粒度减一，再与地址相加"
-    return "align_up", f"{bias}，把结果和原粒度传给 {helper.name}。该辅助函数{detail}"
+    return "align_up", f"{bias}，把结果和原粒度传给 {target_description}。该辅助函数{detail}"
 
 
 def rounding_operation(fn, helper=None):
@@ -157,7 +193,7 @@ class IndexedRounding:
     helper: FunctionInfo | None = None
 
 
-def rounding_index(functions, files, read, edges=()):
+def rounding_index(functions, files, read, edges=(), module_helper=None):
     """Examine all short definitions in the nominated files, including differently named duplicates."""
     candidates = [fn for fn in functions if fn.file_path in files and fn.end_line - fn.start_line <= 32]
     if len(candidates) > 128:
@@ -173,16 +209,24 @@ def rounding_index(functions, files, read, edges=()):
         parsed[fn.function_id] = body
         if op := rounding_operation(body):
             operations[fn.function_id] = IndexedRounding(fn, op[0])
-        elif call := _biased_call(body):
-            delegated.append((fn, call[0][5:]))
+        elif target := rounding_callee(body):
+            delegated.append((fn, target))
     if delegated:
         calls = local_helper_calls(functions, edges)
         for fn, target in delegated:
-            for helper in calls.get(fn.function_id, {}).values():
-                if helper.function_name != target:
-                    continue
-                if op := _delegated_operation(parsed[fn.function_id], parsed.get(helper.function_id)):
-                    operations[fn.function_id] = IndexedRounding(fn, op[0], helper)
+            helper = next((h for h in calls.get(fn.function_id, {}).values() if h.function_name == target), None)
+            if helper is None and module_helper:
+                helper = module_helper(fn, target)
+            binding = helper if isinstance(helper, RustHelperCall) else None
+            if binding:
+                helper = binding.target
+            if helper is None or helper.end_line - helper.start_line > 32:
+                continue
+            if helper.function_id not in parsed:
+                parsed[helper.function_id] = definition(read(helper), helper.function_name, ".rs")
+            body = parsed[helper.function_id]
+            if op := _delegated_operation(parsed[fn.function_id], replace(binding, target=body) if binding else body):
+                operations[fn.function_id] = IndexedRounding(fn, op[0], helper)
     return operations
 
 

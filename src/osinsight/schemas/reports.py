@@ -17,6 +17,7 @@ class EvidenceRef(BaseModel):
 
 class DescriptionReport(BaseModel):
     project_id: str
+    commit_sha: str | None = None
     overview: str
     overview_source: str | None = None
     architecture: str

@@ -2,17 +2,20 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
+from functools import lru_cache
 from pathlib import PurePosixPath
+import re
 from typing import Any
 
 from ..data import ProjectBundle
+from ..source_paths import auxiliary_source, source_scope
 
 
 MODULE_RULES = (
     ("architecture", ("arch", "riscv", "aarch", "x86", "platform")),
     ("memory", ("memory", "mm", "vm", "page", "alloc")),
     ("process", ("proc", "process", "sched", "task", "thread")),
-    ("filesystem", ("fs", "file", "inode", "vfs", "dir")),
+    ("filesystem", ("fs", "file", "inode", "vfs", "dir", "fat32", "ext4")),
     ("drivers", ("driver", "device", "uart", "virtio", "plic")),
     ("interrupts", ("trap", "interrupt", "irq", "syscall")),
     ("network", ("net", "tcp", "udp", "socket")),
@@ -21,23 +24,25 @@ MODULE_RULES = (
 )
 
 
+@lru_cache(maxsize=32768)
 def module_name(path: str | None) -> str:
     normalized = (path or ".").replace("\\", "/").strip("/").lower()
     if normalized in {"", "."}:
         return "root"
+    scope = source_scope(normalized)
+    if scope != "project":
+        return scope
     parts = normalized.split("/")
+    # Archive names (e.g. xv6-riscv-main) say nothing about the module below them.
+    for i, part in enumerate(parts[:-1]):
+        if part in {"kernel", "os", "src", "arch", "drivers", "lib", "libs", "include"}:
+            parts = parts[i:]
+            break
+    tokens = set(re.findall(r"[a-z0-9]+", "/".join(parts)))
     for category, keywords in MODULE_RULES:
-        if any(keyword == part or keyword in part for part in parts for keyword in keywords):
+        if any(word in tokens if len(word) <= 2 else any(word in part for part in parts) for word in keywords):
             return category
     return parts[0]
-
-
-def auxiliary_source(path: str) -> bool:
-    parts = PurePosixPath(path.lower()).parts
-    return any(part.startswith(".") or part in {
-        "vendor", "third_party", "third-party", "build", "target", "tests", "test",
-        "bench", "examples", "node_modules", "musl", "libc", "lwip",
-    } for part in parts)
 
 
 def _commit_time(date: str) -> datetime:
@@ -76,7 +81,8 @@ def summarize_bundle(bundle: ProjectBundle) -> dict[str, Any]:
     module_functions: Counter[str] = Counter()
     module_files: dict[str, set[str]] = defaultdict(set)
     for function in bundle.functions:
-        module = module_name(function.module_path or function.file_path)
+        module = module_name(function.file_path if auxiliary_source(function.file_path)
+                             else function.module_path or function.file_path)
         module_functions[module] += 1
         module_files[module].add(function.file_path)
 
@@ -132,6 +138,7 @@ def summarize_bundle(bundle: ProjectBundle) -> dict[str, Any]:
         },
         "source_inventory": {
             "file_count": len(bundle.files),
+            "auxiliary_functions": sum(auxiliary_source(fn.file_path) for fn in bundle.functions),
             "struct_count": len(bundle.structs),
             "function_count": len(bundle.functions),
         },
@@ -150,10 +157,13 @@ def compare_bundles(left: ProjectBundle, right: ProjectBundle) -> dict[str, Any]
     right_summary = summarize_bundle(right)
     left_modules = {item["name"]: item for item in left_summary["modules"]}
     right_modules = {item["name"]: item for item in right_summary["modules"]}
-    left_functions = {function.function_name for function in left.functions}
-    right_functions = {function.function_name for function in right.functions}
-    left_hashes = {function.code_hash for function in left.functions if function.code_hash}
-    right_hashes = {function.code_hash for function in right.functions if function.code_hash}
+    def project_sets(bundle):
+        functions = [f for f in bundle.functions if not auxiliary_source(f.file_path)
+                     and f.parse_status in (None, "ok") and f.start_line <= f.end_line]
+        return {f.function_name for f in functions}, {f.code_hash for f in functions if f.code_hash}
+
+    left_functions, left_hashes = project_sets(left)
+    right_functions, right_hashes = project_sets(right)
     function_union = left_functions | right_functions
     hash_union = left_hashes | right_hashes
     module_rows = []
@@ -196,7 +206,7 @@ def compare_bundles(left: ProjectBundle, right: ProjectBundle) -> dict[str, Any]
         "potential_novelty": [
             {"module": row["module"], "status": "needs_review"}
             for row in differences
-            if row["status"] == "right_only"
+            if row["status"] == "right_only" and row["module"] not in {"dependencies", "tests", "build"}
         ],
     }
 

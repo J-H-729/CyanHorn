@@ -11,7 +11,7 @@ from types import SimpleNamespace
 from zipfile import ZipFile
 
 from osinsight.analysis.project_analysis import auxiliary_source
-from osinsight.comparison_workflow import _comparison_query
+from osinsight.comparison_workflow import _comparison_query, rank_candidates
 from osinsight.data import KernPrismLoader
 from osinsight.retrieval import BM25Index
 from index_c_project import git_read
@@ -26,6 +26,11 @@ def positions(index, bundle, expected):
         ids = list(dict.fromkeys(item.document_id for item in ranked))
         results[label] = {"query": query, "rank": ids.index(expected) + 1 if expected in ids else None,
                           "ranked_projects": ids}
+    ranked, count = rank_candidates(index, bundle, results["with_symbols"]["query"])
+    ids = [result.document_id for result, _ in ranked]
+    results["automatic"] = {"rank": ids.index(expected) + 1 if expected in ids else None,
+                            "ranked_projects": ids, "query_hash_count": count,
+                            "shared_hashes": [n for _, n in ranked]}
     return results
 
 
@@ -61,23 +66,26 @@ def main():
     parser.add_argument("--data-root", type=Path, required=True)
     parser.add_argument("--source-root", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--strict", action="store_true", help="Require the original project at rank one for every sample.")
     args = parser.parse_args()
     if args.output.exists():
         parser.error("Choose a new output file")
     args.output.parent.mkdir(parents=True, exist_ok=True)
     history = KernPrismLoader(args.data_root)
-    index = BM25Index(history.project_documents())
+    index = BM25Index(history.comparison_documents)
     rows = []
     for entry in history.catalog():
         row = check_snapshot(history, index, args.source_root, entry, args.output.parent)
         rows.append(row)
-        print(row["project"], row["metadata"]["rank"], row["with_symbols"]["rank"], flush=True)
+        print(row["project"], row["metadata"]["rank"], row["with_symbols"]["rank"], row["automatic"]["rank"], flush=True)
     metrics = {label: {f"top_{k}": sum(0 < (r[label]["rank"] or 0) <= k for r in rows) for k in (1, 5)}
-               for label in ("metadata", "with_symbols")}
+               for label in ("metadata", "with_symbols", "automatic")}
     with args.output.open("x", encoding="utf-8") as stream:
         json.dump({"samples": len(rows), "hits": metrics, "cases": rows}, stream, indent=2, ensure_ascii=False)
         stream.write("\n")
     print(metrics)
+    if args.strict and (not rows or metrics["automatic"]["top_1"] != len(rows)):
+        raise SystemExit("Automatic candidate retrieval missed at least one known source.")
 
 
 if __name__ == "__main__":

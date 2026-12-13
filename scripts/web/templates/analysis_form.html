@@ -18,14 +18,15 @@
     </label>
     {% if mode == 'comparison' %}
     <label>历史作品
-      <select name="historical"><option value="">自动选择得分最高的候选</option>
+      <select name="historical"><option value="">自动选择最匹配的作品</option>
       {% for item in history %}
         {% set key = item.project_id ~ ':' ~ item.commit_sha %}
         <option value="{{ key }}" {% if form.historical == key %}selected{% endif %}>{{ item.project_name or item.project_id }} · {{ item.commit_sha[:8] }}</option>
       {% endfor %}
       </select>
     </label>
-    <label>检索关键词（选填）<input name="query" maxlength="300" value="{{ form.query or '' }}" placeholder="例如 RISC-V 内存 allocator"></label>
+    <label>检索关键词（选填）<input name="query" maxlength="300" value="{{ form.query or '' }}" placeholder="例如 RISC-V 内存 allocator">
+      <small>留空时优先考虑项目源码的相同函数。填写后按关键词相关性排序。</small></label>
     <label class="model-option"><input type="checkbox" name="with_llm" value="1" {% if form.with_llm %}checked{% endif %}>生成模型导读</label>
     {% endif %}
     <button type="submit">{{ '生成描述' if mode == 'description' else '生成比对' }} {{ icon('arrow',15) }}</button>

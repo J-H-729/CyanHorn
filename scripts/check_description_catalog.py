@@ -9,6 +9,7 @@ import re
 from flask import template_rendered
 
 from osinsight.data import KernPrismLoader
+from osinsight.description_workflow import MODEL_OVERVIEW_SOURCE
 from run_app import create_app
 
 
@@ -17,6 +18,7 @@ def main():
     parser.add_argument("--data-root", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--require-verified", action="store_true", help="Fail if any cited definition lacks fixed-source verification.")
+    parser.add_argument("--require-model", action="store_true", help="Require model-selected overviews on every snapshot.")
     args = parser.parse_args()
     loader = KernPrismLoader(args.data_root)
     app = create_app(loader, loader)
@@ -35,10 +37,16 @@ def main():
             if response.status_code != 200:
                 raise RuntimeError(f"{key}: HTTP {response.status_code}")
             report = rendered["description"]
+            if (report["project_id"], report["commit_sha"]) != (key, commit):
+                raise ValueError(f"Wrong report snapshot: {key}")
+            if args.require_model and report["overview_source"] != MODEL_OVERVIEW_SOURCE:
+                raise ValueError(f"Model-backed description required: {key}")
             refs = report["evidence"]
             exports = rendered["exports"]
             if not re.search(r"[\u4e00-\u9fff]", report["overview"]) or not refs or not report["modules"]:
                 raise ValueError(f"Incomplete description: {key}")
+            if not any(ref["file_path"] in report["overview"] and ref["symbol"] in report["overview"] for ref in refs):
+                raise ValueError(f"Missing source example in overview: {key}")
             if args.require_verified and any(ref["evidence_status"] != "verified" for ref in refs):
                 raise ValueError(f"Unverified function definitions: {key}")
             for ext in ("html", "md"):
@@ -51,6 +59,8 @@ def main():
                        for change in history["milestones"]):
                     raise ValueError(f"Missing historical change: {key}.{ext}")
                 (args.output / f"{key}.{ext}").write_text(body, encoding="utf-8")
+            (args.output / f"{key}_description.json").write_text(
+                json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
             row = {"project": key, "commit": commit, "overview_source": report["overview_source"],
                    "references": len(refs), "verified": sum(ref["evidence_status"] == "verified" for ref in refs),
                    "files": len({ref["file_path"] for ref in refs}),

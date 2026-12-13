@@ -1,95 +1,68 @@
-"""Check generated report claims against KernPrism metadata and file inventory."""
+"""Re-check a description against its exact snapshot, without trusting stored status labels."""
 
 from __future__ import annotations
 
 import argparse
-import json
 from pathlib import Path
-from typing import Any
+from urllib.parse import quote
 
-
-ARCHITECTURE_TERMS = ("riscv", "risc-v", "aarch", "arm", "x86", "mips", "loongarch")
+from osinsight.data import KernPrismLoader
+from osinsight.schemas import DescriptionReport
+from osinsight.verification import ReportEvidenceValidator
 
 
 def _source_url(repository_url: str | None, commit_sha: str, file_path: str) -> str | None:
     if not repository_url:
         return None
-    if "gitlab" in repository_url:
-        return f"{repository_url.rstrip('/')}/-/blob/{commit_sha}/{file_path}"
-    return f"{repository_url.rstrip('/')}/blob/{commit_sha}/{file_path}"
+    prefix = "/-/blob/" if "gitlab" in repository_url else "/blob/"
+    return f"{repository_url.rstrip('/')}{prefix}{commit_sha}/{quote(file_path)}"
 
 
-def _read_json(path: Path) -> dict[str, Any]:
-    return json.loads(path.read_text(encoding="utf-8"))
-
-
-def _inventory_paths(path: Path) -> list[str]:
-    paths = []
-    with path.open(encoding="utf-8") as stream:
-        for line in stream:
-            if not line.strip():
-                continue
-            record = json.loads(line)
-            file_path = record.get("file_path")
-            if isinstance(file_path, str) and any(term in file_path.lower() for term in ARCHITECTURE_TERMS):
-                paths.append(file_path)
-    return paths
-
-
-def _check_project(
-    project_id: str,
-    report_path: Path,
-    data_root: Path,
-    manifest: dict[str, Any],
-) -> None:
-    entry = next(
-        (item for item in manifest["frozen_projects"] if item["project_id"] == project_id),
-        None,
-    )
-    if entry is None:
-        raise ValueError(f"Unknown project id: {project_id}")
-
-    version_dir = data_root / entry["directory"]
-    project = _read_json(version_dir / "project_info.json")
-    report = _read_json(report_path)
-    architecture_paths = _inventory_paths(version_dir / "a2" / "files.jsonl")
-
-    metadata_architecture = project.get("architecture") or "unknown"
-    report_architecture = report.get("architecture") or "missing"
-    print(f"项目              {project.get('project_name', project_id)}")
-    print(f"固定提交          {entry['commit_sha']}")
-    print(f"报告中的架构      {report_architecture}")
-    print(f"元数据中的架构    {metadata_architecture}")
-    print(f"元数据中的基线    {project.get('base_kernel') or 'unknown'}")
-    print(f"匹配架构路径      {len(architecture_paths)} 个")
-
-    evidence = report.get("evidence") or []
-    print(f"报告证据          {len(evidence)} 条")
-    evidence_paths = []
-    for item in evidence[:5]:
-        file_path = item.get("file_path", "")
-        if file_path:
-            evidence_paths.append(file_path)
-        location = f"{file_path}:{item.get('start_line', '?')}-{item.get('end_line', '?')}"
-        print(f"  - {location}  {item.get('evidence_status', 'unknown')}")
-        url = _source_url(project.get("repository_url"), entry["commit_sha"], file_path)
+def _check_project(project_id: str, report_path: Path, loader: KernPrismLoader, *,
+                   source_root: Path | None = None, require_verified: bool = False) -> None:
+    report = DescriptionReport.model_validate_json(report_path.read_bytes())
+    if report.project_id != project_id:
+        raise ValueError(f"项目不匹配，报告属于 {report.project_id}，指定项目为 {project_id}")
+    if not report.commit_sha:
+        raise ValueError("报告缺少固定提交号，请重新生成描述 JSON。")
+    if not any((item["project_id"], item["commit_sha"]) == (project_id, report.commit_sha)
+               for item in loader.catalog()):
+        raise ValueError("项目与固定提交不在当前目录中")
+    bundle = loader.load_bundle(project_id, report.commit_sha)
+    project = bundle.project
+    if (project.project_id, project.commit_sha) != (project_id, report.commit_sha):
+        raise ValueError("实际项目元数据与目录不符")
+    architecture = project.architecture or "unknown"
+    if report.architecture.strip().casefold() != architecture.strip().casefold():
+        raise ValueError(f"架构不符，报告为 {report.architecture}，快照记录为 {architecture}")
+    if not report.evidence:
+        raise ValueError("报告没有可核验的函数引用")
+    validator = ReportEvidenceValidator(bundle, source_root=source_root or loader.default_source_root())
+    print(f"{project.project_name} · {project.commit_sha} · 目标架构 {architecture}")
+    verified = 0
+    for ref in report.evidence:
+        check = validator.check(ref)
+        location = f"{ref.file_path}:{ref.start_line}-{ref.end_line}"
+        if check.index_status != "matched" or check.claim_status == "unsupported":
+            raise ValueError(f"引用不匹配 {location} · {check.reason}")
+        verified += check.claim_status == "verified"
+        print(f"  {location} · {ref.symbol} · {check.claim_status}")
+        url = _source_url(project.repository_url, project.commit_sha, ref.file_path)
         if url:
-            print(f"    {url}")
-
-    if str(metadata_architecture).lower() in ARCHITECTURE_TERMS:
-        print("判断              已由项目元数据确认")
-    elif architecture_paths:
-        print("判断              需要打开固定提交源码确认")
-        first_path = evidence_paths[0] if evidence_paths else architecture_paths[0]
-        print(f"建议先查看        {first_path}")
-    else:
-        print("判断              当前数据缺少架构证据")
+            print(f"    {url}#L{ref.start_line}")
+    total = len(report.evidence)
+    print(f"项目与提交一致，固定源码定义核验通过 {verified}/{total}。")
+    if verified < total:
+        message = "部分定义待核实，请检查固定源码目录和引用范围。"
+        if require_verified:
+            raise ValueError(message)
+        print(message)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(
         description=(
-            "Check generated reports against KernPrism metadata and architecture-related files. "
+            "Check projects, commits, architecture and function references. "
             "Without --project-id, check every report found in data/reports."
         )
     )
@@ -103,21 +76,20 @@ def main() -> None:
         help="Generated report JSON. Defaults to data/reports/<project-id>_description.json.",
     )
     parser.add_argument("--data-root", type=Path, default=Path("kernprism_a7_2_data"))
+    parser.add_argument("--historical-source-root", type=Path)
+    parser.add_argument("--require-verified", action="store_true", help="Fail if any definition is not source-verified.")
+    parser.add_argument("--report-dir", type=Path, default=Path("data/reports"))
     args = parser.parse_args()
 
     if args.report and not args.project_id:
         parser.error("--report requires --project-id")
 
-    manifest = _read_json(args.data_root / "version_manifest.json")
-    report_dir = Path("data/reports")
+    loader = KernPrismLoader(args.data_root)
+    report_dir = args.report_dir
     if args.project_id:
         project_ids = [args.project_id]
     else:
-        project_ids = [
-            item["project_id"]
-            for item in manifest["frozen_projects"]
-            if (report_dir / f"{item['project_id']}_description.json").exists()
-        ]
+        project_ids = [p.name.removesuffix("_description.json") for p in sorted(report_dir.glob("*_description.json"))]
         if not project_ids:
             parser.error(f"No generated reports found in {report_dir}")
 
@@ -129,8 +101,9 @@ def main() -> None:
             print()
         print(f"===== {project_id} =====")
         try:
-            _check_project(project_id, report_path, args.data_root, manifest)
-        except ValueError as error:
+            _check_project(project_id, report_path, loader, source_root=args.historical_source_root,
+                           require_verified=args.require_verified)
+        except (ValueError, OSError) as error:
             parser.error(str(error))
 
 

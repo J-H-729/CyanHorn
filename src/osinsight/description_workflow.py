@@ -11,6 +11,9 @@ from .schemas import DescriptionReport, EvidenceRef
 from .verification import ReportEvidenceValidator
 
 
+MODEL_OVERVIEW_SOURCE = "模型从已核实的中文事实中选取"
+
+
 def _source_examples(bundle, limit):
     calls = Counter(edge.caller_id for edge in bundle.call_edges)
     calls.update(edge.callee_id for edge in bundle.call_edges if edge.callee_id)
@@ -52,7 +55,9 @@ def describe_project(
         project_info = summary.pop("project")
         project_info.update(summary)
         report = DescriptionAgent(llm or LLMClient(LLMConfig.from_env())).run(project_info, evidence)
-        return report.model_copy(update={"evidence": [
+        if report.project_id != bundle.project.project_id:
+            raise ValueError("Description belongs to a different project")
+        return report.model_copy(update={"commit_sha": bundle.project.commit_sha, "evidence": [
             ref.model_copy(update={"evidence_status": validator.check(ref).claim_status}) for ref in report.evidence
         ]})
 
@@ -71,6 +76,8 @@ def describe_project(
         i = selected_ids.get(edge.caller_id)
         target = targets.get(edge.callee_id)
         if (i not in details or edge.resolution != "resolved" or target is None or not edge.start_line
+                or (edge.project_id, edge.commit_sha) != (project.project_id, project.commit_sha)
+                or (target.project_id, target.commit_sha) != (project.project_id, project.commit_sha)
                 or not refs[i].start_line <= edge.start_line <= refs[i].end_line):
             continue
         paths = details[i].setdefault("resolved_calls", [])
@@ -85,23 +92,29 @@ def describe_project(
     facts.extend([f"该快照的索引记录了 {len(bundle.functions)} 个函数定义和 {len(bundle.structs)} 个结构体。",
                   f"静态分析记录了 {len(bundle.call_edges)} 处调用，其中 "
                   f"{summary['call_graph']['resolution_counts'].get('resolved', 0)} 处解析到具体目标。"])
+    source_fact = None
     if details:
         i = next((i for i, detail in details.items() if detail.get("resolved_calls")), next(iter(details)))
         detail = details[i]
         if calls := detail.get("resolved_calls"):
-            call = calls[0]
-            facts.append(f"静态索引将 {refs[i].file_path} 第 {call['line']} 行的调用从 "
-                         f"{refs[i].symbol} 关联到 {call['symbol']}。")
+            locations = "、".join(f"第 {call['line']} 行的 {call['symbol']}" for call in calls)
+            source_fact = f"静态索引显示，{refs[i].file_path} 中的 {refs[i].symbol} 调用了{locations}。"
         else:
-            facts.append(f"在 {refs[i].file_path} 中，已核验 {refs[i].symbol} 的定义。{detail['summary']}")
+            source_fact = f"在 {refs[i].file_path} 中，已核验 {refs[i].symbol} 的定义。{detail['summary']}"
+    elif refs:
+        source_fact = f"索引在 {refs[0].file_path} 第 {refs[0].start_line} 行记录了 {refs[0].symbol}，定义仍待核验。"
+    if source_fact:
+        facts.append(source_fact)
     try:
         overview = select_indexed_facts(llm or LLMClient(LLMConfig.from_env()), facts)
-        overview_source = "模型从已核实的中文事实中选取"
+        if source_fact and source_fact not in overview:
+            overview += source_fact
+        overview_source = MODEL_OVERVIEW_SOURCE
     except (ValueError, RuntimeError, OSError):
         overview = facts[0] + facts[-1]
         overview_source = "索引自动摘要（模型不可用或未返回有效选择）"
     return DescriptionReport(
-        project_id=project.project_id, overview=overview, overview_source=overview_source,
+        project_id=project.project_id, commit_sha=project.commit_sha, overview=overview, overview_source=overview_source,
         architecture=project.architecture or "unknown", modules=summary["modules"],
         key_functions=key_functions, development_history=[summary["technical_evolution"]],
         source_details=[{"evidence_index": i, **detail} for i, detail in details.items()], evidence=refs,

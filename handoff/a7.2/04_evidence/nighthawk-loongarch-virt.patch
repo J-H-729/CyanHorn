@@ -1,0 +1,89 @@
+--- a/kernel/src/entry/loongarch64.rs
++++ b/kernel/src/entry/loongarch64.rs
+@@ -17,9 +17,22 @@
+             lu52i.d     $t0, $t0, -1792     # Set CSR.DMW1.VSEC = 9
+             csrwr       $t0, 0x181          # Write CSR.DMW1 = 0x9000_0000_0000_0011
+ 
++            .if {qemu_virt}
++            # QEMU enters at the physical PC. Map that low segment until the
++            # first branch into DMW1, then retire the temporary PLV0 window.
++            li.w        $t0, 0x11
++            csrwr       $t0, 0x182
++            .endif
+             # Enable mapped address translation mode
+             li.w        $t0, 0xb0           # Set CRMD.PLV = 0, CRMD.IE = 0, CRMD.PG = 1
+             csrwr       $t0, 0x0            # Write CSR.CRMD
++            .if {qemu_virt}
++            la.local    $t1, 2f
++            lu52i.d     $t1, $t1, -1792
++            jirl        $zero, $t1, 0
++        2:
++            csrwr       $zero, 0x182
++            .endif
+             li.w        $t0, 0x0            # Clear PRMD.PPLV (seems not necessary)
+             csrwr       $t0, 0x1            # Write CSR.PRMD
+ 
+@@ -43,6 +56,7 @@
+             la.global   $t0, {entry}
+             jirl        $zero,$t0,0
+             ",
++            qemu_virt = const cfg!(feature = "qemu") as usize,
+             boot_stack = sym BOOT_STACK,
+             entry = sym rust_main,
+         )
+--- a/kernel/Cargo.toml
++++ b/kernel/Cargo.toml
+@@ -53,6 +53,6 @@
+ 
+ [features]
+ default = ["board"]
+-qemu = []
++qemu = ["config/qemu-virt"]
+ board = []
+ loopback = []
+--- a/lib/config/Cargo.toml
++++ b/lib/config/Cargo.toml
+@@ -4,4 +4,7 @@
+ edition = "2024"
+ 
+ [dependencies]
+-bitflags = { workspace = true }
+\ No newline at end of file
++bitflags = { workspace = true }
++
++[features]
++qemu-virt = []
+--- a/lib/config/src/device.rs
++++ b/lib/config/src/device.rs
+@@ -6,12 +6,11 @@
+ 
+ pub const PCI_SERIAL_PORT_ADDR: usize = 0x1fe001e0 + KERNEL_MAP_OFFSET;
+ 
+-// on board
+-pub const UART_ADDR_LA_BOARD: usize = 0x8000_0000_1fe2_0000;
+ pub const DEVICE_MAP_LA: usize = 0x8000_0000_0000_0000;
+-
+-// on qemu
+-// pub const UART_ADDR_LA_BOARD: usize = PCI_SERIAL_PORT_ADDR;
++#[cfg(not(feature = "qemu-virt"))]
++pub const UART_ADDR_LA_BOARD: usize = DEVICE_MAP_LA + 0x1fe2_0000;
++#[cfg(feature = "qemu-virt")]
++pub const UART_ADDR_LA_BOARD: usize = DEVICE_MAP_LA + 0x1fe0_01e0;
+ 
+ pub const VIRTIO0: usize = 0x10001000 + KERNEL_MAP_OFFSET;
+ // pub const VIRTIO0: usize = 0x10001000 + KERNEL_MAP_OFFSET;
+--- a/lib/config/src/mm.rs
++++ b/lib/config/src/mm.rs
+@@ -5,7 +5,12 @@
+ /// Size of physical memory
+ pub const RAM_SIZE: usize = 1024 * 1024 * 1024;
+ /// End of physical memory
++#[cfg(not(all(target_arch = "loongarch64", feature = "qemu-virt")))]
+ pub const RAM_END: usize = RAM_START + RAM_SIZE;
++// The 1 GiB virt machine places the first 256 MiB in a separate low bank.
++// The frame allocator manages only the contiguous bank containing the kernel.
++#[cfg(all(target_arch = "loongarch64", feature = "qemu-virt"))]
++pub const RAM_END: usize = RAM_START + RAM_SIZE - (256 << 20);
+ 
+ /// Start of kernel address space
+ #[cfg(target_arch = "riscv64")]

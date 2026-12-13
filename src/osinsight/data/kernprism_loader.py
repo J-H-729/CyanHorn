@@ -3,11 +3,13 @@ from __future__ import annotations
 import json
 import os
 from dataclasses import dataclass, field
+from functools import cached_property
 from importlib.resources import files
 from pathlib import Path, PurePosixPath
 from typing import Any, Iterator
 
 from ..schemas import CallEdge, FunctionInfo, ProjectInfo
+from ..source_paths import auxiliary_source
 
 
 @dataclass(frozen=True)
@@ -183,6 +185,27 @@ class KernPrismLoader:
     def load_all_bundles(self) -> list[ProjectBundle]:
         return [self.load_bundle(row["project_id"], row["commit_sha"]) for row in self.catalog()]
 
+    @cached_property
+    def comparison_documents(self) -> tuple[dict[str, Any], ...]:
+        """Only index metadata and usable project functions for this fixed catalog."""
+        documents = []
+        for row in self.catalog():
+            key = row["project_id"], row["commit_sha"]
+            doc = self.project_info(*key).model_dump()
+            names, hashes, modules = [], set(), set()
+            for fn in self.iter_snapshot(*key, "functions"):
+                if (fn.get("parse_status") not in (None, "ok") or fn["start_line"] > fn["end_line"]
+                        or auxiliary_source(fn["file_path"])):
+                    continue
+                names.append(fn["function_name"])
+                if fn.get("code_hash"):
+                    hashes.add(fn["code_hash"])
+                if fn.get("module_path"):
+                    modules.add(fn["module_path"])
+            documents.append({**doc, "function_names": names, "module_paths": sorted(modules),
+                              "function_hashes": frozenset(hashes)})
+        return tuple(documents)
+
     def project_documents(self, *, exclude_project_id: str | None = None) -> list[dict[str, Any]]:
         documents = []
         for entry in self.catalog():
@@ -226,7 +249,7 @@ class KernPrismLoader:
                 "start_line": function.start_line,
                 "end_line": function.end_line,
                 "claim": f"Function {function.function_name} is defined here",
-                "evidence_status": "needs_review" if function.parse_status != "ok" else "verified",
+                "evidence_status": "needs_review",
                 "function_id": function.function_id,
                 "code_hash": function.code_hash,
             }

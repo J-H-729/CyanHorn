@@ -17,11 +17,11 @@ from flask import template_rendered
 from osinsight.agents import LLMClient, LLMConfig
 from osinsight.comparison_workflow import compare_projects
 from osinsight.data import KernPrismLoader
-from osinsight.description_workflow import describe_project
+from osinsight.description_workflow import MODEL_OVERVIEW_SOURCE, describe_project
 from osinsight.schemas import ComparisonReport
 from osinsight.verification import ReportEvidenceValidator, verify_comparison
 from index_c_project import git_read
-from run_app import create_app, render_comparison_exports
+from run_app import create_app, render_comparison_exports, render_description_exports
 
 
 XV6 = "mit_xv6"
@@ -57,6 +57,8 @@ def check_upload(app, xv6_repo: Path, references: int) -> dict:
         require(len(rendered) == 2 and rendered[0]["report"] == rendered[1]["report"],
                 "Re-uploading the same C source changed the report.")
         report = rendered[0]["report"]
+        require(sum("behavior_example" in pair for pair in report["comparison"]["function_comparison"]) == 2,
+                "Both host measurements should survive ZIP line-ending conversion.")
         require(report["new_project"]["commit_sha"] != XV6_COMMIT
                 and report["comparison"]["history_comparison"]["new"]["commit_count"] == 0,
                 "The uploaded snapshot must have its own identifier and no inferred Git history.")
@@ -66,16 +68,34 @@ def check_upload(app, xv6_repo: Path, references: int) -> dict:
                 and len(report["evidence_checks"]) == references
                 and all(check["source_status"] == "verified" for check in report["evidence_checks"]),
                 "The uploaded case must reach the same candidate, verify its fixed sources and render both exports.")
+        wrapped = git_read(xv6_repo, "archive", "--format=zip", "--prefix=xv6-riscv-main/", XV6_COMMIT, "kernel")
+        response = client.post("/?view=comparison", data={
+            "source_zip": (BytesIO(wrapped), "wrapped.zip"), "query": QUERY,
+        })
+        require(response.status_code == 200 and len(rendered) == 3, "The wrapped upload failed.")
+        other = rendered[2]["report"]
+
+        def matches(result):
+            return [(p["new_symbol"], p["historical_symbol"], p["match"], p["verification_status"])
+                    for p in result["comparison"]["function_comparison"]]
+
+        require(other["historical_project"] == report["historical_project"]
+                and other["comparison"]["module_comparison"] == report["comparison"]["module_comparison"]
+                and matches(other) == matches(report)
+                and len(other["evidence_checks"]) == references
+                and all(check["source_status"] == "verified" for check in other["evidence_checks"]),
+                "An archive wrapper changed the selected project, module counts, function pairs or source checks.")
         invalid = BytesIO()
         with ZipFile(invalid, "w") as invalid_zip:
             invalid_zip.writestr("../outside.c", "int example(void) { return 0; }")
         invalid.seek(0)
         rejected = client.post("/?view=comparison", data={"source_zip": (invalid, "invalid.zip")})
         require(rejected.status_code == 422, "The ZIP importer did not reject an invalid source path.")
-    return {"source_verified": references, "repeatable_report": True, "invalid_path_rejected": True}
+    return {"source_verified": references, "repeatable_report": True, "wrapper_invariant": True,
+            "invalid_path_rejected": True}
 
 
-def run_case(history: KernPrismLoader, xv6_repo: Path, oskernel_repo: Path, staging: Path) -> None:
+def run_case(history: KernPrismLoader, xv6_repo: Path, oskernel_repo: Path, staging: Path, *, require_model=False) -> None:
     catalog = {(row["project_id"], row["commit_sha"]) for row in history.catalog()}
     require(history.format_version == "a7.2" and (OSKERNEL, OSKERNEL_COMMIT) in catalog,
             "The restored A7.2 dataset must contain the fixed OSKernel2021-404 snapshot.")
@@ -106,11 +126,21 @@ def run_case(history: KernPrismLoader, xv6_repo: Path, oskernel_repo: Path, stag
     require(bool(report.architecture_comparison and report.module_comparison and report.function_comparison),
             "The report must contain architecture, module and function comparisons.")
     source_counts = Counter(check["source_status"] for check in comparison["evidence_checks"])
-    require(len(report.evidence) == 2 * len(report.function_comparison)
-            and source_counts == {"verified": len(report.evidence)},
-            "Every compared function pair must contain two independently verified source references.")
+    for pair in report.function_comparison:
+        indices = pair.get("evidence_indices", [])
+        require(isinstance(indices, list) and len(indices) == 2
+                and all(type(i) is int and 0 <= i < len(report.evidence) for i in indices)
+                and [(report.evidence[i].project_id, report.evidence[i].symbol) for i in indices] ==
+                    [(XV6, pair["new_symbol"]), (OSKERNEL, pair["historical_symbol"])],
+                "A function pair is missing its two source coordinates.")
+    require(source_counts == {"verified": len(report.evidence)}, "Every source reference must be verified.")
+    measured = {p["new_symbol"]: p["behavior_example"] for p in report.function_comparison if p.get("behavior_example")}
+    require({k: (len(v["cases"]), v["different"]) for k, v in measured.items()}
+            == {"memcmp": (12, 2), "memmove": (8, 6)}, "Expected both pinned host test records.")
 
     index_only, index_checks = verify_comparison(report, ReportEvidenceValidator(new), ReportEvidenceValidator(old))
+    require(not any("behavior_example" in p for p in index_only.function_comparison),
+            "Unverified source cannot inherit host test results.")
     require(all(check.index_status == "matched" and check.source_status == "unavailable" for check in index_checks)
             and all(item.evidence_status == "needs_review" for item in index_only.evidence),
             "Index-only evidence must remain pending when fixed source blobs are unavailable.")
@@ -129,19 +159,34 @@ def run_case(history: KernPrismLoader, xv6_repo: Path, oskernel_repo: Path, stag
     description = describe_project(old, LLMClient(config), evidence_limit=8, source_repo=oskernel_repo, indexed_details=True)
     description_verified = sum(ref.evidence_status == "verified" for ref in description.evidence)
     require(bool(description.overview.strip() and description.modules and description.key_functions
-                 and description.development_history and description_verified),
+                 and description.development_history and description_verified == len(description.evidence) == 8),
             "The generated description must include an overview, indexed details and verified source references.")
+    if require_model:
+        require(description.overview_source == MODEL_OVERVIEW_SOURCE,
+                "Model-backed acceptance requested, but the description used the index fallback.")
 
     app = create_app(history, incoming, xv6_repo, oskernel_repo)
     upload = check_upload(app, xv6_repo, len(report.evidence))
     with app.app_context():
         exports = render_comparison_exports(comparison)
+        description_exports = render_description_exports(description.model_dump(), old.project.model_dump())
+    for extension, body in description_exports.items():
+        content = unescape(body)
+        if extension == "md":
+            content = content.replace("\\", "")
+        require(OSKERNEL_COMMIT in content and all(
+            f"{ref.file_path}:{ref.start_line}–{ref.end_line}" in content for ref in description.evidence
+        ), f"The {extension} description is missing a fixed-source coordinate.")
     for extension, body in exports.items():
         content = unescape(body)
         if extension == "md":
             content = content.replace("\\", "")  # Markdown escapes punctuation in source paths.
+        if any(pair["verification_status"] == "needs_review" for pair in report.function_comparison):
+            require("职责配对待复核" in content, f"The {extension} export dropped the pairing review status.")
         require(XV6_COMMIT in content and OSKERNEL_COMMIT in content,
                 f"The {extension} export dropped a fixed commit.")
+        require("AABCDF" in content and "固定样本实测" in content,
+                f"The {extension} export dropped a host test result.")
         for ref in report.evidence:
             coordinates = f"{ref.project_id} · {ref.file_path}:{ref.start_line}–{ref.end_line}"
             require(coordinates in content, f"The {extension} export dropped {coordinates}.")
@@ -152,6 +197,8 @@ def run_case(history: KernPrismLoader, xv6_repo: Path, oskernel_repo: Path, stag
     write_json(reports / "comparison.json", comparison)
     for extension, body in exports.items():
         (reports / f"comparison.{extension}").write_text(body, encoding="utf-8")
+    for extension, body in description_exports.items():
+        (reports / f"description.{extension}").write_text(body, encoding="utf-8")
     result = {
         "status": "passed",
         "inputs": {
@@ -162,11 +209,13 @@ def run_case(history: KernPrismLoader, xv6_repo: Path, oskernel_repo: Path, stag
         },
         "import": {"files": len(new.files), "functions": len(new.functions), "calls": len(new.call_edges)},
         "description": {"model": config.model, "overview_source": description.overview_source,
-                        "references": len(description.evidence), "source_verified": description_verified},
+                        "references": len(description.evidence), "source_verified": description_verified,
+                        "exports": ["description.html", "description.md"]},
         "comparison": {
             "query": QUERY, "ranked_candidates": candidates, "module_categories": len(report.module_comparison),
             "function_pairs": len(report.function_comparison), "source_verified": source_counts["verified"],
             "pair_statuses": dict(Counter(item["verification_status"] for item in report.function_comparison)),
+            "fixed_host_cases": {k: {"cases": len(v["cases"]), "different": v["different"]} for k, v in measured.items()},
         },
         "verification_controls": {
             "index_only_pending_references": sum(ref.evidence_status == "needs_review" for ref in index_only.evidence),
@@ -183,6 +232,7 @@ def main() -> None:
     parser.add_argument("--data-root", type=Path, default=Path("kernprism_a7_2_data"))
     parser.add_argument("--xv6-repo", type=Path, required=True)
     parser.add_argument("--oskernel-repo", type=Path, required=True)
+    parser.add_argument("--require-model", action="store_true", help="Require the local model to select the description overview.")
     parser.add_argument("--output", type=Path, default=Path("data/reports/system-acceptance"))
     args = parser.parse_args()
     logging.basicConfig(level=logging.WARNING, format="%(asctime)s %(message)s")
@@ -194,7 +244,7 @@ def main() -> None:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         with TemporaryDirectory(prefix="cyan-horn-acceptance-", dir=args.output.parent) as directory:
             staging = Path(directory)
-            run_case(history, args.xv6_repo, args.oskernel_repo, staging)
+            run_case(history, args.xv6_repo, args.oskernel_repo, staging, require_model=args.require_model)
             (staging / "reports").rename(args.output)
     except (OSError, RuntimeError, ValueError, subprocess.CalledProcessError) as error:
         parser.exit(1, f"Acceptance failed: {error}\n")

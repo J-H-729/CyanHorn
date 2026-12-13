@@ -3,7 +3,7 @@
 <div class="metric-grid">
   {% for name, symbol, value, note, tint in [
     ('索引文件','files',stats.files,'含函数定义的文件 %s 个'|format(stats.source_files),'mint'),
-    ('函数总数','code',stats.functions,'覆盖 %s 个模块类别'|format(stats.modules),'blue'),
+    ('函数总数','code',stats.functions,'其中 %s 个来自辅助目录'|format('{:,}'.format(stats.auxiliary)),'blue'),
     ('调用记录','branch',stats.calls,'%s 条内部调用已解析'|format('{:,}'.format(stats.internal)),'violet'),
     ('历史提交','history',stats.commits,'最近提交 ' ~ (stats.last_commit or '未知'),'amber')
   ] %}

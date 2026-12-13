@@ -31,6 +31,44 @@ def syntax_nodes(root):
         pending.extend(reversed(node.named_children))
 
 
+def _declared_identifier(declarator):
+    while declarator is not None and declarator.type != "identifier":
+        if declarator.type == "parenthesized_declarator":
+            declarator = next((child for child in declarator.named_children if child.type != "comment"), None)
+        else:
+            declarator = declarator.child_by_field_name("declarator")
+    return declarator
+
+
+def _c_calls(declarator, body):
+    """Record visible local bindings so that callbacks aren't linked to a file-level namesake."""
+    parameters = set()
+    while declarator is not None:
+        params = declarator.child_by_field_name("parameters")
+        if params:
+            for param in params.named_children:
+                name = _declared_identifier(param.child_by_field_name("declarator"))
+                if name:
+                    parameters.add(name.text)
+            break
+        declarator = declarator.child_by_field_name("declarator")
+    scopes = [(body.end_byte, parameters)]
+    for node in syntax_nodes(body):
+        while node.start_byte >= scopes[-1][0] and len(scopes) > 1:
+            scopes.pop()
+        if node.type in {"compound_statement", "for_statement"}:
+            scopes.append((node.end_byte, set()))
+        elif node.type == "declaration":
+            for item in node.children_by_field_name("declarator"):
+                name = _declared_identifier(item)
+                if name:
+                    scopes[-1][1].add(name.text)
+        elif node.type == "call_expression":
+            callee = node.child_by_field_name("function")
+            if callee is not None and callee.type == "identifier":
+                yield node, callee, any(callee.text in names for _, names in scopes)
+
+
 def rust_definitions(sources: dict[str, bytes]):
     try:
         texts = [source.decode("utf-8") for source in sources.values()]
@@ -78,9 +116,7 @@ def index_project(args, commit: str) -> tuple[list[dict], list[dict], list[dict]
         for node in syntax_nodes(parser.parse(source).root_node):
             if node.type != "function_definition":
                 continue
-            declarator = node.child_by_field_name("declarator")
-            while declarator and declarator.type != "identifier":
-                declarator = declarator.child_by_field_name("declarator")
+            declarator = _declared_identifier(node.child_by_field_name("declarator"))
             if declarator is None:
                 continue
             name = source[declarator.start_byte:declarator.end_byte].decode("utf-8")
@@ -96,23 +132,20 @@ def index_project(args, commit: str) -> tuple[list[dict], list[dict], list[dict]
             body = node.child_by_field_name("body")
             if body is None:
                 continue
-            for call in syntax_nodes(body):
-                if call.type != "call_expression":
-                    continue
-                callee = call.child_by_field_name("function")
-                if callee is not None and callee.type == "identifier":
-                    candidates.append({
-                        **metadata, "caller_id": function_id, "file_path": filename,
-                        "callee": source[callee.start_byte:callee.end_byte].decode("utf-8"),
-                        "start_line": call.start_point.row + 1,
-                        "end_line": call.end_point.row + bool(call.end_point.column),
-                    })
+            for call, callee, local in _c_calls(node.child_by_field_name("declarator"), body):
+                candidates.append({
+                    **metadata, "caller_id": function_id, "file_path": filename,
+                    "callee": callee.text.decode("utf-8"),
+                    "start_line": call.start_point.row + 1,
+                    "end_line": call.end_point.row + bool(call.end_point.column),
+                    **({"reason": "local_binding"} if local else {}),
+                })
     by_file_and_name: dict[tuple[str, str], list[str]] = defaultdict(list)
     for function in functions:
         if function["parse_status"] == "ok":
             by_file_and_name[(function["file_path"], function["function_name"])].append(function["function_id"])
     for call in candidates:
-        targets = by_file_and_name[(call["file_path"], call["callee"])]
+        targets = [] if call.get("reason") == "local_binding" else by_file_and_name[(call["file_path"], call["callee"])]
         call["resolution"] = "resolved" if len(targets) == 1 else "unresolved"
         call["callee_id"] = targets[0] if len(targets) == 1 else None
     if rust_sources:

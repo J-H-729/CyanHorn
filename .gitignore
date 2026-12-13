@@ -15,5 +15,10 @@ kernprism_a7_1_data/
 kernprism_a7_2_data/
 KernPrism_A7_2_public_analysis.zip
 KernPrism_A7_2_public_analysis.zip.sha256
+KernPrism_A7_2_Source_Snapshots/
+assets/wheels/
+assets/KernPrism_A7_2_Source_Snapshots/
+assets/xv6-riscv/
+assets/demo-inputs/
 !.env.example
 

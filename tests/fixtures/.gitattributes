@@ -1,0 +1,3 @@
+# Preserve the frozen benchmark byte digests across Windows and Unix checkouts.
+function_pair_regression_all.json -text
+function_pair_syscall_*.json text eol=lf

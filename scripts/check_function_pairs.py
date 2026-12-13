@@ -74,6 +74,10 @@ def predict(old_spec, new_spec, xv6, sources, work):
         for ref in report["comparison"]["evidence"]:
             if f"{ref['file_path']}:{ref['start_line']}–{ref['end_line']}" not in plain:
                 raise ValueError(f"Missing citation in {fmt} export")
+        for pair in report["comparison"]["function_comparison"]:
+            for field in ("observed_difference", "source_clue"):
+                if pair.get(field) and pair[field] not in plain:
+                    raise ValueError(f"Missing {field} in {fmt} export")
         for side in ("new_project", "historical_project"):
             if report[side]["commit_sha"] not in plain:
                 raise ValueError(f"Missing snapshot in {fmt} export")
@@ -134,6 +138,7 @@ def main():
     parser.add_argument("--cases", type=Path, default=CASES, help="Pre-labelled comparison cases")
     parser.add_argument("--xv6-repo", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True, help="New directory for this run")
+    parser.add_argument("--strict", action="store_true", help="Fail on a scoring, difference or reference mismatch.")
     args = parser.parse_args()
     raw = args.cases.read_bytes()
     fixture = json.loads(raw)
@@ -156,6 +161,9 @@ def main():
                                                          ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     description = fixture.get("description", "前两组取自四个固定内核提交，其余为人工构造的对照。")
     (args.output / "summary.md").write_text(format_summary(rows, digest, description), encoding="utf-8")
+    if args.strict and any(row["fp"] or row["fn"] or row["verified"] != row["references"]
+                           or not row.get("difference", {}).get("matched", True) for row in rows):
+        parser.exit(1, "Function-pair acceptance failed. See results.json.\n")
 
 
 if __name__ == "__main__":

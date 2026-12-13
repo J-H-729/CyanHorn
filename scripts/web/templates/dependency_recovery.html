@@ -1,5 +1,15 @@
 <h3>{{ title }}</h3>
 {% for fact in recovery.facts %}<p>{{ fact }}</p>{% endfor %}
-{% if recovery.missing_local_packages %}<details><summary>缺少源码的本地包（{{ recovery.missing_local_packages|length }}）</summary>
+{% if recovery.missing_local_packages %}<details><summary>比赛提交未收录的本地包（{{ recovery.missing_local_packages|length }}）</summary>
 <p>{{ recovery.missing_local_packages|join('、') }}</p></details>{% endif %}
 <p>比赛 Cargo.lock 的 SHA-256 · <code>{{ recovery.lock_sha256 }}</code></p>
+{% if recovery.userspace %}{% set suite = recovery.userspace %}
+<h4>用户态实测</h4>
+<p>用例取自 {{ suite.repository }} 开发仓库的 <code>{{ suite.commit[:8] }}</code> 提交。计数来自本地 QEMU，官方比赛分数尚未核验。</p>
+<table><thead><tr><th>受测内核</th><th>basic 起止标记齐全 / 原脚本列出</th><th>basic 退出码为 0 / 逐个执行</th><th>BusyBox 成功 / 原脚本已报告</th><th>BusyBox 失败项</th></tr></thead>
+<tbody>{% for row in suite.rows %}<tr><th>{{ row.label }}</th><td>{{ row.basic_script }}</td><td>{{ row.basic_zero }}</td><td>{{ row.busybox }}</td><td>{{ row.busybox_failed|join('、') or '无' }}</td></tr>{% endfor %}</tbody></table>
+{% for row in suite.rows %}
+<p>{{ row.label }} 的 <code>uname -m</code> 返回 <code>{{ row.machine }}</code>。{% if row.wrong_machine %}<strong>该结果与 LoongArch 架构不符。</strong>{% endif %}
+{% if row.basic_incomplete %}basic 原脚本缺少完整起止标记的项目为 <code>{{ row.basic_incomplete|join('、') }}</code>。{% endif %}
+{% if row.busybox_unreported %}BusyBox 原脚本未报告 <code>{{ row.busybox_unreported|join('、') }}</code>。{% endif %}</p>
+{% endfor %}{% endif %}

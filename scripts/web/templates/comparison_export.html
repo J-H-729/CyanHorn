@@ -22,9 +22,18 @@
     .candidate-score meter { min-width: 0; max-width: 7rem; flex: 1; }
     .evidence { padding: .75rem 0; border-bottom: 1px solid var(--line); }
     .evidence-references { margin-block: .4rem 0; padding-left: 1.3rem; }
+    .behavior-example { margin: 1rem 0; padding: .7rem; border: 1px solid var(--line); border-radius: 8px; }
+    .behavior-example summary { color: var(--accent); cursor: pointer; font-weight: 600; }
+    .behavior-example :is(td,th) { padding-inline: .25rem; }
     .status { display: inline-block; margin-inline: .15rem; padding-inline: .3rem; border-radius: .25rem; background: var(--warn); }
     .status[data-state=verified] { background: var(--soft); color: var(--accent); }
     .status[data-state=mismatch], .status[data-state=unsupported] { background: var(--error); }
+    @media screen and (max-width: 680px) {
+      article { overflow-wrap: anywhere; }
+      .candidate-ranking :is(th,td) { padding-inline: .25rem; }
+      .candidate-ranking thead th:first-child { white-space: nowrap; }
+      .candidate-score meter { display: none; }
+    }
     @media print {
       :root { color-scheme: light; --page: white; --panel: white; --ink: #172633; --line: #ccd7db; --soft: #e6f1ea; --accent: #11654d; --warn: #f8efd9; --error: #fcebea; }
       body, article { padding: 0; margin: 0; border: 0; }

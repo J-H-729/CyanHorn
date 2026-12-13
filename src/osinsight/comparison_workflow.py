@@ -9,19 +9,39 @@ from .analysis import build_comparison_report, summarize_bundle
 from .analysis.project_comparison import retrieval_symbols
 from .data import KernPrismLoader, ProjectBundle
 from .data.recovery_evidence import dependency_evidence
-from .retrieval import BM25Index
+from .retrieval import BM25Index, SearchResult
+from .source_paths import auxiliary_source
 from .verification import ReportEvidenceValidator, verify_comparison
 
 
 def _comparison_query(bundle: ProjectBundle, index: BM25Index | None = None) -> str:
     summary = summarize_bundle(bundle)
     metadata = [bundle.project.base_kernel, bundle.project.architecture, *bundle.project.language]
-    modules = sorted(summary["modules"], key=lambda row: -row["function_count"])
+    modules = sorted((row for row in summary["modules"] if row["name"] not in {"dependencies", "tests", "build"}),
+                     key=lambda row: -row["function_count"])
     return " ".join(
         [value for value in metadata if value and value.strip().casefold() != "unknown"]
         + [row["name"] for row in modules[:6]]
         + (index.distinctive_function_names(retrieval_symbols(bundle)) if index is not None else [])
     )
+
+
+def rank_candidates(index: BM25Index, bundle: ProjectBundle, query: str, *, automatic: bool = True):
+    """Rank distinct snapshots by non-auxiliary exact evidence, breaking ties with BM25."""
+    hashes = {fn.code_hash for fn in bundle.functions if fn.code_hash and fn.parse_status in (None, "ok")
+              and fn.start_line <= fn.end_line and not auxiliary_source(fn.file_path)}
+    ranked: list[tuple[SearchResult, int]] = []
+    for hit in index.search(query, limit=len(index.documents), include_zero=automatic):
+        shared = len(hashes.intersection(hit.document.get("function_hashes", ())))
+        if hit.score or shared:
+            ranked.append((hit, shared))
+    # A lone common helper in a larger submission is weak evidence. Keep user queries lexical.
+    ranked.sort(key=lambda item: (item[1] if automatic and (item[1] >= 2 or len(hashes) == 1) else 0,
+                                  item[0].score), reverse=True)
+    best = {}
+    for hit, shared in ranked:
+        best.setdefault(hit.document_id, (hit, shared))
+    return list(best.values()), len(hashes)
 
 
 def compare_projects(
@@ -50,14 +70,12 @@ def compare_projects(
     if len(entries) != 1:
         raise ValueError("select exactly one input snapshot using --project-id and, if needed, --commit-sha")
     new = incoming.load_bundle(project_id, entries[0]["commit_sha"])
-    documents = history.project_documents(exclude_project_id=new.project.project_id)
+    documents = [doc for doc in history.comparison_documents if doc["project_id"] != new.project.project_id]
     index = BM25Index(documents)
+    automatic = query is None
     query = query if query is not None else _comparison_query(new, index)
-    ranked = index.search(query, limit=len(documents))
-    best_per_project = {}
-    for result in ranked:
-        best_per_project.setdefault(result.document_id, result)
-    candidates = list(best_per_project.values())[:candidate_limit]
+    ranked, hash_count = rank_candidates(index, new, query, automatic=automatic)
+    candidates = ranked[:candidate_limit]
     if historical_project_id:
         matches = [document for document in documents if document["project_id"] == historical_project_id
                    and (not historical_commit_sha or document["commit_sha"] == historical_commit_sha)]
@@ -65,7 +83,7 @@ def compare_projects(
             raise ValueError("choose a distinct historical project and its exact snapshot")
         selected = matches[0]
     elif candidates:
-        selected = candidates[0].document
+        selected = candidates[0][0].document
     else:
         raise ValueError("no historical candidate matched; provide technical search terms with --query")
 
@@ -79,20 +97,26 @@ def compare_projects(
         new, old, pair_limit=pair_limit,
         read_new_definition=new_validator.verified_fragment if new_validator.source_repos else None,
         read_historical_definition=old_validator.verified_fragment if old_validator.source_repos else None,
+        new_module_helper=new_validator.module_helpers.resolve,
+        historical_module_helper=old_validator.module_helpers.resolve,
     )
     comparison, checks = verify_comparison(comparison, new_validator, old_validator)
     output = {
         "new_project": new.project.model_dump(),
         "historical_project": old.project.model_dump(),
         "query": query,
+        "ranking": "project_hashes_then_bm25" if automatic else "bm25",
+        "manual_selection": bool(historical_project_id),
+        "query_hash_count": hash_count,
         "candidates": [
             {
                 "project_id": result.document_id,
                 "project_name": result.document["project_name"],
                 "commit_sha": result.document["commit_sha"],
                 "score": result.score,
+                "shared_hashes": shared,
             }
-            for result in candidates
+            for result, shared in candidates
         ],
         "comparison": comparison.model_dump(),
         "evidence_checks": [asdict(check) for check in checks],
@@ -101,7 +125,7 @@ def compare_projects(
             "Use the project's repository URL and fixed commit with the indexed file and line range.",
             "The evidence_checks array follows evidence order and gives separate index, source and claim results.",
             "Module labels are inferred from paths and cover parsed functions. "
-            "Shared hashes record identical indexed function hashes, including any bundled dependencies. "
+            "Shared project hashes exclude auxiliary paths. Full-snapshot overlap is reported separately. "
             "Same-name and module pairs require source review before drawing functional conclusions.",
         ],
     }

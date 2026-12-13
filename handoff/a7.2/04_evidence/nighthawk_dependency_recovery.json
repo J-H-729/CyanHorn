@@ -512,7 +512,43 @@
       "source": "git+https://github.com/EchudeT/rust-fatfs.git?rev=e656#e656ae24eeebee59af4f37a9e9e751f4aa964141",
       "status": "pinned_git_source_needed",
       "git_commit": "e656ae24eeebee59af4f37a9e9e751f4aa964141",
-      "local_git_objects": []
+      "local_git_objects": [],
+      "source_candidates": [
+        {
+          "repo": "2023_byteos.git",
+          "commit": "da30f1c5a277bf8f433e905c4d4d3f2ed5ed98cc",
+          "directory": "vendor/fatfs-0.4.0",
+          "tree": "9f4378c586bf82aa0374861b8a58348d03db4ce2",
+          "manifest_blob": "9ebb62ca2cf283fb5ebdbb817e62865501d18c7f",
+          "donor_lock_records": [
+            {
+              "path": "Cargo.lock",
+              "blob": "20d57fd57331564f594d98071b7eaa9ee1f3fec2",
+              "source": "git+https://github.com/yfblock/rust-fatfs.git#3b45ddc5f3991f1a59040404e14da19d149f1dbf"
+            }
+          ],
+          "regular_files": 29,
+          "attachment": "candidate-git/9f4378c586bf82aa0374861b8a58348d03db4ce2.zip",
+          "sha256": "4bed09b11421a3ff25db1233881932411c7b27c98e6113caa33d76f33c4ef962"
+        },
+        {
+          "repo": "2025_noaxiom.git",
+          "commit": "33dbada25c7b98ff184a647dd7fecc76e18fcf03",
+          "directory": "NoAxiom/lib/fatfs",
+          "tree": "c1d04ba771b524a8213f63f63421ead42585bfc8",
+          "manifest_blob": "4e816414fd54ea0adb059e13dcc5396d54a77265",
+          "donor_lock_records": [
+            {
+              "path": "NoAxiom/Cargo.lock",
+              "blob": "9485a55c5811bada09f78914ab7d2291296005fd",
+              "source": null
+            }
+          ],
+          "regular_files": 30,
+          "attachment": "candidate-git/c1d04ba771b524a8213f63f63421ead42585bfc8.zip",
+          "sha256": "0f641a9f6bde3696eb26d92c6be9ec76cb1380f258cf8f7da34ae641bece28b8"
+        }
+      ]
     },
     {
       "name": "flat_device_tree",
@@ -704,7 +740,31 @@
       "source": "git+https://github.com/adong660/loongArch64?branch=main#33e067257627263893cc9bd0ada366adfbf3c55f",
       "status": "pinned_git_source_needed",
       "git_commit": "33e067257627263893cc9bd0ada366adfbf3c55f",
-      "local_git_objects": []
+      "local_git_objects": [],
+      "source_candidates": [
+        {
+          "repo": "2025_noaxiom.git",
+          "commit": "33dbada25c7b98ff184a647dd7fecc76e18fcf03",
+          "directory": "NoAxiom/vendor/loongArch64",
+          "tree": "cfb8baafb6f9fb729b286b1816a01a3defb3778a",
+          "manifest_blob": "8de7abc774fe5226a99c419faf703980456a89f1",
+          "donor_lock_records": [
+            {
+              "path": "NoAxiom/Cargo.lock",
+              "blob": "9485a55c5811bada09f78914ab7d2291296005fd",
+              "source": "registry+https://github.com/rust-lang/crates.io-index"
+            },
+            {
+              "path": "NoAxiom/vendor/loongArch64/Cargo.lock",
+              "blob": "51b6c4bfa3fcef4a6ee86ceaad946d7057ca1f4f",
+              "source": null
+            }
+          ],
+          "regular_files": 66,
+          "attachment": "candidate-git/cfb8baafb6f9fb729b286b1816a01a3defb3778a.zip",
+          "sha256": "c7be0c04ed15562071c5a5b8e77c973d67df93905ae30cbf4ea1ad8b6a8e3c33"
+        }
+      ]
     },
     {
       "name": "lwext4_rust",
@@ -712,7 +772,26 @@
       "source": "git+https://github.com/EchudeT/lwext4_rust.git?rev=d546#d546cf342c80ca5ba3356510215224678004cc92",
       "status": "pinned_git_source_needed",
       "git_commit": "d546cf342c80ca5ba3356510215224678004cc92",
-      "local_git_objects": []
+      "local_git_objects": [],
+      "source_candidates": [
+        {
+          "repo": "2024_pantheon.git",
+          "commit": "40e403a9834b89f3d92cab0e89eaf28c6dddabeb",
+          "directory": "pantheon/lib/lwext4_rust",
+          "tree": "de7846b0ffb1a53481ac061083ac603eb1d1a94b",
+          "manifest_blob": "24be89864fe31706890e9f78b01f5a1bf8fd2ae5",
+          "donor_lock_records": [
+            {
+              "path": "Cargo.lock",
+              "blob": "f44a43fa724ae66284df23ccfb1eb95afbb58b55",
+              "source": null
+            }
+          ],
+          "regular_files": 141,
+          "attachment": "candidate-git/de7846b0ffb1a53481ac061083ac603eb1d1a94b.zip",
+          "sha256": "fb25c029272016eed0f01cbc8d9974fe15f1194db1b16559d25401181376822a"
+        }
+      ]
     },
     {
       "name": "managed",
@@ -864,7 +943,26 @@
       "source": "git+https://github.com/EchudeT/printf-compat.git#5f5c9cc363f047411a0dccb37e0efb452ffb61d9",
       "status": "pinned_git_source_needed",
       "git_commit": "5f5c9cc363f047411a0dccb37e0efb452ffb61d9",
-      "local_git_objects": []
+      "local_git_objects": [],
+      "source_candidates": [
+        {
+          "repo": "2024_pantheon.git",
+          "commit": "40e403a9834b89f3d92cab0e89eaf28c6dddabeb",
+          "directory": "part/vendor/printf-compat-0.1.1",
+          "tree": "24cf57c3b1b793b35a7632950baca7d8b4232b77",
+          "manifest_blob": "f1119f11697988ac4819c42685b4f2e3d95c7116",
+          "donor_lock_records": [
+            {
+              "path": "Cargo.lock",
+              "blob": "f44a43fa724ae66284df23ccfb1eb95afbb58b55",
+              "source": "registry+https://github.com/rust-lang/crates.io-index"
+            }
+          ],
+          "regular_files": 10,
+          "attachment": "candidate-git/24cf57c3b1b793b35a7632950baca7d8b4232b77.zip",
+          "sha256": "d92d700dde3fee9e78386dd2fcdff67566c206a475f66c70c622c98259fa3348"
+        }
+      ]
     },
     {
       "name": "proc-macro-error-attr2",

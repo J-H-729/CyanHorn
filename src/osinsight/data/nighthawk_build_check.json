@@ -1,0 +1,135 @@
+{
+  "competition_commit": "db76d0767aaf6697364aab7508b4593bce2b345b",
+  "candidate_commit": "3b2a7397cc6bab07b08c9be8cab6675fb61d7709",
+  "lock_sha256": "7df177322ed4e30fac77e400e876a1642548ac032351b4b4e912995031385345",
+  "candidate_supplement_sha256": "dab0d9fdc67e656ae6d50075d090f47fea71f9b95afb14234657c031ac0bd060",
+  "vendor_tar_sha256": "9c65799e76722a65585e6f6179d90eeef63692846870c5935ddd96e273101f54",
+  "build_inputs": 4291,
+  "source_roots": [
+    ".cargo",
+    "kernel",
+    "user",
+    "Cargo.lock",
+    "Cargo.toml",
+    "Makefile",
+    "rust-toolchain.toml"
+  ],
+  "default_features": true,
+  "host": "Windows-11-10.0.26300-SP0",
+  "toolchain": "nightly-2025-01-18",
+  "results": {
+    "riscv64": {
+      "target": "riscv64gc-unknown-none-elf",
+      "kernel": "built",
+      "kernel_features": "default",
+      "lwext4_relocatable": {
+        "machine": 243,
+        "elf_type": 1,
+        "entry": "0x0",
+        "bytes": 5734880,
+        "sha256": "b0cc0c32d90f5e9439022b2caf829aa6a03f75e19ffc10bc70182e75c56e1421"
+      },
+      "compiler": "rustc 1.86.0-nightly (6067b3631 2025-01-17)",
+      "host_build_override_opt_level": 2,
+      "stage": "kernel",
+      "user": "built",
+      "elf": {
+        "machine": 243,
+        "elf_type": 2,
+        "entry": "0xffffffc080200000",
+        "bytes": 8418824,
+        "sha256": "2ec422df66b284a7af5de359f4a7ef4627d4aacc506d956f240b7214fc4beaf3"
+      },
+      "artifact": "kernel-rv",
+      "boot_check": {
+        "qemu_version": "QEMU emulator version 11.1.3",
+        "kernel_sha256": "2ec422df66b284a7af5de359f4a7ef4627d4aacc506d956f240b7214fc4beaf3",
+        "status": "user_prompt",
+        "observed": [
+          "kernel_entry",
+          "memory",
+          "devices",
+          "filesystem",
+          "user_app_init",
+          "starting_shell",
+          "user_prompt"
+        ],
+        "timeout_seconds": 60,
+        "disk_sha256": "c00ac1444abee25cc0fba7c92689c7e0d09378466407592310e99157feabe377",
+        "serial_sha256": "be037254361149398c0e3f82cc441125ed06f480f919c9d4a496fef2fb6f5e20",
+        "summary": "文件系统已初始化，串口显示内置用户命令提示符。"
+      }
+    },
+    "loongarch64": {
+      "target": "loongarch64-unknown-none",
+      "kernel": "failed",
+      "kernel_features": "default",
+      "lwext4_relocatable": {
+        "machine": 258,
+        "elf_type": 1,
+        "entry": "0x0",
+        "bytes": 5492272,
+        "sha256": "675d77e6c9c5c00732abb338e003eddc28767ee74bece55037f0e94ee091fb3f"
+      },
+      "board_dtb_sha256": null,
+      "compiler": "rustc 1.86.0-nightly (6067b3631 2025-01-17)",
+      "host_build_override_opt_level": 2,
+      "stage": "kernel",
+      "user": "built",
+      "reason": "error: couldn't read `kernel\\src\\osdriver\\../../../board/loongarch/ls2k1000_dp.dtb`: 系统找不到指定的路径。 (os error 3)"
+    }
+  },
+  "loongarch_qemu": {
+    "target": "loongarch64-unknown-none",
+    "kernel": "built",
+    "kernel_features": "qemu",
+    "compiler": "rustc 1.86.0-nightly (6067b3631 2025-01-17)",
+    "host_build_override_opt_level": 2,
+    "stage": "kernel",
+    "user": "built",
+    "elf": {
+      "machine": 258,
+      "elf_type": 2,
+      "entry": "0x9000000080200000",
+      "bytes": 5057952,
+      "sha256": "60519c7ac5105a9aa01da5b4748063c0dac7066d47a0de1c6cfb60a98d817ff1"
+    },
+    "artifact": "kernel-la-qemu",
+    "boot_check": {
+      "qemu_version": "QEMU emulator version 11.1.3",
+      "kernel_sha256": "60519c7ac5105a9aa01da5b4748063c0dac7066d47a0de1c6cfb60a98d817ff1",
+      "status": "no_kernel_marker",
+      "observed": [],
+      "timeout_seconds": 60,
+      "disk_sha256": "c00ac1444abee25cc0fba7c92689c7e0d09378466407592310e99157feabe377",
+      "serial_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "summary": "60 秒内串口无输出，未观察到用户命令提示符。"
+    }
+  },
+  "verification_date": "2026-12-11",
+  "linker": "LLD 23.1.5",
+  "runner_sha256": "6ab76c45be88925c254254dea19647a27da0f4df2b3847d7382344f344339af9",
+  "board_dtb": "board/loongarch/ls2k1000_dp.dtb",
+  "board_dtb_reference": "kernel/src/osdriver/mod.rs:53",
+  "competition_config_blob": "34fd810564e9b5c30b269315ff2183f61590f72e",
+  "loongarch_virt_adaptation": {
+    "original_kernel_sha256": "60519c7ac5105a9aa01da5b4748063c0dac7066d47a0de1c6cfb60a98d817ff1",
+    "patch_sha256": "65b21f8e92735a38c6a92c76753f771a644acaa3453eb8d1e89d0b7c80bf09e4",
+    "kernel_sha256": "4edbe1b74805e1fe4836d65ccbe8d215f12129e9ce5b7792e16631f1e86b31a6",
+    "disk_sha256": "c00ac1444abee25cc0fba7c92689c7e0d09378466407592310e99157feabe377",
+    "qemu_version": "QEMU emulator version 11.1.3",
+    "boot_status": "user_prompt",
+    "observed": [
+      "kernel_entry",
+      "memory",
+      "devices",
+      "filesystem",
+      "user_app_init",
+      "starting_shell",
+      "user_prompt"
+    ],
+    "serial_sha256": "4be49a4d885a396540d6dfdc750587adfa4999162720838f48fbd5ca8bc71aa5",
+    "interaction_sha256": "6fe45ba2ac17ed8ff32628f0c45e95cb4705299724ded0a06e67b050879d5814",
+    "cd_proc_verified": true
+  }
+}

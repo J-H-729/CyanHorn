@@ -9,12 +9,17 @@ from typing import Any
 
 from ..data import ProjectBundle
 from ..schemas import ComparisonReport, EvidenceRef, FunctionInfo
-from .function_context import definition, generic_name, generic_name_evidence, source_context_pairs
+from .function_context import (
+    context_evidence, definition, generic_name, generic_name_evidence, opposite_actions, source_context_pairs,
+)
 from .function_parts import local_helper_calls, part_evidence
 from .integer_operations import integer_pairs
 from .project_analysis import auxiliary_source, compare_bundles, module_name
-from .rounding import rounding_files, rounding_groups, rounding_index
+from .rounding import RustHelperCall, rounding_files, rounding_groups, rounding_index
 from .serial_io import serial_direction
+
+
+_ModuleHelper = Callable[[FunctionInfo, str], FunctionInfo | RustHelperCall[FunctionInfo] | None]
 
 
 def _normalized_values(value: str | list[str] | None) -> set[str]:
@@ -162,7 +167,7 @@ def _call_signatures(bundle, functions):
     names = {fn.function_id: fn.function_name for fn in bundle.functions}
     calls = defaultdict(set)
     for edge in bundle.call_edges:
-        if edge.caller_id not in functions:
+        if edge.caller_id not in functions or edge.reason == "local_binding":
             continue
         spelling = names.get(edge.callee_id) or edge.callee or ""
         # Compare plain identifiers and the terminal name of simple qualified calls.
@@ -180,7 +185,7 @@ def retrieval_symbols(bundle: ProjectBundle) -> set[str]:
     return {name.lower() for name in terms if len(name) >= 4 and name.lower() not in _GENERIC_CALLS}
 
 
-def _rename_candidates(new, old, left, right):
+def _rename_candidates(new, old, left, right, read_left=None, read_right=None):
     left_calls = _call_signatures(new, left)
     right_calls = _call_signatures(old, right)
     postings = defaultdict(list)
@@ -199,7 +204,7 @@ def _rename_candidates(new, old, left, right):
                 for other in postings[name]:
                     counts[other] += 1
         for other, rare_count in counts.items():
-            if rare_count < 2 or left[key].function_name == right[other].function_name:
+            if rare_count < 2:
                 continue
             if serial_direction(left[key].function_name) and serial_direction(right[other].function_name):
                 continue  # Character I/O aliases need direction and data-transfer evidence.
@@ -220,8 +225,31 @@ def _rename_candidates(new, old, left, right):
         return best if scores.count(best) == 1 else None
     left_best = {key: unique_best(scores) for key, scores in by_left.items()}
     right_best = {key: unique_best(scores) for key, scores in by_right.items()}
-    return [(left[key], right[other], common) for score, key, other, common in sorted(scored, reverse=True)
-            if score == left_best[key] == right_best[other]]
+    matches = []
+    checks_remaining = 256
+    for score, key, other, common in sorted(scored, reverse=True):
+        if score != left_best[key] or score != right_best[other]:
+            continue
+        # Same-name competitors participate in the tie check, but are never renames.
+        a, b = left[key], right[other]
+        if a.function_name == b.function_name or opposite_actions(a.function_name, b.function_name):
+            continue
+        if read_left and read_right:
+            if not checks_remaining:
+                break
+            checks_remaining -= 1
+            first = definition(read_left(_source_reference(a)), a.function_name, PurePosixPath(a.file_path).suffix)
+            second = definition(read_right(_source_reference(b)), b.function_name, PurePosixPath(b.file_path).suffix)
+            if first and second:
+                if len(first.parameters) != len(second.parameters):
+                    continue
+                if first.language == second.language == ".c":
+                    def is_void(fn):
+                        return any(x == "void" and y == fn.name for x, y in zip(fn.signature, fn.signature[1:]))
+                    if is_void(first) != is_void(second):
+                        continue
+        matches.append((a, b, common))
+    return matches
 
 
 def _only_boundary_calls(common):
@@ -304,6 +332,8 @@ def build_comparison_report(
     new: ProjectBundle, historical: ProjectBundle, *, pair_limit: int = 8,
     read_new_definition: Callable[[EvidenceRef], bytes | None] | None = None,
     read_historical_definition: Callable[[EvidenceRef], bytes | None] | None = None,
+    new_module_helper: _ModuleHelper | None = None,
+    historical_module_helper: _ModuleHelper | None = None,
 ) -> ComparisonReport:
     """Report observable differences and retain the indexed locations of sampled matches."""
     if pair_limit < 1:
@@ -326,8 +356,13 @@ def build_comparison_report(
         for row in baseline["module_comparison"]
     ]
 
-    new_functions = _indexed_functions(new)
-    historical_functions = _indexed_functions(historical)
+    all_new, all_old = _indexed_functions(new), _indexed_functions(historical)
+    primary_new = [fn for fn in all_new if not auxiliary_source(fn.file_path)]
+    primary_old = [fn for fn in all_old if not auxiliary_source(fn.file_path)]
+    # A standalone library excerpt is still comparable, but must not count as project overlap.
+    new_functions, historical_functions = primary_new or all_new, primary_old or all_old
+    auxiliary_only = bool((all_new and not primary_new) or (all_old and not primary_old))
+    all_shared = {f.code_hash for f in all_new if f.code_hash} & {f.code_hash for f in all_old if f.code_hash}
     new_hashes = _hash_index(new_functions)
     historical_hashes = _hash_index(historical_functions)
     shared_hashes = new_hashes.keys() & historical_hashes.keys()
@@ -348,9 +383,10 @@ def build_comparison_report(
         left_files, right_files = rounding_files(new_functions), rounding_files(historical_functions)
         if left_files and right_files:
             left_rounding = rounding_index(new_functions, left_files, lambda fn: read_new_definition(_source_reference(fn)),
-                                           new.call_edges)
+                                           new.call_edges, new_module_helper)
             right_rounding = rounding_index(historical_functions, right_files,
-                                            lambda fn: read_historical_definition(_source_reference(fn)), historical.call_edges)
+                                            lambda fn: read_historical_definition(_source_reference(fn)), historical.call_edges,
+                                            historical_module_helper)
     rounding_options = list(rounding_groups(left_rounding, right_rounding))
     rounding_matches = [(a[0], b[0]) for a, b in rounding_options if len(a) == len(b) == 1]
 
@@ -388,12 +424,26 @@ def build_comparison_report(
     paired_right = {pair[1].function_id for pair in same_name}
     unmatched_new = {fn.function_id: fn for fn in new_functions if fn.code_hash not in shared_hashes and fn.function_id not in paired_left}
     unmatched_old = {fn.function_id: fn for fn in historical_functions if fn.code_hash not in shared_hashes and fn.function_id not in paired_right}
+    # Reserve unambiguous same-name anchors before considering any cross-name match.
+    relocated, confirmed_context = [], []
+    for a, b in _relocated_file_pairs(new_functions, historical_functions):
+        if a.function_id in unmatched_new and b.function_id in unmatched_old and not different_rounding(a, b):
+            clue = None
+            if read_new_definition and read_historical_definition and len(relocated) + len(confirmed_context) < 64:
+                suffix = PurePosixPath(a.file_path).suffix
+                clue = context_evidence(definition(read_new_definition(_source_reference(a)), a.function_name, suffix),
+                                        definition(read_historical_definition(_source_reference(b)), b.function_name, suffix))
+            (confirmed_context if clue else relocated).append((a, b))
+            unmatched_new.pop(a.function_id)
+            unmatched_old.pop(b.function_id)
     exact_renames = _declaration_renames(unmatched_new, unmatched_old, read_new_definition)
     for l_fn, r_fn in exact_renames:
         unmatched_new.pop(l_fn.function_id)
         unmatched_old.pop(r_fn.function_id)
-    call_renames = _rename_candidates(new, historical, unmatched_new, unmatched_old)
-    renamed = [(l_fn, r_fn, {"match": "renamed_definition"}) for l_fn, r_fn in exact_renames]
+    call_renames = _rename_candidates(new, historical, unmatched_new, unmatched_old,
+                                      read_new_definition, read_historical_definition)
+    renamed = [(a, b, {"match": "name_and_source_context"}) for a, b in confirmed_context]
+    renamed.extend((l_fn, r_fn, {"match": "renamed_definition"}) for l_fn, r_fn in exact_renames)
     renamed.extend((l_fn, r_fn, {"match": "similar_calls", "shared_call_spellings": common})
                    for l_fn, r_fn, common in call_renames)
 
@@ -425,18 +475,9 @@ def build_comparison_report(
             **finding,
         })
 
-    relocated = []
     contextual = []
     taken_left = paired_left | {fn.function_id for fn, _, _ in renamed}
     taken_right = paired_right | {fn.function_id for _, fn, _ in renamed}
-    if len(hash_examples) + len(same_name) + len(renamed) < pair_limit:
-        for new_fn, old_fn in _relocated_file_pairs(new_functions, historical_functions):
-            if (new_fn.function_id in taken_left or old_fn.function_id in taken_right
-                    or new_fn.code_hash in shared_hashes or old_fn.code_hash in shared_hashes):
-                continue
-            relocated.append((new_fn, old_fn))
-            taken_left.add(new_fn.function_id)
-            taken_right.add(old_fn.function_id)
     for left, right in rounding_matches:
         if (left.function_id in unmatched_new and right.function_id in unmatched_old
                 and left.function_id not in taken_left and right.function_id not in taken_right):
@@ -529,9 +570,13 @@ def build_comparison_report(
         module_comparison=modules,
         function_comparison=functions,
         code_similarity={
-            "shared_function_hash_count": len(shared_hashes),
-            "new_function_hash_count": len(new_hashes),
-            "historical_function_hash_count": len(historical_hashes),
+            "shared_function_hash_count": 0 if auxiliary_only else len(shared_hashes),
+            "all_shared_function_hash_count": len(all_shared),
+            "auxiliary_only_input": auxiliary_only,
+            "new_function_hash_count": len(new_hashes) if primary_new else 0,
+            "historical_function_hash_count": len(historical_hashes) if primary_old else 0,
+            "new_auxiliary_functions": len(all_new) - len(primary_new),
+            "historical_auxiliary_functions": len(all_old) - len(primary_old),
             "unique_same_name_and_module_candidates": len(name_pairs),
             "uncorroborated_generic_name_pairs": len(name_pairs) - len(same_name) - len(rounding_conflicts),
             "renamed_call_candidates": len(call_renames),

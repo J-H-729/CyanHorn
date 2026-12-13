@@ -65,28 +65,23 @@ def repository_objects(repo):
             process.stdin.close()
 
 
-def _local_packages(git, lookup, read, candidate, expected):
-    tree = candidate["lib_tree"]
-    if not tree:
-        return []
-    # Read the selected lib tree directly. No checkout, build hooks or Cargo scripts run.
-    names = git("ls-tree", "-rz", "--name-only", tree).split(b"\0")
-    paths = sorted(name.decode(errors="surrogateescape") for name in names if name.rsplit(b"/", 1)[-1] == b"Cargo.toml")
+def inspect_local_packages(paths, root_manifest, file_id, read, expected):
+    """Check manifests relative to lib/ using the source bytes and identity supplied by the caller."""
     workspace = {}
-    if root_manifest := lookup(candidate["root_tree"], "Cargo.toml"):
+    if root_manifest is not None:
         try:
-            inherited = tomllib.loads(read(root_manifest, b"blob").decode()).get("workspace", {}).get("package", {})
+            inherited = tomllib.loads(root_manifest.decode()).get("workspace", {}).get("package", {})
             if isinstance(inherited, dict):
                 workspace = inherited
         except (ValueError, AttributeError):
             pass
     packages = []
-    for path in paths:
-        manifest_oid = lookup(tree, path)
+    for path in sorted(paths):
+        manifest_oid = file_id(path)
         if not manifest_oid:
             continue
         try:
-            package = tomllib.loads(read(manifest_oid, b"blob").decode())
+            package = tomllib.loads(read(path).decode())
         except ValueError:
             continue
         info = package.get("package")
@@ -101,13 +96,24 @@ def _local_packages(git, lookup, read, candidate, expected):
         crate_path = target.get("path", "src/lib.rs") if isinstance(target, dict) else None
         src = None
         if isinstance(crate_path, str) and crate_path and not PurePosixPath(crate_path).is_absolute() and ".." not in PurePosixPath(crate_path).parts:
-            src = lookup(tree, directory / crate_path)
+            src = file_id(str(directory / crate_path))
         package_path = str(PurePosixPath("lib") / directory)
         packages.append({"name": info["name"], "path": package_path, "version": version,
                          "version_matches": version == wanted["version"],
                          "declared_path_matches": package_path in wanted["declared_paths"] if wanted.get("declared_paths") else None,
                          "manifest_blob": manifest_oid, "library_source_blob": src})
     return packages
+
+
+def _local_packages(git, lookup, read, candidate, expected):
+    tree = candidate["lib_tree"]
+    if not tree:
+        return []
+    names = git("ls-tree", "-rz", "--name-only", tree).split(b"\0")
+    paths = [name.decode(errors="surrogateescape") for name in names if name.rsplit(b"/", 1)[-1] == b"Cargo.toml"]
+    root_oid = lookup(candidate["root_tree"], "Cargo.toml")
+    return inspect_local_packages(paths, read(root_oid, b"blob") if root_oid else None,
+                                  lambda path: lookup(tree, path), lambda path: read(lookup(tree, path), b"blob"), expected)
 
 
 def compare_candidate(repo, revision, manifest):
